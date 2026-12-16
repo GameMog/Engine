@@ -80,7 +80,7 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
     const fy = ground(P.x + Math.sin(P.h) * 2, P.z + Math.cos(P.h) * 2), by = ground(P.x - Math.sin(P.h) * 2, P.z - Math.cos(P.h) * 2);
     P.y = lerp(P.y, (fy + by) / 2, Math.min(1, dt * 12)); P.pitch = lerp(P.pitch, Math.atan2(by - fy, 4), Math.min(1, dt * 6)); P.roll = lerp(P.roll, clamp(wrap(want - P.h) * P.speed * 0.012, -0.1, 0.1), Math.min(1, dt * 5));
   }
-  const handOver = () => { P.script = null; P.scriptPose = false; P.spare = false; P.hp = 220; Object.assign(P, { farT: 0, path: null, hitCool: 0, ramCool: 0, stuck: 0, back: 0, vx: 0, vz: 0, w: 0, pitch: 0, roll: 0 }); S.state = 'hunter'; };
+  const handOver = () => { document.body.classList.remove('q-hunt'); P.script = null; P.scriptPose = false; P.spare = false; P.hp = 220; Object.assign(P, { farT: 0, path: null, hitCool: 0, ramCool: 0, stuck: 0, back: 0, vx: 0, vz: 0, w: 0, pitch: 0, roll: 0 }); S.state = 'hunter'; };
   const flip = () => {
     if (S.state !== 'run') return; S.state = 'spin'; S.spinT = 0; S.h0 = P.h; S.vs = P.speed; squeal(); note('flip', Math.round((performance.now() - T0) / 1000));
     mark('flip'); if (backup.length) { chase.models.push(...backup); chase.want = chase.cars.length + backup.length; }
@@ -97,6 +97,7 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
   }
   const done = () => {
     if (S.state === 'out' || S.state === 'gone') return; const was = S.state; S.state = 'out';
+    document.body.classList.remove('q-hunt');
     P.script = null; P.scriptPose = false; P.spare = false; P.vx += Math.sin(P.h) * P.speed * 0.5; P.vz += Math.cos(P.h) * P.speed * 0.5; P.w = 3.2 * S.side;
     try { chase.wreck(0); } catch {}
     try { W.crash?.director?.cue?.({ name: 'quarry-out', subject: { x: P.x, z: P.z }, track: P, shots: ['lowside', 'crane', 'wide'], target: 0.22, hold: 2.2, len: 2.2 }); W.crash?.director?.parts?.burst?.(null, P.x, P.z, 46, [Math.sin(P.h), Math.cos(P.h)]); W.crash?.director?.pileup?.start?.(P.x, P.z); } catch {}
@@ -105,6 +106,8 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
   };
   const script = (Q, dt) => {
     if (!(dt > 0)) return; S.t += dt; Q.farT = -1e6;
+    // (nobody on him: the HEAT meter is for the hunted, not the hunter)
+    if ((S.hudT = (S.hudT || 0) - dt) <= 0) { S.hudT = 0.4; document.body.classList.toggle('q-hunt', S.state === 'run' && !chase.cars.some((c) => c !== P && !c.gone && !c.wrecked && c.mode !== 'leave')); }
     if (S.state === 'spin') spin(dt); else drive(dt);
     try { Q.update?.(dt, Q.speed); } catch {}
     if (S.state === 'run' && q.flip && (S.t > q.flip || (S.t > 8 && nearing())) && Math.hypot(P.x - car.position.x, P.z - car.position.z) < 70) flip();
@@ -119,5 +122,5 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
   if (q.flee) { S.state = 'hunter'; P.keep = true; P.hp = 1e6; const w = () => { if (S.state !== 'hunter') return; if (W.paused) return void setTimeout(w, 500); const s = (performance.now() - T0) / 1000; if (s > q.flee || (s > 8 && nearing())) flee(); else setTimeout(w, 250); }; w(); } else takeOver();
   chase.on('hit', ({ speed, car: C }) => { if (C !== P || S.state === 'spin' || !(speed > 4)) return; S.hits++; note('hit', Math.round(speed), S.hits); if (S.state === 'run' && S.hits >= (q.hits || QUARRY.hits)) done(); });
   if (!q.flee) R.juice?.alert?.(name.charAt(0).toUpperCase() + name.slice(1), { sub: q.alert ? R.tokens(String(q.alert)) : 'Run them down.', tone: 'green', sting: 'up', secs: 2 });
-  return { S, flip, flee, done, get state() { return S.state; }, get objective() { return S.obj || null; }, stop() { S.state = 'gone'; for (const f of figs) try { unseatFrom(R, f); } catch {} figs.length = 0; } };
+  return { S, flip, flee, done, get state() { return S.state; }, get objective() { return S.obj || null; }, stop() { S.state = 'gone'; document.body.classList.remove('q-hunt'); for (const f of figs) try { unseatFrom(R, f); } catch {} figs.length = 0; } };
 }

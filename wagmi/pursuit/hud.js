@@ -52,7 +52,7 @@ const EYE = `<svg class="eye" viewBox="0 0 24 24"><g class="o"><path d="M2 12c2.
 
 export function createHud(W) {
   const app = W.app, ms = app.mapSystem, cm = app.controllerManager;
-  if (!document.getElementById('wg-heat-css')) { const st = document.createElement('style'); st.id = 'wg-heat-css'; st.textContent = CSS + '\nbody.touch-enabled:has(.wg-fold.on) #wg-heat .st, body.touch-enabled:has(.wg-vfeed.on) #wg-heat .st { display: none; }'; /* (a phone: a caller is up there: the SEEN badge was drawn over their face) */ document.head.appendChild(st); }
+  if (!document.getElementById('wg-heat-css')) { const st = document.createElement('style'); st.id = 'wg-heat-css'; st.textContent = CSS + '\nbody.touch-enabled:has(.wg-fold.on) #wg-heat .st, body.touch-enabled:has(.wg-vfeed.on) #wg-heat .st { display: none; }\nbody.q-hunt #wg-heat { opacity: 0 !important; }'; /* (a phone: a caller is up there: the SEEN badge was drawn over their face) */ document.head.appendChild(st); }
   const el = document.createElement('div'); el.id = 'wg-heat';
   el.innerHTML = `<span class="lab">HEAT</span>${'<span class="p"></span>'.repeat(5)}<div class="msg"></div><div class="st"><div class="row">${EYE}<span class="w">SEEN</span><span class="bar"><i></i></span></div><div class="tip"></div></div>`;
   document.body.appendChild(el);

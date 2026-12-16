@@ -470,7 +470,7 @@ export function createHwDrive(R) {
     // (sr ui-driving-2, lesson 5 / S4-U10: the low beams soft, no opaque white pools on the road: 35% output, aimed a
     // little further out, a full penumbra; put back when the drive ends)
     const HL = window.NYC?.HEADLIGHTS, hl0 = HL ? { i: HL.intensity } : null, spots0 = (car.headLights || []).map((sp) => [sp, sp.angle, sp.penumbra]);
-    if (HL) HL.intensity = hl0.i * 0.3;
+    if (HL) HL.intensity = hl0.i * (W.pack?.def?.cine?.neon ? 0.05 : 0.3); // (the Mayor cut: in the neon night they burnt a white van to a blank)
     for (const [sp] of spots0) { sp.angle = 0.26; sp.penumbra = 1; }
     if (taxi) R.phone?.toast(`${BRAND} · ${dest.name || 'your trip'}`, 3);
     // (Goonstown Phase C, the bible's E6: the sedan's own screen wakes with its words (GOOD MORNING, LUCY): drawn on the
