@@ -28,6 +28,8 @@ export function createStreets(W) {
   // (the cars kept sharp while the street streams by: his, and the ones he is after)
   if (N.StreetBlur) N.StreetBlur.boxes = () => { const out = [], c = W.car, add = (p, h, b) => { const x0 = b?.hx || 1, z0 = b?.z0 ?? -2.5, z1 = b?.z1 ?? 2.5, m = (z0 + z1) / 2, t = b?.top || 1.5; out.push({ x: p.x + Math.sin(h) * m, y: (p.y || 0) + t / 2 + 0.06, z: p.z + Math.cos(h) * m, hx: x0 + 0.12, hy: t / 2 + 0.1, hz: (z1 - z0) / 2 + 0.2, h }); };
     if (c?.position && W.app?.controllerManager?.activeMode === 'car') add(c.position, c.heading || 0, c.body); for (const q of W.rampage?.chase?.cars || W.pursuit?.chase?.cars || []) { const p = q?.position || q; if (out.length < 4 && p && Number.isFinite(p.x) && Number.isFinite(q.heading ?? q.h)) add({ x: p.x, y: p.y ?? c?.position?.y ?? 0, z: p.z }, q.heading ?? q.h, q.body); } return out; };
+  // (steam in the streets, and the law's lights on the walls)
+  import('./streetlife.js').then((m) => { S.life = m.createStreetLife(W, { k: () => S.k }); }).catch((e) => console.warn('[streets] life', e));
   requestAnimationFrame(tick);
-  return { get night() { return S.night; }, get k() { return S.k; }, set: (o = {}) => { if (Number.isFinite(o.level)) S.level = o.level; }, stats: () => ({ ...S, mirror: M.stats(), light: L.stats(), probe: P.stats() }), stop() { S.stopped = true; M.set({ k: 0 }); L.set({ k: 0 }); P.set({ k: 0 }); } };
+  return { get night() { return S.night; }, get k() { return S.k; }, get life() { return S.life; }, set: (o = {}) => { if (Number.isFinite(o.level)) S.level = o.level; }, stats: () => ({ night: S.night, k: S.k, level: S.level, life: S.life?.stats?.(), mirror: M.stats(), light: L.stats(), probe: P.stats() }), stop() { S.stopped = true; M.set({ k: 0 }); L.set({ k: 0 }); P.set({ k: 0 }); } };
 }

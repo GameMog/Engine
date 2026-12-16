@@ -167,5 +167,7 @@ function render(renderer, app) {
 function set(o = {}) { if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; } if (Number.isFinite(o.gain)) U.gain.value = o.gain; if (Number.isFinite(o.lamp)) S.lamp = o.lamp; if (Number.isFinite(o.fill)) U.fill.value = o.fill; if (Number.isFinite(o.wall)) U.wall.value = o.wall; if (Array.isArray(o.warm)) S.warm = o.warm; return stats(); }
 const stats = () => ({ on: S.on, k: U.k.value, gain: U.gain.value, count, lamps: S.lampsN, ms: +S.ms.toFixed(2), sources: [...S.sources.keys()] });
 
-window.NYC.StreetLight = { wanted, object, set, render, stats, U, lamps, eachLamp, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; }, get win() { return win; } };
+// (the light over a place, for what is not a lit surface, a puff of steam: its colour, the window's edge faded; xz a vec2 node)
+const sample = (xz) => Fn(() => { const q = xz.sub(U.org).div(SPAN), e = min(min(q.x, q.y), min(float(1).sub(q.x), float(1).sub(q.y))); return tL.sample(q).level(0).rgb.mul(smoothstep(0.0, 0.07, e)).mul(U.k).mul(U.gain); })();
+window.NYC.StreetLight = { wanted, object, sample, set, render, stats, U, lamps, eachLamp, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; }, get win() { return win; } };
 })();
