@@ -1,0 +1,114 @@
+{
+ "id": "mayor",
+ "name": "The Mayor",
+ "role": "the Mayor of Goonstown, a town that is on no map and collects rent anyway",
+ "logline": "Chat decides. The Mayor builds. He loves Hotel Guy. He is going to have him killed.",
+ "identity": {
+  "age": 47,
+  "body": "male",
+  "presentation": "man",
+  "heightCm": 180,
+  "build": {
+   "frame": "broad",
+   "weight": "average",
+   "muscle": "average"
+  }
+ },
+ "heritage": {
+  "note": "invented person",
+  "blend": {
+   "african": 0.3,
+   "asian": 0.2,
+   "european": 0.5
+  },
+  "skin": {
+   "tone": "tan",
+   "undertone": "warm",
+   "makeup": "none",
+   "lipTint": "natural"
+  }
+ },
+ "face": {
+  "jaw": "average",
+  "cheeks": "average",
+  "cheekbones": "average",
+  "faceWidth": "average",
+  "nose": {
+   "width": "average",
+   "length": "average",
+   "tip": "average",
+   "bridge": "straight"
+  },
+  "browRidge": "average",
+  "chin": {
+   "projection": "average",
+   "length": "average",
+   "width": "average"
+  },
+  "eyes": "brown",
+  "brows": {
+   "color": "dark-brown",
+   "weight": "average"
+  },
+  "eyeShape": "average",
+  "eyeBags": "none",
+  "mouth": {
+   "lips": "average",
+   "width": "wide",
+   "cupidsBow": "average",
+   "corners": "up"
+  },
+  "ears": {
+   "size": "average",
+   "angle": "flat"
+  },
+  "skull": {
+   "shape": "oval"
+  },
+  "forehead": "average",
+  "faceLength": "average"
+ },
+ "hair": {
+  "style": "short",
+  "color": "black"
+ },
+ "facialHair": {
+  "style": "none"
+ },
+ "wardrobe": {
+  "top": {
+   "item": "hoodie",
+   "color": "#0E0E10"
+  },
+  "bottom": {
+   "item": "cargo-pants",
+   "color": "#101012"
+  },
+  "shoes": {
+   "item": "white-sneakers",
+   "color": "#F4F4F2"
+  }
+ },
+ "posture": {
+  "stance": "proud",
+  "pace": "quick",
+  "gestures": "opens both arms to the whole room",
+  "idle": "shift",
+  "walk": "walkCool"
+ },
+ "personality": {
+  "traits": [
+   "joyful",
+   "theatrical",
+   "generous",
+   "terrifying"
+  ],
+  "speech": "a rally and a landlord at once; purrs, roars, then goes very soft"
+ },
+ "voice": {
+  "id": "mayor-v1",
+  "description": "a deep raspy showman, purr to roar",
+  "pitch": "mid-low",
+  "rate": "quick"
+ }
+}

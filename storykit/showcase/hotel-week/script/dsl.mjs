@@ -53,6 +53,8 @@ export const SPEAKERS = {
   JAY: 'boyd', WHITEOUT: 'w1', ROCKY: 'w2', STITCH: 'w3',
   // (Goonstown C4, Story v2: the police dispatcher on the radio, heard and never seen)
   DISPATCH: 'dispatch',
+  // (the Mayor cut, the owner 16 Dec: the Mayor of Goonstown, and Gary Plum, Deputy Director, Parking and Traffic)
+  MAYOR: 'mayor', GARY: 'gary',
 };
 
 export const SCENES = [];

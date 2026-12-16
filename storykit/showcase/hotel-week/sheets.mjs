@@ -251,6 +251,21 @@ SHEETS.push(person({ id: 'w3', name: 'Stitch', role: "Jay's medic and bookkeeper
   posture: { stance: 'upright', pace: 'steady', gestures: 'still; turns a coin over her knuckles', idle: 'idle', walk: 'walk' }, personality: { traits: ['precise', 'cool', 'tired of men'], speech: 'precise and unhurried' },
   voiceSheet: { description: 'a precise cool mezzo, mid-thirties, unhurried', pitch: 'mid-low', rate: 'steady' } }));
 
+// (the Mayor cut, the owner 16 Dec: "a new MAYOR of Goonstown character based on the images": his body is MayorCut/char, his mask
+// is the body's own; and Gary Plum, Deputy Director, Parking and Traffic: City Hall's little guy)
+SHEETS.push(person({ id: 'mayor', name: 'The Mayor', role: 'the Mayor of Goonstown, a town that is on no map and collects rent anyway', logline: 'Chat decides. The Mayor builds. He loves Hotel Guy. He is going to have him killed.',
+  age: 47, body: 'male', height: 180, build: M('broad', 'average', 'average'), blend: { african: 0.3, asian: 0.2, european: 0.5 },
+  skin: { tone: 'tan', undertone: 'warm', makeup: 'none', lipTint: 'natural' }, face: { mouth: { width: 'wide', corners: 'up' } }, hair: { style: 'short', color: 'black' },
+  wardrobe: { top: { item: 'hoodie', color: '#0E0E10' }, bottom: { item: 'cargo-pants', color: '#101012' }, shoes: { item: 'white-sneakers', color: '#F4F4F2' } },
+  posture: { stance: 'proud', pace: 'quick', gestures: 'opens both arms to the whole room', idle: 'shift', walk: 'walkCool' }, personality: { traits: ['joyful', 'theatrical', 'generous', 'terrifying'], speech: 'a rally and a landlord at once; purrs, roars, then goes very soft' },
+  voiceSheet: { description: 'a deep raspy showman, purr to roar', pitch: 'mid-low', rate: 'quick' } }),
+person({ id: 'gary', name: 'Gary', role: 'Gary Plum, Deputy Director, Parking and Traffic', logline: 'Nervous, decent, and cannot walk past a red zone.',
+  age: 51, body: 'male', height: 170, build: M('small', 'average', 'average'), blend: { african: 0.0, asian: 0.1, european: 0.9 },
+  skin: { tone: 'light', undertone: 'neutral', makeup: 'none', lipTint: 'natural' }, face: { eyeBags: 'heavy', mouth: { corners: 'down' } }, hair: { style: 'balding', color: 'brown' }, beard: 'moustache',
+  wardrobe: { top: { item: 'suit-jacket', color: '#6A6555' }, bottom: { item: 'trousers', color: '#4A463C' }, shoes: { item: 'dress', color: '#3B2A1E' } }, props: [{ kind: 'glasses' }],
+  posture: { stance: 'stooped', pace: 'restless', gestures: 'reaches for his ticket book', idle: 'shift', walk: 'walk' }, personality: { traits: ['nervous', 'decent', 'literal'], speech: 'hesitant, apologetic, exact about rules' },
+  voiceSheet: { description: 'a nervous reedy tenor, apologetic', pitch: 'mid', rate: 'steady' } }));
+
 // every voice (seen people's, and the four heard and never seen). Kokoro blends, standard American, no real person.
 export const VOICES = {
   jake: { id: 'jake-v1', blend: { am_eric: 0.6, am_liam: 0.4 }, speed: 1.06, pitch: -0.2, description: 'a man near fifty, quick and dry, reasonable, a laugh under it; standard American' },
@@ -289,6 +304,8 @@ export const VOICES = {
   lucy: { id: 'lucy-v1', blend: { af_river: 0.5, af_nicole: 0.5 }, speed: 1.08, pitch: -0.5, description: 'a woman in her mid-thirties, a crisp quick polished alto; standard American delivery, no accent played for colour' },
   che: { id: 'che-v1', blend: { am_onyx: 0.7, am_santa: 0.3 }, speed: 0.86, pitch: -1.6, description: 'a man of sixty, the lowest voice in the room, soft and slow, paternal' },
   sedan: { id: 'sedan-v1', blend: { af_sky: 0.5, af_alloy: 0.5 }, speed: 1.0, pitch: 0.6, description: "a car's own pleasant chime voice, distinct from the robotaxi's" },
+  mayor: { id: 'mayor-v1', blend: { am_fenrir: 0.6, am_puck: 0.4 }, speed: 1.08, pitch: -0.4, description: 'a man in his late forties, a deep raspy showman, purring then roaring, always selling; standard American' },
+  gary: { id: 'gary-v1', blend: { am_eric: 0.5, am_puck: 0.5 }, speed: 1.02, pitch: 0.5, description: 'a man of fifty, a nervous reedy tenor, apologetic, exact about rules' },
   driftline: { id: 'driftline-v1', blend: { af_sky: 0.7, af_nova: 0.3 }, speed: 0.96, pitch: 0.4, description: 'a calm synthetic car voice, polite and unhurried' },
 };
 // for each seen person: their sheet's voice id is their voice block's

@@ -334,64 +334,59 @@
    "act": 1,
    "day": 1,
    "title": "Out of Office",
-   "countdown": "160:00:00",
+   "countdown": "149:20:00",
    "clock": {
-    "start": "08:00",
-    "end": "17:41"
+    "start": "18:40",
+    "end": "20:08"
    },
    "lights": [
     {
-     "at": "08:00",
-     "light": "fog-morning",
-     "time": "dawn"
+     "at": "18:40",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "08:04",
-     "light": "morning",
-     "time": "midday"
+     "at": "19:30",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "16:40",
-     "light": "afternoon",
-     "time": "midday"
-    },
-    {
-     "at": "17:12",
-     "light": "afternoon",
-     "time": "midday"
+     "at": "19:50",
+     "light": "dusk",
+     "time": "twilight"
     }
    ],
    "weather": "clear",
    "scenes": [
     {
-     "id": "M01.open",
-     "title": "The city wakes up",
-     "clock": "08:00",
-     "light": "fog-morning",
-     "where": "aerial",
-     "kind": "opening"
+     "id": "M01.alley",
+     "title": "Casting",
+     "clock": "18:30",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "cut"
     },
     {
      "id": "M01.call",
      "title": "Out of office",
-     "clock": "08:04",
-     "light": "morning",
+     "clock": "18:44",
+     "light": "dusk",
      "where": "room-1412",
      "kind": "vcall"
     },
     {
      "id": "M01.dana",
      "title": "The errand",
-     "clock": "16:52",
-     "light": "afternoon",
+     "clock": "19:30",
+     "light": "dusk",
      "where": "room-1412",
      "kind": "call"
     },
     {
      "id": "M01.ride",
      "title": "The long way round",
-     "clock": "17:12",
-     "light": "afternoon",
+     "clock": "19:50",
+     "light": "dusk",
      "where": "robotaxi",
      "kind": "taxi"
     },
@@ -429,7 +424,7 @@
    "checkpoints": [
     {
      "after": "room",
-     "at": "in Room 1412 at 16:40, the call done"
+     "at": "in Room 1412 at 19:30, the call done"
     },
     {
      "after": "ride",
@@ -454,26 +449,21 @@
    "act": 1,
    "day": 1,
    "title": "The Witness",
-   "countdown": "150:00:00",
+   "countdown": "147:50:00",
    "clock": {
-    "start": "18:00",
-    "end": "20:40"
+    "start": "20:10",
+    "end": "21:10"
    },
    "lights": [
     {
-     "at": "18:00",
-     "light": "golden",
-     "time": "golden"
+     "at": "20:10",
+     "light": "night",
+     "time": "midnight"
     },
     {
-     "at": "19:42",
-     "light": "golden",
-     "time": "golden"
-    },
-    {
-     "at": "20:30",
-     "light": "dusk",
-     "time": "twilight"
+     "at": "21:02",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -481,90 +471,90 @@
     {
      "id": "M02.aisle",
      "title": "Produce",
-     "clock": "18:00",
-     "light": "golden",
+     "clock": "20:10",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.robbery",
      "title": "Two masked men",
-     "clock": "18:03",
-     "light": "golden",
+     "clock": "20:13",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.towel",
      "title": "The dish towel",
-     "clock": "18:04",
-     "light": "golden",
+     "clock": "20:14",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.d1",
      "title": "On scene",
-     "clock": "18:12",
-     "light": "golden",
+     "clock": "20:22",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.doug",
      "title": "Ninety seconds",
-     "clock": "18:05",
-     "light": "golden",
+     "clock": "20:15",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.favor1",
      "title": "The first favor",
-     "clock": "18:09",
-     "light": "golden",
+     "clock": "20:19",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.ridein",
      "title": "Ride with me",
-     "clock": "18:14",
-     "light": "golden",
+     "clock": "20:24",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M02.witness",
      "title": "We have a witness",
-     "clock": "18:16",
-     "light": "golden",
+     "clock": "20:26",
+     "light": "night",
      "where": "mercer-car",
      "kind": "cut"
     },
     {
      "id": "M02.circle",
-     "title": "Friendly questions",
-     "clock": "18:24",
-     "light": "golden",
+     "title": "The runner",
+     "clock": "20:34",
+     "light": "night",
      "where": "doug-car",
-     "kind": "ride"
+     "kind": "chase"
+    },
+    {
+     "id": "M02.flip",
+     "title": "Wrong way round",
+     "clock": "20:41",
+     "light": "night",
+     "where": "doug-car",
+     "kind": "chase"
     },
     {
      "id": "M02.door",
      "title": "The doorstep",
-     "clock": "19:42",
-     "light": "golden",
+     "clock": "21:02",
+     "light": "night",
      "where": "jake-house",
      "kind": "street"
-    },
-    {
-     "id": "M02.statement",
-     "title": "Four lines",
-     "clock": "20:30",
-     "light": "dusk",
-     "where": "station",
-     "kind": "cut"
     }
    ],
    "objectives": [
@@ -624,7 +614,7 @@
    ],
    "state": {
     "robotaxiWaiting": null,
-    "robotaxiSaw": "reyes-market (17:41 to 18:16): Doug's car around the corner at 17:52",
+    "robotaxiSaw": "reyes-market (20:08 to 20:26): Doug's car around the corner at 20:02",
     "witnessKnownTo": "doug"
    },
    "relationship": {
@@ -640,14 +630,14 @@
    "act": 1,
    "day": 1,
    "title": "Night One",
-   "countdown": "145:00:00",
+   "countdown": "144:30:00",
    "clock": {
-    "start": "23:00",
+    "start": "23:30",
     "end": "03:40"
    },
    "lights": [
     {
-     "at": "22:55",
+     "at": "23:30",
      "light": "night",
      "time": "midnight"
     },
@@ -660,9 +650,17 @@
    "weather": "clear",
    "scenes": [
     {
+     "id": "N1.zoom",
+     "title": "Goon Zoom: the pilot",
+     "clock": "23:30",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "vcall"
+    },
+    {
      "id": "N1.ritual",
      "title": "Night One",
-     "clock": "22:55",
+     "clock": "23:34",
      "light": "night",
      "where": "halcyon",
      "kind": "ritual"
@@ -698,26 +696,26 @@
    "act": 1,
    "day": 2,
    "title": "The Passenger Seat",
-   "countdown": "136:00:00",
+   "countdown": "124:30:00",
    "clock": {
-    "start": "08:00",
-    "end": "11:55"
+    "start": "19:30",
+    "end": "21:40"
    },
    "lights": [
     {
-     "at": "08:00",
-     "light": "fog-morning",
-     "time": "dawn"
+     "at": "19:30",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "08:06",
-     "light": "morning",
-     "time": "midday"
+     "at": "20:18",
+     "light": "night",
+     "time": "midnight"
     },
     {
-     "at": "11:45",
-     "light": "noon",
-     "time": "midday"
+     "at": "21:30",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -725,80 +723,80 @@
     {
      "id": "M03.coffee",
      "title": "Two iced coffees",
-     "clock": "08:00",
-     "light": "fog-morning",
+     "clock": "19:30",
+     "light": "dusk",
      "where": "halcyon",
      "kind": "street"
     },
     {
      "id": "M03.ride",
      "title": "Five cities",
-     "clock": "08:06",
-     "light": "morning",
+     "clock": "19:36",
+     "light": "dusk",
      "where": "doug-car",
      "kind": "ride"
     },
     {
      "id": "M03.noodle",
      "title": "Like family",
-     "clock": "08:40",
-     "light": "morning",
+     "clock": "20:06",
+     "light": "dusk",
      "where": "noodle-counter",
      "kind": "street"
     },
     {
      "id": "M03.favors",
      "title": "Three favors",
-     "clock": "09:10",
-     "light": "morning",
+     "clock": "20:20",
+     "light": "night",
      "where": "doug-car",
      "kind": "ride"
     },
     {
      "id": "M03.tohyde",
      "title": "Like rent",
-     "clock": "09:05",
-     "light": "morning",
+     "clock": "20:18",
+     "light": "night",
      "where": "doug-car",
      "kind": "ride"
     },
     {
      "id": "M03.todock",
      "title": "Mostly",
-     "clock": "09:20",
-     "light": "morning",
+     "clock": "20:26",
+     "light": "night",
      "where": "doug-car",
      "kind": "ride"
     },
     {
-     "id": "M03.topolk",
-     "title": "The route",
-     "clock": "09:32",
-     "light": "morning",
-     "where": "doug-car",
-     "kind": "ride"
+     "id": "M03.dockrun",
+     "title": "Wrong door",
+     "clock": "20:40",
+     "light": "night",
+     "where": "cold-storage",
+     "kind": "chase"
+    },
+    {
+     "id": "M03.dockflip",
+     "title": "Now you chase them",
+     "clock": "20:52",
+     "light": "night",
+     "where": "emb_bryant",
+     "kind": "chase"
     },
     {
      "id": "M03.d2",
      "title": "On paper",
-     "clock": "11:40",
-     "light": "noon",
+     "clock": "21:14",
+     "light": "night",
      "where": "polk-block",
-     "kind": "ride"
-    },
-    {
-     "id": "M03.tostation",
-     "title": "Then tell me that",
-     "clock": "11:35",
-     "light": "noon",
-     "where": "doug-car",
      "kind": "ride"
     },
     {
      "id": "M03.lineup",
      "title": "Not him",
-     "clock": "11:45",
-     "light": "noon",
+     "clock": "21:30",
+     "light": "night",
      "where": "station",
      "kind": "street"
     }
@@ -856,21 +854,21 @@
    "act": 1,
    "day": 2,
    "title": "Friends in High Places",
-   "countdown": "131:00:00",
+   "countdown": "122:00:00",
    "clock": {
-    "start": "13:00",
-    "end": "15:20"
+    "start": "22:00",
+    "end": "23:10"
    },
    "lights": [
     {
-     "at": "13:00",
-     "light": "noon",
-     "time": "midday"
+     "at": "22:00",
+     "light": "night",
+     "time": "midnight"
     },
     {
-     "at": "14:40",
-     "light": "afternoon",
-     "time": "midday"
+     "at": "22:40",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -878,56 +876,56 @@
     {
      "id": "M04.lunch",
      "title": "A friend of the city",
-     "clock": "13:00",
-     "light": "noon",
+     "clock": "22:00",
+     "light": "night",
      "where": "fidi-restaurant",
      "kind": "street"
     },
     {
      "id": "M04.tosoma",
      "title": "A rental",
-     "clock": "14:40",
-     "light": "afternoon",
+     "clock": "22:40",
+     "light": "night",
      "where": "doug-car",
      "kind": "ride"
     },
     {
      "id": "M04.call",
      "title": "Stolen property",
-     "clock": "14:40",
-     "light": "afternoon",
+     "clock": "22:46",
+     "light": "night",
      "where": "soma-building",
      "kind": "street"
     },
     {
      "id": "M04.chase",
      "title": "Left, left, left",
-     "clock": "14:45",
-     "light": "afternoon",
+     "clock": "22:48",
+     "light": "night",
      "where": "doug-car",
      "kind": "chase"
     },
     {
      "id": "M04.bag",
      "title": "No paperwork",
-     "clock": "14:53",
-     "light": "afternoon",
+     "clock": "22:56",
+     "light": "night",
      "where": "soma-building",
      "kind": "street"
     },
     {
      "id": "M04.entrance",
      "title": "You missed one",
-     "clock": "14:55",
-     "light": "afternoon",
+     "clock": "22:58",
+     "light": "night",
      "where": "ramp101",
      "kind": "street"
     },
     {
      "id": "M04.r1",
      "title": "Market Street Smash",
-     "clock": "14:58",
-     "light": "afternoon",
+     "clock": "23:02",
+     "light": "night",
      "where": "market",
      "kind": "chase"
     }
@@ -972,14 +970,14 @@
    "act": 1,
    "day": 2,
    "title": "Night Two",
-   "countdown": "121:00:00",
+   "countdown": "118:30:00",
    "clock": {
-    "start": "23:00",
-    "end": "23:30"
+    "start": "01:30",
+    "end": "02:00"
    },
    "lights": [
     {
-     "at": "23:00",
+     "at": "01:30",
      "light": "night",
      "time": "midnight"
     }
@@ -987,9 +985,17 @@
    "weather": "clear",
    "scenes": [
     {
+     "id": "N2.zoom",
+     "title": "Goon Zoom: ratings",
+     "clock": "01:30",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "vcall"
+    },
+    {
      "id": "N2.ritual",
      "title": "Night Two",
-     "clock": "23:00",
+     "clock": "01:40",
      "light": "night",
      "where": "halcyon",
      "kind": "ritual"

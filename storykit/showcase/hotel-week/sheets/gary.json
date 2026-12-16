@@ -1,0 +1,118 @@
+{
+ "id": "gary",
+ "name": "Gary",
+ "role": "Gary Plum, Deputy Director, Parking and Traffic",
+ "logline": "Nervous, decent, and cannot walk past a red zone.",
+ "identity": {
+  "age": 51,
+  "body": "male",
+  "presentation": "man",
+  "heightCm": 170,
+  "build": {
+   "frame": "small",
+   "weight": "average",
+   "muscle": "average"
+  }
+ },
+ "heritage": {
+  "note": "invented person",
+  "blend": {
+   "african": 0,
+   "asian": 0.1,
+   "european": 0.9
+  },
+  "skin": {
+   "tone": "light",
+   "undertone": "neutral",
+   "makeup": "none",
+   "lipTint": "natural"
+  }
+ },
+ "face": {
+  "jaw": "average",
+  "cheeks": "average",
+  "cheekbones": "average",
+  "faceWidth": "average",
+  "nose": {
+   "width": "average",
+   "length": "average",
+   "tip": "average",
+   "bridge": "straight"
+  },
+  "browRidge": "average",
+  "chin": {
+   "projection": "average",
+   "length": "average",
+   "width": "average"
+  },
+  "eyes": "brown",
+  "brows": {
+   "color": "dark-brown",
+   "weight": "average"
+  },
+  "eyeShape": "average",
+  "eyeBags": "heavy",
+  "mouth": {
+   "lips": "average",
+   "width": "average",
+   "cupidsBow": "average",
+   "corners": "down"
+  },
+  "ears": {
+   "size": "average",
+   "angle": "flat"
+  },
+  "skull": {
+   "shape": "oval"
+  },
+  "forehead": "average",
+  "faceLength": "average"
+ },
+ "hair": {
+  "style": "balding",
+  "color": "brown"
+ },
+ "facialHair": {
+  "style": "moustache"
+ },
+ "wardrobe": {
+  "top": {
+   "item": "suit-jacket",
+   "color": "#6A6555"
+  },
+  "bottom": {
+   "item": "trousers",
+   "color": "#4A463C"
+  },
+  "shoes": {
+   "item": "dress",
+   "color": "#3B2A1E"
+  }
+ },
+ "props": [
+  {
+   "kind": "glasses"
+  }
+ ],
+ "posture": {
+  "stance": "stooped",
+  "pace": "restless",
+  "gestures": "reaches for his ticket book",
+  "idle": "shift",
+  "walk": "walk"
+ },
+ "personality": {
+  "traits": [
+   "nervous",
+   "decent",
+   "literal"
+  ],
+  "speech": "hesitant, apologetic, exact about rules"
+ },
+ "voice": {
+  "id": "gary-v1",
+  "description": "a nervous reedy tenor, apologetic",
+  "pitch": "mid",
+  "rate": "steady"
+ }
+}

@@ -9,87 +9,63 @@ import { scene } from './dsl.mjs';
 // (the bridge out of the fog, Hyde Street's noodle counter, Hoang and Doug) is out of the script; the game's opening is
 // the air, Jake's card and the title (gen.mjs), then M01.call)
 
-scene('M01.call', { title: 'Out of office', clock: '08:04', light: 'morning', where: 'room-1412', kind: 'vcall' }, `
-> Jake at the desk in yesterday's shirt and a fresh collar, the laptop angled so the unmade bed is out of frame. Six tiles: the Mega Corp Inc. leadership team, five offices and a kitchen.
-// He is already on holiday and pretending he isn't. They know. Everyone is fond of him and slightly jealous.
-MARCUS: Roadmap's locked. Launch is the fourteenth. And the money... Priya, you want to take the money?
-> Priya takes the money. Her mouth moves with complete authority. No sound.
+scene('M01.call', { title: 'Out of office', clock: '18:44', light: 'dusk', where: 'room-1412', kind: 'vcall' }, `
+> Jake at the desk in yesterday's shirt and a fresh collar, the curtains shut, the laptop angled so the unmade bed is out of frame. Three tiles: the Mega Corp Inc. leadership team.
+// The same gallery the Mayor will use. The wholesome one first.
 PRIYA/muted: So the bridge round closes Friday, and the second tranche lands against the pilot numbers, which is why the number moved.
 JAKE*: Priya. Priya. You're on mute.
 PRIYA*: ...which is why the number moved. Sorry. Did you get any of that?
 JAKE*: I got the part where your lips moved with great confidence.
-MARCUS: Legal wants one line out of the shareholder letter. "Trust is infrastructure." They say it reads like a promise.
-JAKE: It is a promise. That's why it's in the letter.
-~ 0.6
-MARCUS*: So it's real. You're actually in the hotel.
-JAKE*: Temporarily relocating.
 MARCUS*: My kid showed me your post at breakfast. Four million views. You're a meme, Jake. You're Hotel Guy. All this for a video game.
 JAKE*: For the video game. I've waited thirteen years. I have waited longer for this than I've been married.
-PRIYA*: Does your wife know that's the comparison?
-JAKE*: She's the one who made it.
 MARCUS/tease: Go. Get out of here. If the building catches fire we'll email.
 JAKE: If the building catches fire, put it on mute.
 > He ends the call. The tiles go dark one by one. On the door handle, the sign from the photograph: DO NOT DISTURB.
 `);
 
-scene('M01.dana', { title: 'The errand', clock: '16:52', light: 'afternoon', where: 'room-1412', kind: 'call' }, `
+scene('M01.dana', { title: 'The errand', clock: '19:30', light: 'dusk', where: 'room-1412', kind: 'call' }, `
 > The phone rings over the countdown. DANA. A photo of her laughing at something off camera, a spoon in her hand.
 JAKE: Room fourteen-twelve. Gaming suite.
 DANA*: Did you unpack the {PS} before your clothes?
 JAKE*: The {PS} doesn't wrinkle.
-DANA: You have a view at least?
-JAKE: Union Square. Fourteenth floor. I can see a man selling roses out of a bucket.
-DANA/tease: So, nature.
-DANA*: My mother sent me your post. Half the comments say you're a legend. The other half say you're cheating on me.
-JAKE*: Thirteen years, Dana.
-+ And you said, and I quote, "go, before you start narrating the trailers to me."
-DANA: You narrated the trailers to me. In bed.
-DANA*: I know. I was there for nine of them. You get your week. But I sat through every launch, every board meeting and every "five more minutes."
-+ The least you can do is buy vegetables before you disappear.
-// She is teasing him to tell him the truth: she has been patient for a decade, and she is about to need him. She will not say so.
+DANA*: I sat through every launch, every board meeting and every "five more minutes." The least you can do is buy vegetables before you disappear.
 JAKE*: Name them.
 DANA*: Broccoli, tomatoes, peppers and avocados. Reyes Market, in the Tenderloin. It's six blocks from your fancy hotel.
 JAKE*: And then?
-DANA: And then you go back to your hotel and your game, and I don't hear about it until Wednesday.
-JAKE: Tuesday. I'll call Tuesday.
 DANA*: Just leave them on the doorstep. You don't even have to come inside.
 ~ 0.7
 JAKE: Okay. That's a strange thing to say to your husband.
-DANA/warm: It's a strange week.
-JAKE: Strange how? Strange like your mother's staying over?
-DANA/warm: Strange like I'll tell you when you're home. Not before.
-JAKE: Is everything...
-DANA/tease: Avocados, Jake. Ripe, not soft. Squeeze them the way you'd check on a sleeping baby.
+DANA/warm: It's a strange week. Avocados, Jake. Ripe, not soft. Squeeze them the way you'd check on a sleeping baby.
 JAKE: I've never checked on a sleeping baby.
 ~ 0.6
 DANA: Gently. That's the whole trick.
-// She nearly tells him. The baby is in her mouth before she can stop it, and he hears only avocados.
-> She hangs up first. On the kitchen counter behind her, out of the phone's frame, the refrigerator door. We do not see what is on it.
+// She nearly tells him. He hears only avocados.
+> She hangs up first. On the kitchen counter behind her, the refrigerator door. We do not see what is on it.
 `);
 
-scene('M01.ride', { title: 'The long way round', clock: '17:12', light: 'afternoon', where: 'robotaxi', kind: 'taxi' }, `
-> A white electric crossover glides to the kerb on Geary, its roof dome turning. No one in the driver's seat. The rear door unlocks with a soft chime.
+scene('M01.ride', { title: 'The long way round', clock: '19:50', light: 'dusk', where: 'robotaxi', kind: 'taxi', note: 'the Mayor cut: Duke and Jay tail their star to check the casting; the Waymo obeys every law while they do' }, `
+> A white electric crossover glides to the kerb on Geary, its roof dome turning. No one in the driver's seat.
 ROBOTAXI: Welcome, Jake. Your trip has two stops. Please fasten your seat belt.
 JAKE: Hi. Yes. Belt. Sorry, I never know if I'm supposed to say thank you.
 ROBOTAXI: A road closure ahead. Updating your route.
-> The car turns away from Taylor. Union Square slides past, the tourists and the tall heart sculpture and a man selling roses out of a bucket.
-ROBOTAXI: We are taking a longer route. Your new arrival time is five forty p.m.
-JAKE/deadpan: Take your time. I have a hundred and fifty-one hours.
-> The edge of Chinatown: lanterns over Grant, a grandmother arguing with a fishmonger, the dragon gate in the side window and gone.
-> His phone buzzes against his leg. Messages from work. The feed under his post keeps scrolling by itself.
-JAKE: "Is this a cry for help." It's a cry for a week, Kevin.
-> Civic Center. The City Hall dome, gold leaf on grey stone, enormous in the windshield. Jake ducks to look up at it.
-JAKE/warm: Look at that. You could launch a game in there.
-> His phone lights up on his knee: a news alert. LAUNCH WEEK: LINES ALREADY AROUND THE BLOCK AT THE MARKET STREET STORE.
-JAKE: Not me. I'm already inside.
-// (C3.2, the owner's dead air: the fill for the long quiet before the Tenderloin.)
-> Then the Tenderloin. The car slows for a man crossing against the light with all his belongings in a shopping cart. The robotaxi waits for him, perfectly patient. Jake stops scrolling.
-~ 1.2
-// No line for four seconds. The city does the work. He is a decent man, and he has never looked at this block from this close.
+JAKE/deadpan: Take your time. I have a hundred and forty-eight hours.
+> In the mirror, a grey van with its lights off. Its side door slides open. An enormous man in a black mask leans out of it and waves.
+DUKE/shout: That's him! Jay, that's HIM! That's the hotel guy! Can I wave? I'm waving!
+JAY/deadpan: We're a secret, Duke.
+JAKE: There's a man in a mask waving at me.
+ROBOTAXI: Another road closure ahead. Updating your route.
+JAKE/urgent: He's getting closer. Could we go faster? He has seeds. He's throwing seeds at us.
+ROBOTAXI: The speed limit here is twenty-five miles per hour.
+DUKE/shout: Champ! Big fan! Thirteen years! Roll down your window, champ, I just want a picture!
+JAKE/scared: Okay. Okay. Chat, the internet has found me, and it drives a van.
+ROBOTAXI: A vehicle is touching our bumper. I have filed a report.
+JAY: That's close enough. Lights. We're gone.
+DUKE/sad: I didn't get the picture.
+JAKE: They just left. Why would they just leave?
 ROBOTAXI: Arriving at your first stop. I will wait here with my hazard lights on.
 JAKE: Don't go anywhere.
 ROBOTAXI: I will wait.
-> Hazards ticking. Reyes Market: a green awning, crates of fruit stacked on the pavement, a bell over the door. The florist next door is hosing down her step.
+> Hazards ticking. Reyes Market: a green awning, crates of fruit stacked on the pavement, pink light from the nail salon sliding over the wet street.
 `);
 
 scene('M01.feed', { title: 'The comments', clock: '17:20', light: 'afternoon', where: 'robotaxi', kind: 'feed' }, `
@@ -98,7 +74,7 @@ scene('M01.feed', { title: 'The comments', clock: '17:20', light: 'afternoon', w
 `);
 
 // ── Mission 02 ──
-scene('M02.aisle', { title: 'Produce', clock: '18:00', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.aisle', { title: 'Produce', clock: '20:10', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > Inside Reyes Market: one long room, warm and cramped. A radio playing a ballgame low. Two other customers: a mother with a toddler on her hip, an old man buying lottery tickets.
 > Behind the counter, Victor Reyes, seventy, reading glasses on a cord, writing in a small cloth-bound book. When the bell rings he closes it.
 JAKE: Hi. Sorry. Avocados. How do I know if they're ripe?
@@ -110,7 +86,7 @@ VICTOR: She won't.
 > Jake laughs. Victor doesn't, but something in his face allows that it was a joke. Jake weighs an avocado in each hand. The bell rings again.
 `);
 
-scene('M02.robbery', { title: 'Two masked men', clock: '18:03', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.robbery', { title: 'Two masked men', clock: '20:13', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > Two men in black masks and work gloves. The shorter one stays at the door and owns the room in one sweep of a pistol. The other goes straight down the aisle to the counter.
 KESSLER/shout: Down. Everybody down! Phones on the floor, face down!
 > Jake is on the floor behind the produce bin with an avocado still in his hand. The toddler starts to cry. The mother covers his mouth with her palm and her own eyes are huge.
@@ -128,7 +104,7 @@ KESSLER/urgent: What did you do? What did you do?
 > Jake's phone is already up. He films the four seconds through the glass. He sees the face with his own eyes too: a heavy jaw, a scar through one eyebrow, a man of forty who looks as if he is going to be sick.
 `);
 
-scene('M02.towel', { title: 'The dish towel', clock: '18:04', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.towel', { title: 'The dish towel', clock: '20:14', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > Jake crawls round the counter. Victor is on his back between the shelves, a dark wet patch spreading under his shoulder. A dish towel hangs off the coffee machine. Jake folds it and presses it down hard with both hands, and calls the ambulance with his chin on the phone.
 JAKE/urgent: Hi. Yes. Reyes Market, Ellis Street. A man's been shot. He's breathing. He's talking. Please hurry.
 VICTOR*: They came back for the records.
@@ -139,7 +115,7 @@ JAKE/hushed: Stay with me. Tell me about the avocados. Which ones were the good 
 VICTOR: The ones you dropped.
 `);
 
-scene('M02.doug', { title: 'Ninety seconds', clock: '18:05', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.doug', { title: 'Ninety seconds', clock: '20:15', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > Ninety seconds later the door opens and Detective Doug walks in. Plain clothes, badge on his belt, a big man who moves like a smaller one. He does not run. Running would frighten people.
 DOUG/warm: Okay. Everybody's okay. Ma'am, you're fine, he's fine, sit right there. Sir, put the tickets down, you won.
 > The room breathes out. Doug kneels by Victor without hurry, checks the towel, checks the eyes, speaks into his radio in a code nobody else in the room can follow.
@@ -158,7 +134,7 @@ JAKE*: You got here fast.
 DOUG*: I was in the neighborhood. I'm always in the neighborhood.
 `);
 
-scene('M02.favor1', { title: 'The first favor', clock: '18:09', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.favor1', { title: 'The first favor', clock: '20:19', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > The paramedics wheel Victor out. Doug's hands are full: the radio, a notebook, a pen in his teeth.
 DOUG*: Do me a favor, Jake. That black box under the counter, the camera recorder. Carry it out to my car. I don't want it walking off.
 JAKE: The... this? It's still plugged in.
@@ -167,7 +143,7 @@ DOUG: Pull it. It's not going to bleed.
 // The player should enjoy this. It is a small, useful thing for a good cop. It is the first frame of the footage that will frame him.
 `);
 
-scene('M02.ridein', { title: 'Ride with me', clock: '18:14', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.ridein', { title: 'Ride with me', clock: '20:24', light: 'night', where: 'reyes-market', kind: 'street' }, `
 DOUG*: Patrol has a guy four blocks from here who fits. If it's him and you say so, nobody else gets shot tonight. Ride with me. Ten minutes.
 JAKE*: I have groceries. My wife is waiting on...
 DOUG*: (looking in the bag) Broccoli. Peppers. Avocados. We'll get you home before those avocados go bad.
@@ -177,7 +153,7 @@ JAKE: Okay. Ten minutes.
 ROBOTAXI: Your trip has ended. Thank you for riding.
 `);
 
-scene('M02.witness', { title: 'We have a witness', clock: '18:16', light: 'golden', where: 'mercer-car', kind: 'cut' }, `
+scene('M02.witness', { title: 'We have a witness', clock: '20:26', light: 'night', where: 'mercer-car', kind: 'cut' }, `
 > Doug says into the radio a string of numbers and letters Jake cannot follow, and gets out "to check one thing". He stands on the corner with his back to the car, phone at his ear.
 > Cut to: a parked car four blocks away. A man in the driver's seat with his collar soaked through. On the passenger seat beside him, a black mask and a small package in brown paper. His phone rings. He stares at it until it nearly stops.
 // The player now knows something Jake does not. Doug is tied to the shooter. Play every scene after this as dread, not mystery.
@@ -186,77 +162,48 @@ MERCER/scared: Doug, I didn't, he grabbed my...
 DOUG/hushed: Not on the phone, Ray. Sit there. Don't move the car.
 `);
 
-scene('M02.circle', { title: 'Friendly questions', clock: '18:24', light: 'golden', where: 'doug-car', kind: 'ride' }, `
-> The suspect four blocks away never appears. Doug drives the Tenderloin slowly with the window down and one wrist on the wheel, nodding to people on corners who nod back.
-// Doug is charming and Jake is in shock, and every friendly question is an inventory: where he works, where he is staying, who is at home.
-DOUG: You want some water? There's water in the door. You've got that look.
-JAKE: What look?
-DOUG: The look of a man who's going to see that room every time he closes his eyes for a week. It passes. Mostly.
-@ 18:40
+scene('M02.circle', { title: 'The runner', clock: '20:34', light: 'night', where: 'doug-car', kind: 'chase', note: 'the Mayor cut: the friendly patrol is a hunt, then they are the ones hunted, and Doug loses it on purpose' }, `
+> Doug drives the Tenderloin with one wrist on the wheel. Two corners in, a charcoal coupe with its lights off pulls out ahead of them.
+DOUG: There he is. That's our runner, Jake. Hold on to your broccoli.
+JAKE/scared: We're chasing him? I thought we were looking at him!
+DOUG/warm: This is how you look at them. You want some water? There's water in the door.
+JAKE/shout: Watch the road!
 DOUG: Where do you work, Jake? When you're not hiding from work.
-JAKE: Mega Corp. We make software that... honestly, you'd need a coffee.
-DOUG: Then I'll bring coffee. Where's the hotel, the big one on Geary?
-JAKE: Four ninety-five. Fourteenth floor.
-DOUG/warm: Fourteen. Nice. Good light up there. And the wife's at home. Where's home?
-JAKE: The Mission. Guerrero, by the park.
-DOUG: Guerrero. Palm trees and strollers. She okay with this? The week?
-JAKE/deadpan: She made the comparison.
-DOUG: What comparison?
-JAKE: Never mind. Long story. Thirteen years long.
-> A man on the corner of Turk raises a hand. Doug raises two fingers off the wheel without looking.
-DOUG: You see that guy? Twelve years ago he'd have put a brick through this windshield. Now he tells me when a stranger's selling on his block. That's the job, Jake. Nobody writes it down.
-@ 19:20
-JAKE: Your suspect never showed.
-DOUG: They don't, usually. But now I know your face, you know mine. That counts for something.
-JAKE: Does it?
-DOUG/warm: In this city? It's the only thing that does.
+JAKE/urgent: Mega Corp! Software! Why are you asking me that NOW?
+DOUG/warm: Helps people relax. What floor they got you on, up at that hotel?
+JAKE/shout: Fourteen! BUS! There's a bus!
 `);
 
-scene('M02.door', { title: 'The doorstep', clock: '19:42', light: 'golden', where: 'jake-house', kind: 'street' }, `
-> Guerrero Street at golden hour: palm trees down the median, a kid's bike on its side on a lawn. Doug parks across Jake's driveway with the engine running.
-> Jake sets the bag on the doorstep and turns to go. The door opens anyway. Dana, barefoot, a pencil through her hair, her hand flat on the frame so it only opens a foot. She sees the car before she sees him.
+scene('M02.door', { title: 'The doorstep', clock: '21:02', light: 'night', where: 'jake-house', kind: 'street' }, `
+> Guerrero Street, neon from the corner bar on the wet palms. Doug parks across Jake's driveway with the engine running and a bullet hole in the door.
+> Jake sets the bag on the doorstep and turns to go. The door opens anyway. Dana, barefoot, a pencil through her hair, her hand flat on the frame so it only opens a foot.
 DANA*: Why is there a cop parked in front of our house?
 JAKE*: There was a robbery at the market. I'm fine. I'm a witness.
 DOUG*: (from the car window) Evening, ma'am. Your husband's a hero. Kept a man alive with a dish towel.
 DANA*: He can't keep a houseplant alive.
 DOUG*: (laughing) I like her.
-// Dana has met Doug for ten seconds and distrusts him already. Doug has met her for ten seconds and learned where she lives.
 DANA*: (low, to Jake) Leave it to the police.
 JAKE*: I am. That's the police.
 DANA*: That's one of them.
 ~ 0.8
-DANA/hushed: Is that blood on your sleeve?
-JAKE: It's his. He's alive. He told me which avocados.
-DANA: Go back to your hotel, Jake. Play your game. Please.
-> She takes the bag and closes the door on him. Gently. He stands on his own doorstep for a moment like a man who's been handed a parking ticket by his own house.
-DOUG: I'll need a statement. Ten minutes at the station, then I'll run you back to your hotel.
-JAKE/deadpan: Your ten minutes keep turning into an hour.
+DANA/hushed: There's a bullet hole in his car, Jake.
+JAKE: He says that's how they say hello.
+DANA: Go back to your hotel. Play your game. Please.
+> She takes the bag and closes the door on him. Gently.
+DOUG: I'll need a statement. Sign here. It's four lines, the good ones always are.
+JAKE/deadpan: You wrote it before I said anything.
 DOUG/warm: City time. You'll get used to it.
 `);
 
-scene('M02.statement', { title: 'Four lines', clock: '20:30', light: 'dusk', where: 'station', kind: 'cut' }, `
-@ 20:30 A district station. Fluorescent light. A vending machine that only takes exact change.
-> Doug types with two fingers while Jake talks. Jake talks for twenty minutes. Doug types for one.
-DOUG: That's good. That's plenty. Sign here.
-JAKE: That's four lines.
-DOUG/warm: The good ones always are.
-> Jake signs. Doug folds the statement once and puts it in his inside pocket, not the tray.
-`);
+// (the Mayor cut: the four-line statement is signed at the doorstep now, M02.door)
 
-scene('N1.ritual', { title: 'Night One', clock: '22:55', light: 'night', where: 'halcyon', kind: 'ritual' }, `
-> Doug drops Jake at 495 Geary. The doorman's lamps are lit; the fog is coming in over the hill behind the hotel like slow smoke.
-DOUG*: A week in a hotel in your own city. For a game.
-JAKE*: It's a big game.
-DOUG*: What floor they got you on?
-JAKE*: Fourteen.
-// Doug already knows. Jake told him at 6:40. Doug asks questions he knows the answers to.
-DOUG*: Sleep tight, Hotel Guy. I'll call you when we have him.
+scene('N1.ritual', { title: 'Night One', clock: '23:34', light: 'night', where: 'halcyon', kind: 'ritual' }, `
 > The ritual, for the first time. The lobby: marble, a night clerk with reading glasses on his forehead.
 OCAMPO: Mr. Fourteen-twelve. How long now?
-JAKE: A hundred and forty-five hours.
-OCAMPO: My grandson says it's a hundred and forty-four.
+JAKE: A hundred and forty-four hours.
+OCAMPO: My grandson says it's a hundred and forty-three.
 JAKE: Your grandson's in a different time zone.
-> The elevator. The key card: green light on the second try. Room 1412. The countdown on the phone: 145:00:00. The window: the city, its lights, the fog swallowing the bridge.
+> The elevator. The key card: green light on the second try. Room 1412. The countdown on the phone: 144:00:00. The window: the city, its lights, the fog swallowing the bridge.
 > A text from Dana: "The avocados are perfect. Who is that man?"
 > He doesn't answer it. He sits on the end of the bed and watches his four seconds of footage again. The mask comes up. The jaw. The scar through the eyebrow. Again. Again.
 @ 03:40 The broken part of the ritual is small: he does not sleep.
@@ -264,16 +211,15 @@ JAKE: Your grandson's in a different time zone.
 
 // ═══ DAY TWO · THURSDAY · WELCOME TO THE CITY ═══
 
-scene('M03.coffee', { title: 'Two iced coffees', clock: '08:00', light: 'fog-morning', where: 'halcyon', kind: 'street' }, `
-> Eight in the morning. Fog still sitting on the street. Doug is outside the hotel, leaning on the grey sedan, an iced coffee in each hand, sweating with condensation.
-DOUG*: Vietnamese iced coffee, from Larkin Street. Best thing in the Tenderloin that's legal. They picked somebody up overnight. I need your eyes.
-// The coffee is safe today. The player should learn to accept it without thinking.
+scene('M03.coffee', { title: 'Two iced coffees', clock: '19:30', light: 'dusk', where: 'halcyon', kind: 'street' }, `
+> Half past seven in the evening. Fog coming in under the neon. Doug is outside the hotel, leaning on a car with a new door on it, an iced coffee in each hand.
+DOUG*: Vietnamese iced coffee, from Larkin Street. Best thing in the Tenderloin that's legal. They picked somebody up. I need your eyes.
 JAKE: You actually brought coffee.
-DOUG/warm: I said I would. You weren't going to come to the station. Nobody comes to the station. Get in, it's melting.
+DOUG/warm: I said I would. Get in, it's melting.
 // He keeps every small promise. That is how the big ones get believed.
 `);
 
-scene('M03.ride', { title: 'Five cities', clock: '08:06', light: 'morning', where: 'doug-car', kind: 'ride' }, `
+scene('M03.ride', { title: 'Five cities', clock: '19:36', light: 'dusk', where: 'doug-car', kind: 'ride' }, `
 > They drive. The fog thins to a white glare. Doug drives the way some men play piano, without looking at his hands.
 DOUG*: So what does a Hotel Guy do when he's not in a hotel?
 JAKE*: Artificial intelligence. I build companies that build software that... it's easier if I say robots.
@@ -293,8 +239,8 @@ JAKE: Does the sheriff have a deputy?
 DOUG: He's got a passenger. Drink your coffee.
 `);
 
-scene('M03.noodle', { title: 'Like family', clock: '08:40', light: 'morning', where: 'noodle-counter', kind: 'street' }, `
-> Kim's, a noodle counter on Hyde Street, named for Mr. Hoang's late wife: eight stools, a steam window, a calendar from a bank that no longer exists. Breakfast pho. The owner, Mr. Hoang, comes round the counter to take Doug's hand in both of his.
+scene('M03.noodle', { title: 'Like family', clock: '20:06', light: 'dusk', where: 'noodle-counter', kind: 'street' }, `
+> Kim's, a noodle counter on Hyde Street, named for Mr. Hoang's late wife: eight stools, a steam window, a calendar from a bank that no longer exists. Pho. The owner, Mr. Hoang, comes round the counter to take Doug's hand in both of his.
 HOANG: Detective Doug. And a friend. Sit, sit.
 DOUG: This is Jake. He's famous.
 HOANG: Famous for what?
@@ -306,20 +252,20 @@ DOUG: Every time. Twenty-two years, he's never let me pay.
 HOANG: Never. Never.
 `);
 
-scene('M03.favors', { title: 'Three favors', clock: '09:10', light: 'morning', where: 'doug-car', kind: 'ride' }, `
+scene('M03.favors', { title: 'Three favors', clock: '20:20', light: 'night', where: 'doug-car', kind: 'ride' }, `
 > Three favors follow. Each one is a small, fun, interactive beat. Each one is filmed by somebody, because strangers film Hotel Guy wherever he goes.
-@ 09:10 A sidewalk on Hyde Street.
+@ 20:22 A sidewalk on Hyde Street.
 DOUG*: Hold that a second.
 > Doug bends to tie his shoe and hands Jake a thick envelope. Jake holds it on the sidewalk for ten seconds. A teenager across the street is filming the hotel guy holding an envelope.
 JAKE: What's in it?
 DOUG: Paperwork. You want to read it, go ahead. You'll fall asleep standing up.
-@ 09:50 A cold-storage loading dock on the waterfront, south of the ballpark. Gulls. Diesel. A side door with no handle on the outside.
+@ 20:40 A cold-storage loading dock on the waterfront, south of the ballpark. Gulls. Diesel. A side door with no handle on the outside.
 DOUG*: Wait in the car. Anybody comes out that side door, tap the horn twice.
 > Doug walks round the building. The side door opens. A man in a white coat and a hairnet steps out and lights a cigarette. The player taps the horn twice. The man looks straight at the car and goes back inside. A dock worker on a forklift films it, laughing.
 DOUG: (getting back in) Perfect. That's perfect.
 JAKE: What did I just do?
 DOUG: You honked. Very well.
-@ 10:30 A one-way street off Polk. Doug pulls to the kerb and gets out.
+@ 21:10 A one-way street off Polk. Doug pulls to the kerb and gets out.
 DOUG*: Scoot over. Pull it around the block for me. Relax, you're with me.
 > The player drives an unmarked police car for one block. A woman walking a dog films the hotel guy at the wheel of a cop car.
 DOUG*: Look at you. Ten and two. You play driving games?
@@ -328,7 +274,7 @@ DOUG*: It shows.
 `);
 
 // (C3.2, the owner's dead air: the two drives between the favours, talked through)
-scene('M03.todock', { title: 'Mostly', clock: '09:20', light: 'morning', where: 'doug-car', kind: 'ride' }, `
+scene('M03.todock', { title: 'Mostly', clock: '20:26', light: 'night', where: 'doug-car', kind: 'ride' }, `
 > Doug drives south along the water. Jake has the envelope's weight still in his hands.
 DOUG: What do you even do in it, drive around?
 JAKE: Mostly.
@@ -343,7 +289,7 @@ DOUG: A door. You'll see.
 `);
 
 // (C3.3, the owner's dead air: the drive from the noodle counter to Hyde Street, talked through)
-scene('M03.tohyde', { title: 'Like rent', clock: '09:05', light: 'morning', where: 'doug-car', kind: 'ride' }, `
+scene('M03.tohyde', { title: 'Like rent', clock: '20:18', light: 'night', where: 'doug-car', kind: 'ride' }, `
 > Up the hill from the noodle counter. Hoang's "never" is still in the car with them.
 JAKE: He said never. Twice.
 DOUG: Hoang says never every Thursday. It's a ritual.
@@ -355,26 +301,10 @@ DOUG: Good. You learn fast.
 // Doug's menace in four words; Jake hears it and lets it go.
 `);
 
-scene('M03.topolk', { title: 'The route', clock: '09:32', light: 'morning', where: 'doug-car', kind: 'ride' }, `
-> Back up through the city. Jake watches the streets go by and says nothing.
-DOUG: You're quiet.
-JAKE: I'm memorizing the route.
-DOUG: Don't.
-// Doug hears it for what it is: a witness at work.
-`);
 
 // (C3.4, the dead air: the drive to the station before the line-up)
-scene('M03.tostation', { title: 'Then tell me that', clock: '11:35', light: 'noon', where: 'doug-car', kind: 'ride' }, `
-> Doug drives back across town. The radio mutters a code; he turns it down.
-DOUG: Station's next. Patrol picked up a kid for your robbery.
-JAKE: Already?
-DOUG: Look him over. Take your time. Then tell me it's him.
-~ 4
-JAKE/hushed: And if it isn't?
-DOUG: Then tell me that too.
-`);
 
-scene('M03.lineup', { title: 'Not him', clock: '11:45', light: 'noon', where: 'station', kind: 'street' }, `
+scene('M03.lineup', { title: 'Not him', clock: '21:30', light: 'night', where: 'station', kind: 'street' }, `
 > Behind the district station, in the lot by the bins. A patrol officer is holding Teo, nineteen, a bike courier in the wrong color jacket, his helmet still on, his bag cut open on the hood of the cruiser.
 DOUG*: Take your time. That him?
 JAKE*: No.
@@ -396,8 +326,8 @@ DOUG*: That's why you're still useful.
 `);
 
 // ── Mission 04 ──
-scene('M04.lunch', { title: 'A friend of the city', clock: '13:00', light: 'noon', where: 'fidi-restaurant', kind: 'street' }, `
-DOUG*: You eat lunch? I want you to meet a friend of the city.
+scene('M04.lunch', { title: 'A friend of the city', clock: '22:00', light: 'night', where: 'fidi-restaurant', kind: 'street' }, `
+DOUG*: You eat dinner? I want you to meet a friend of the city.
 > A waterfront restaurant in the Financial District: white tablecloths, the Bay Bridge out the window like a sentence that won't end, a sea lion barking somewhere below. Nolan Price is already at the table: navy suit, no tie, the tan of a man who sails on weekdays. He stands to shake hands. He already knows who Jake is.
 PRICE*: Mega Corp. I read your last shareholder letter. You wrote that trust is infrastructure. I've been stealing that line for a month.
 JAKE*: Keep it. I stole it from someone smarter.
@@ -419,8 +349,8 @@ PRICE: I'm going to keep everything on all night. That's what a safer city is, J
 `);
 
 // (C3.3, the owner's dead air: the drive from lunch to SoMa, talked through)
-scene('M04.tosoma', { title: 'A rental', clock: '14:40', light: 'afternoon', where: 'doug-car', kind: 'ride' }, `
-> Doug drives with one wrist. Lunch's check is still folded in his shirt pocket.
+scene('M04.tosoma', { title: 'A rental', clock: '22:40', light: 'night', where: 'doug-car', kind: 'ride' }, `
+> Doug drives with one wrist. Dinner's check is still folded in his shirt pocket.
 JAKE: Your friend picked up the check before it came.
 DOUG: He likes to be owed.
 ~ 2.5
@@ -428,15 +358,15 @@ JAKE: Does he own you?
 DOUG: Nobody owns me, kid. I'm a rental.
 `);
 
-scene('M04.call', { title: 'Stolen property', clock: '14:40', light: 'afternoon', where: 'soma-building', kind: 'street' }, `
-> After lunch Doug's radio murmurs. Stolen property at a commercial building in SoMa. As they pull up, two men in hi-vis run out of a loading door with a duffel and pile into a white van.
+scene('M04.call', { title: 'Stolen property', clock: '22:46', light: 'night', where: 'soma-building', kind: 'street' }, `
+> After dinner Doug's radio murmurs. Stolen property at a commercial building in SoMa. As they pull up, two men in hi-vis run out of a loading door with a duffel and pile into a white van.
 > Doug throws Jake the keys over the roof of the car.
 DOUG*: You drive, I'll talk. Stay on the white van. Don't hit anybody who votes.
 JAKE: I'm not allowed to...
 DOUG/warm: You're allowed. I just allowed it. Go.
 `);
 
-scene('M04.chase', { title: 'Left, left, left', clock: '14:45', light: 'afternoon', where: 'doug-car', kind: 'chase' }, `
+scene('M04.chase', { title: 'Left, left, left', clock: '22:48', light: 'night', where: 'doug-car', kind: 'chase' }, `
 > The first pursuit, and the player drives it. Doug coaches, laughs and calls the turns. It should be the most fun the player has had so far.
 DOUG: Easy. Easy on the brakes, he's not going anywhere, it's Folsom, it's all lights.
 DOUG/tease: He's going right. He's going right, watch him!
@@ -446,7 +376,7 @@ DOUG/warm: Be sick after. Stay on him.
 DOUG/warm: Look at that. Look at you. You're smiling. Don't tell your wife.
 `);
 
-scene('M04.bag', { title: 'No paperwork', clock: '14:53', light: 'afternoon', where: 'soma-building', kind: 'street' }, `
+scene('M04.bag', { title: 'No paperwork', clock: '22:56', light: 'night', where: 'soma-building', kind: 'street' }, `
 > The van stops against a bollard under the freeway. The two men are out and gone over a fence before Doug has his door open. Doug doesn't chase them. He walks to the van's back door, takes out a canvas bag of documents, and puts the bag in his own trunk. No report. No radio call.
 JAKE*: Aren't you supposed to log that?
 DOUG*: You want the paperwork to look perfect, or you want the city to work?
@@ -455,12 +385,12 @@ DOUG*: You want the paperwork to look perfect, or you want the city to work?
 DOUG/warm: Come on. I'll buy you a coffee. You earned it.
 `);
 
-scene('N2.ritual', { title: 'Night Two', clock: '23:00', light: 'night', where: 'halcyon', kind: 'ritual' }, `
+scene('N2.ritual', { title: 'Night Two', clock: '01:40', light: 'night', where: 'halcyon', kind: 'ritual' }, `
 > Jake's hands are still buzzing from the wheel. The lobby. Ocampo looks up from his crossword.
 OCAMPO: How long now?
-JAKE: A hundred and twenty-one hours.
+JAKE: A hundred and eighteen hours.
 OCAMPO: You look like you drove all of them.
-> The elevator. Key card. Room 1412. The countdown: 121:00:00.
+> The elevator. Key card. Room 1412. The countdown: 118:00:00.
 > On the hotel television, the late news: a story about the robberies, a call for more public-safety spending. Nolan Price is the featured supporter, in a hard hat, smiling.
 ANCHOR: Supporters of the new safety contract say the shooting at a Tenderloin grocery this week is exactly why the city can't wait.
 DANA*: (on the phone) You promised you'd leave it to the police.
@@ -479,7 +409,7 @@ DANA: Exactly.
 
 // ═══ Goonstown Story v2 (C4): the Act I beats (STORY-V2-OUTLINE sections 2 to 4: D1, D2, Jenna's entrance, R1) ═══
 // (D1: dispatch is already talking about him; Doug "on scene" ninety seconds too early)
-scene('M02.d1', { title: 'On scene', clock: '18:12', light: 'golden', where: 'reyes-market', kind: 'street' }, `
+scene('M02.d1', { title: 'On scene', clock: '20:22', light: 'night', where: 'reyes-market', kind: 'street' }, `
 > Doug's dash radio, through the open door of his car on Ellis St, before anyone has called anybody.
 DISPATCH: Units responding, shots fired, Ellis and Larkin.
 DOUG: Four-David. On scene.
@@ -487,14 +417,14 @@ DOUG: Four-David. On scene.
 `);
 
 // (D2: the fake log, typed on the car laptop between favors)
-scene('M03.d2', { title: 'On paper', clock: '11:40', light: 'noon', where: 'polk-block', kind: 'ride' }, `
+scene('M03.d2', { title: 'On paper', clock: '21:14', light: 'night', where: 'polk-block', kind: 'ride' }, `
 > Doug types on the car laptop: PATROL, TENDERLOIN, NO INCIDENTS.
 JAKE: That's not what happened.
 DOUG/deadpan: It's what happened on paper. Paper's the only place anything happens.
 `);
 
 // (Jenna's entrance, at the end of the paper blizzard under the freeway: the game's signature shot)
-scene('M04.entrance', { title: 'You missed one', clock: '14:55', light: 'afternoon', where: 'ramp101', kind: 'street' }, `
+scene('M04.entrance', { title: 'You missed one', clock: '22:58', light: 'night', where: 'ramp101', kind: 'street' }, `
 > The paper is still falling. Low and close: a white stiletto heel steps down onto a wet sheet. A slow crane up through the falling paper: the open white fur coat over black, the gold chains, the sunglasses. She holds up a sheet she has picked out of the air.
 MANDI: You missed one, Detective.
 DOUG: Ma'am, this is a police matter.
@@ -510,9 +440,9 @@ DOUG: It's San Francisco. Everybody's cold.
 
 // (R1, Market Street Smash: the Kastell's debut, Jay driving and Duke loading trays; Jake at the wheel of Doug's car, Doug
 // coaching badly on purpose; "lost visual" at the tunnel's mouth with the Kastell right in front of them (D3))
-scene('M04.r1', { title: 'Market Street Smash', clock: '14:58', light: 'afternoon', where: 'market', kind: 'chase' }, `
+scene('M04.r1', { title: 'Market Street Smash', clock: '23:02', light: 'night', where: 'market', kind: 'chase' }, `
 DISPATCH: All units, smash and grab in progress, Market at Fourth. Halden and Vane Jewelers. Black SUV.
-DOUG: Oh, come on. In daylight?
+DOUG: Oh, come on. Before midnight?
 DOUG: Easy. Don't tailgate him, it's rude.
 JAKE/urgent: He's going the wrong way!
 DOUG: So let him. Give him the lane, Jake. Give him the whole lane.
@@ -523,3 +453,107 @@ JAKE: He's right there, Doug.
 DOUG/warm: Tunnel eats the radio. Happens all the time.
 `);
 
+scene('M01.alley', { title: 'Casting', clock: '18:30', light: 'night', where: 'halcyon', kind: 'cut', room: 'alley', note: 'the Mayor cut: the cold open, the night before' }, `
+> The night before. A back alley off Polk, rain just stopped, hot pink neon down one wall and teal down the other. The black Kastell, engine ticking. The Mayor sits on its hood like a throne: pink knit mask, black visor, diamonds in his teeth. Doug by the fire escape, collar up, Kessler in the dark behind him. Gary Plum from Parking, a lanyard, a very small umbrella.
+GARY/hesitant: I was told there'd be a conference room.
+MAYOR/warm: You're standing in it. Mind the puddle, Gary. The puddle has a lawyer.
+DOUG: It's three in the morning. Who are we burying?
+MAYOR: Burying! Burying is for people with no imagination, Detective. Tonight, baby, we are casting.
+> He turns his phone round. The post: thirteen years, do not disturb.
+MAYOR/hushed: Four million people. Look at that face. Never hurt a soul. Never even parked wrong.
+DOUG: He's a guy in a hotel.
+MAYOR/tease: He's a guy in a hotel that four million people would recognize at a robbery.
+GARY/hesitant: Did he do something?
+MAYOR/warm: He will. Tomorrow. You close every street in town, Gary, till there's only one way left for that man to drive.
+// P1: the road closure in Jake's ride is Gary's.
+> From inside the Kastell's trunk, two knocks. The Mayor knocks back twice without looking.
+GARY/scared: Is there somebody in the trunk?
+MAYOR/deadpan: Carpool.
+DOUG: And where do I come in?
+MAYOR: You're his best friend! He carries your box, he holds your envelope, he drives your car. And every phone in this city does the rest.
+KESSLER: Three. Two.
+MAYOR: Two what? He does this all night. Two WHAT? Get your guy a number, Detective.
+DOUG: And when you're done with him?
+MAYOR/warm: Then we kill him. Big finish. I want a parade. Chat decides, the Mayor builds. Somebody write that down.
+> Gary has been writing. Out of twenty years' habit he tears it off and tucks it under the Kastell's wiper.
+MAYOR/hushed: Gary. Did you just ticket my car?
+GARY/scared: It's a red zone.
+~ 1.0
+MAYOR/shout: I LOVE this guy!
+`);
+
+scene('M02.flip', { title: 'Wrong way round', clock: '20:41', light: 'night', where: 'doug-car', kind: 'chase', note: 'the Mayor cut: the getaway car turns round, and it brought a friend' }, `
+JAKE/urgent: He stopped. Why did he stop? Why is he turning around?
+DOUG: Huh. He's supposed to run.
+KESSLER: Three. Two.
+JAKE/shout: He's coming at us! There's two of them! Doug, there are TWO of them!
+DOUG: Easy. Breathe. Is the wife home tonight?
+JAKE/scared: They're shooting at a POLICE CAR!
+DOUG/warm: That's just how they say hello. Which house is yours?
+JAKE/urgent: Guerrero! By the park! Why does that matter?
+DOUG: Because that's where we lose them. Four-David. Lost visual.
+JAKE: They're right behind us.
+DOUG/warm: Then I'll bring coffee. Tomorrow. You earned it.
+~ 0.6
+JAKE/hushed: My avocados are everywhere.
+`);
+
+scene('N1.zoom', { title: 'Goon Zoom: the pilot', clock: '23:30', light: 'night', where: 'halcyon', kind: 'vcall', note: 'the Mayor cut: the first Goon Zoom' }, `
+> GOON ZOOM. Town hall, recurring. The same gallery as Jake's work call, in hell. The Mayor in pink neon. Duke an inch from the lens. Jay at the wheel. Gary sideways. Doug on his dash, late. A tile called FIFTH FLOOR that shows a ceiling fan.
+MAYOR/shout: GOONSTOWN! Who saw my boy press a DISH TOWEL on a bullet hole?
+DUKE/warm: He kept the avocado, boss. The whole robbery. He never let go of the avocado.
+MAYOR/warm: That is a STAR. He's polling ninety-one. Nobody shoot him in the face.
+JAY/deadpan: I'm merging.
+GARY/hesitant: I closed forty-one streets. People are very upset. There's a wedding on Grant that can't get out.
+MAYOR/hushed: Now. The grocer. Who shot my grocer? Nobody asked for shot.
+DOUG/hushed: Ray got nervous. It's being managed.
+MAYOR/tease: Then walk your dog, Detective, before I get a smaller one.
+// P5: Mercer is marked.
+DOUG/hushed: He's waving at me. The hotel guy. He's at the window, waving at my car.
+MAYOR/warm: Wave BACK! Oh, I love him. Poll's closed, babies. Frame him. Good night, Goonstown!
+DUKE: How do I leave? Boss? Which one is leave?
+`);
+
+scene('M03.dockrun', { title: 'Wrong door', clock: '20:40', light: 'night', where: 'cold-storage', kind: 'chase', note: 'the Mayor cut: the horn lets the wrong men out; hunted along the bay' }, `
+> The horn is still ringing off the water when the dock's roll-up door goes up and headlights come on inside it. All of them.
+JAKE: Doug. The whole building just turned its lights on.
+DOUG: Did you tap it twice, or did you tap it twice and a bit?
+JAKE/scared: There may have been a bit!
+DUKE/shout: CHAMP! You rang?
+JAKE/shout: It's the seed man! Why does the seed man know me?
+DOUG: You're famous. Drive nicer than that and they'll get bored.
+MAYOR/shout: Hotel Guy! You signaled! In a CHASE! I could kiss you!
+JAKE/urgent: Who is THAT? There's a man on a loudspeaker in a pink mask!
+DOUG: I don't see anybody.
+JAKE/shout: He's HANGING OUT OF THE CAR, Doug!
+MAYOR/warm: Left is lovely this time of night! Take the left, baby!
+JAKE/urgent: Do I take the left?
+DOUG: Never take the left.
+`);
+
+scene('M03.dockflip', { title: 'Now you chase them', clock: '20:52', light: 'night', where: 'emb_bryant', kind: 'chase', note: 'the Mayor cut: the flip: they run, Jake hunts' }, `
+JAKE: They're turning off. They're running. Why are they running from us?
+DOUG/warm: Look at your face. You want to go get them, don't you.
+JAKE: No. Yes. A little bit.
+DOUG/tease: Thirteen years of video games. Go on.
+DUKE/shout: He's chasing US! Jay! The champ is chasing US! This is the best day of my life!
+JAY/deadpan: Stop cheering for him.
+JAKE/shout: I've got him! I've got him, I've got him, I do NOT have him!
+DOUG: That's the job.
+`);
+
+scene('N2.zoom', { title: 'Goon Zoom: ratings', clock: '01:30', light: 'night', where: 'halcyon', kind: 'vcall', note: 'the Mayor cut: Gary booted the getaway car' }, `
+> GOON ZOOM. Duke with an ice pack. Price in a very good chair. Gary sideways, pale. The ceiling fan.
+MAYOR/warm: Two chases, one jewelry store, and he SIGNALED. Every turn! I wept! I wept in my visor!
+GARY/hesitant: About the jewelry store. There was a car outside it, very badly parked. I booted it.
+JAY: Which car.
+GARY/scared: Black. Boxy.
+JAY/deadpan: That was the getaway car, Gary.
+MAYOR/hushed: Gary booted the getaway car.
+DUKE/warm: I ran nine blocks in a vest, boss. I saw a raccoon.
+THE VOICE: The front page was the plan. My shoes are on the front page.
+MAYOR/tease: Fifth Floor, sweetheart, your camera's on your ceiling again. Nobody say whose ceiling.
+PRICE: And when, exactly, do we stop being his friend? Because at some point this man will have to be...
+> Price freezes with his mouth open.
+MAYOR/deadpan: Frozen. He does that at dinner too. All right, babies, act two. We are going to need the wife.
+`);
