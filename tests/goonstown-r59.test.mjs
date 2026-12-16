@@ -31,7 +31,7 @@ test("r59: a world's evening is lit at the story's own hour under the grade (Day
   assert.equal(e?.id, 'violent-dusk'); assert.equal(e.w, 1);
   assert.equal(eveningAt(goonHour(19.85), 7, EVENINGS['hotel-week']), null);
   const c = src('wagmi/storyrun/clock.js');
-  assert.match(c, /const hour = W\.cineGrade \? goonHour\(hour0\) \+ \(hour0 - goonHour\(hour0\)\) \* \(eve0 \? eve0\.w : 0\) : hour0;/);
+  assert.match(c, /const hour = nh != null && !eve0 \? nh : W\.cineGrade \? goonHour\(hour0\) \+ \(hour0 - goonHour\(hour0\)\) \* \(eve0 \? eve0\.w : 0\) : hour0;/);
   assert.match(c, /const E = eveningAt\(evenHour \?\? hour, day, evenings, sky\);/);
 });
 
