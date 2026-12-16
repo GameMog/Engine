@@ -9284,12 +9284,12 @@
      "title": "Fur Coat, June",
      "vehicle": "on-foot",
      "start": "@halcyon",
-     "time": "D3 08:00",
+     "time": "D3 19:40",
      "clock": {
       "day": 3,
-      "start": "08:00",
-      "end": "11:45",
-      "light": "fog-morning"
+      "start": "19:40",
+      "end": "21:00",
+      "light": "dusk"
      },
      "card": "slam",
      "stakes": "Big day at City Hall. Wear a jacket.",
@@ -9299,60 +9299,54 @@
        "type": "transition",
        "kicker": "DAY THREE",
        "text": "Something to Lose",
-       "sub": "Friday · 08:00 · 112:00:00 to launch",
+       "sub": "Friday · 19:40 · 100:20:00 to launch",
        "secs": 4,
-       "clock": "08:00",
-       "time": "dawn"
+       "clock": "19:40",
+       "time": "twilight",
+       "id": "m05-transition-1"
       },
       {
        "type": "countdown",
-       "at": "112:00:00",
-       "glance": 3.5
+       "at": "100:20:00",
+       "glance": 3.5,
+       "id": "m05-countdown-1"
       },
       {
        "type": "voicemail",
+       "id": "s2-voicemail",
        "who": "doug",
        "text": "Rise and shine, Hotel Guy. Big day at City Hall. Wear a jacket.",
        "secs": 5,
-       "time": "07:50"
+       "time": "19:40"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "I don't own a jacket. I own a hoodie that's been to a board meeting.",
        "how": "deadpan",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "Day three, chat. The bed is too soft. I'm not sleeping on it. I'm sleeping in it.",
-       "wait": true
+       "wait": true,
+       "id": "wake-1"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "Fourteen-thirteen's still empty. Best neighbors I've ever had.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "Even the hallway gets the piano. He missed it again.",
-       "wait": true
+       "wait": true,
+       "id": "wake-2"
       },
       {
        "type": "time",
-       "at": "D3 08:00",
+       "at": "D3 19:48",
        "blend": 0,
-       "light": "morning"
+       "light": "dusk",
+       "id": "m05-time-1"
       },
       {
        "type": "cutscene",
        "id": "fur",
        "set": {
         "room": "hotel-lobby",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -9383,7 +9377,7 @@
           "pose": "talk"
          }
         ],
-        "time": "08:00",
+        "time": "19:48",
         "day": 3,
         "night": 2
        },
@@ -9485,57 +9479,15 @@
          "fov": 38,
          "say": "jake",
          "line": "...Freeway lady."
-        },
-        {
-         "cam": {
-          "rel": "mandi",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "mandi"
-         },
-         "fov": 38,
-         "say": "mandi",
-         "line": "You're the guy who walked out of Reyes Market with the cameras under his arm."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "That is a very specific way to say good morning.",
-         "how": "deadpan"
-        },
-        {
-         "cam": {
-          "rel": "mandi",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "mandi"
-         },
-         "fov": 38,
-         "say": "mandi",
-         "line": "It's the only way I've got. Walk with me."
         }
        ]
       },
       {
        "type": "time",
-       "at": "D3 08:04",
+       "at": "D3 19:52",
        "blend": 0,
-       "light": "fog-morning"
+       "light": "dusk",
+       "id": "m05-time-2"
       },
       {
        "type": "npc",
@@ -9544,7 +9496,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m05-npc-1"
       },
       {
        "type": "npc",
@@ -9553,7 +9506,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m05-npc-2"
       },
       {
        "type": "npc",
@@ -9562,7 +9516,8 @@
         "rel": "player",
         "right": 4.4,
         "fwd": 3.8
-       }
+       },
+       "id": "m05-npc-3"
       },
       {
        "type": "cutscene",
@@ -9682,17 +9637,20 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m05-npc-4"
       },
       {
        "type": "npc",
        "who": "kessler",
-       "remove": "kessler"
+       "remove": "kessler",
+       "id": "m05-npc-5"
       },
       {
        "type": "npc",
        "who": "duke",
-       "remove": "duke"
+       "remove": "duke",
+       "id": "m05-npc-6"
       },
       {
        "type": "ridealong",
@@ -9711,13 +9669,15 @@
        "chaserCar": "gray-van",
        "chaserCars": [
         "gray-van",
-        "goon-car"
+        "goon-car",
+        "mercer-sedan"
        ],
-       "chaserCount": 2,
-       "heat": 2,
+       "chaserCount": 3,
+       "heat": 3,
+       "lose": false,
        "gunner": {
-        "max": 10,
-        "every": 2.6,
+        "max": 16,
+        "every": 2.2,
         "barks": [
          {
           "who": "mandi",
@@ -9869,16 +9829,17 @@
       },
       {
        "type": "time",
-       "at": "D3 08:30",
+       "at": "D3 20:10",
        "blend": 0,
-       "light": "morning"
+       "light": "dusk",
+       "id": "m05-time-3"
       },
       {
        "type": "cutscene",
        "id": "victor",
        "set": {
         "room": "hospital-room",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -9900,7 +9861,7 @@
           "pose": "sit"
          }
         ],
-        "time": "08:30",
+        "time": "20:10",
         "day": 3
        },
        "shots": [
@@ -10079,7 +10040,7 @@
        "id": "victor-1",
        "set": {
         "room": "hospital-room",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -10101,38 +10062,10 @@
           "pose": "sit"
          }
         ],
-        "time": "08:30",
+        "time": "20:10",
         "day": 3
        },
        "shots": [
-        {
-         "cam": {
-          "rel": "victor",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "victor"
-         },
-         "fov": 38,
-         "say": "victor",
-         "line": "Where it was. Under the counter. With the package they took."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "They took it."
-        },
         {
          "cam": {
           "rel": "victor",
@@ -10177,20 +10110,6 @@
         },
         {
          "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "The officer who came after. Doug. He seemed..."
-        },
-        {
-         "cam": {
           "rel": "victor",
           "right": 0.35,
           "up": 0.05,
@@ -10201,99 +10120,20 @@
          },
          "fov": 38,
          "say": "victor",
-         "line": "There's a girl down there in a white coat. In June."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "She drove me here. I don't actually know who she is."
-        },
-        {
-         "cam": {
-          "rel": "victor",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "victor"
-         },
-         "fov": 38,
-         "say": "victor",
-         "line": "Tell her to eat something."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "You know her?"
-        },
-        {
-         "cam": {
-          "rel": "victor",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "victor"
-         },
-         "fov": 38,
-         "say": "victor",
-         "line": "Everybody knows that coat.",
-         "how": "hushed"
+         "line": "There's a girl down there in a white coat. In June. Tell her to eat something."
         }
        ]
       },
       {
-       "type": "call",
-       "who": "doug",
-       "lines": [
-        {
-         "who": "doug",
-         "text": "How's our grocer?"
-        },
-        {
-         "who": "jake",
-         "text": "How do you know where I am?"
-        },
-        {
-         "who": "doug",
-         "text": "It's my job to know where my witness is. Come to City Hall. I want you to see how the sausage gets its permit."
-        },
-        {
-         "who": "jake",
-         "text": "Is that an invitation?"
-        },
-        {
-         "who": "doug",
-         "text": "It's a jacket occasion, Jake. Did you find a jacket?",
-         "how": "warm"
-        }
-       ],
-       "ring": 4,
-       "pickup": true
+       "type": "time",
+       "at": "D3 20:18",
+       "blend": 0,
+       "light": "dusk",
+       "id": "m05-time-4"
       },
       {
        "type": "ridealong",
-       "id": "to-hall",
+       "id": "slipper",
        "driver": "jake",
        "car": "lucy-sedan",
        "passenger": "mandi",
@@ -10303,6 +10143,58 @@
         "@city-hall"
        ],
        "driveOff": false,
+       "quarry": {
+        "car": "gray-van",
+        "name": "The gray van",
+        "alert": "It has your slipper.",
+        "flip": 24,
+        "backup": [
+         "goon-blue"
+        ],
+        "hits": 8,
+        "crew": [
+         {
+          "who": "boyd",
+          "seat": "driver"
+         },
+         {
+          "who": "duke",
+          "seat": "passenger"
+         }
+        ]
+       },
+       "heat": 3,
+       "gunner": {
+        "max": 12,
+        "every": 2.4,
+        "barks": [
+         {
+          "who": "mandi",
+          "text": "Tire.",
+          "on": "hit",
+          "how": "deadpan"
+         },
+         {
+          "who": "mandi",
+          "text": "That's one.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Hold it steady, Hotel.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Nice.",
+          "on": "wreck",
+          "how": "deadpan"
+         }
+        ]
+       },
+       "why": "They boxed you in. They kept the slipper.",
+       "checkpoint": true,
+       "sting": "screech",
        "talk": [
         {
          "who": "mandi",
@@ -10320,22 +10212,99 @@
         {
          "who": "jake",
          "text": "That's what I said."
+        },
+        {
+         "who": "jake",
+         "text": "That's my slipper."
+        },
+        {
+         "who": "mandi",
+         "text": "Hotel. No."
+        },
+        {
+         "who": "jake",
+         "text": "He hung my slipper on his MIRROR.",
+         "how": "urgent"
+        },
+        {
+         "who": "mandi",
+         "text": "You want to chase armed men for a slipper.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "The hotel charges you for the slippers."
+        },
+        {
+         "who": "mandi",
+         "text": "Okay. That I respect. Go.",
+         "how": "warm",
+         "pre": 0.5,
+         "pause": 0.5
+        },
+        {
+         "who": "duke",
+         "text": "He's coming for it! Jay! The champ wants his shoe back!",
+         "how": "shout"
+        },
+        {
+         "who": "boyd",
+         "text": "Give him the shoe, Duke.",
+         "how": "deadpan"
+        },
+        {
+         "who": "duke",
+         "text": "No! I'm gonna get it SIGNED!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "Why are they coming this way? I was WINNING!",
+         "how": "scared",
+         "after": "flip"
+        },
+        {
+         "who": "mandi",
+         "text": "You were. Now there's two. Don't look at them. Look at the road."
+        },
+        {
+         "who": "doug",
+         "text": "How's our grocer?"
+        },
+        {
+         "who": "jake",
+         "text": "How do you know where I am?"
+        },
+        {
+         "who": "doug",
+         "text": "It's my job to know where my witness is. Come to City Hall. I want you to see how the sausage gets its permit."
+        },
+        {
+         "who": "doug",
+         "text": "It's a jacket occasion, Jake. Did you find a jacket?",
+         "how": "warm"
+        },
+        {
+         "who": "jake",
+         "text": "I can't find my SHOE, Doug!",
+         "how": "shout"
         }
        ],
-       "objective": "**Head** to City Hall with Jenna"
+       "objective": "**Chase** the gray van: they have your slipper"
       },
       {
        "type": "time",
-       "at": "D3 10:00",
+       "at": "D3 20:35",
        "blend": 0,
-       "light": "marble"
+       "light": "night",
+       "id": "m05-time-5"
       },
       {
        "type": "cutscene",
        "id": "hearing",
        "set": {
         "room": "city-hall-rotunda",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -10402,7 +10371,7 @@
           "pose": "talk"
          }
         ],
-        "time": "10:00",
+        "time": "20:35",
         "day": 3
        },
        "shots": [
@@ -10544,25 +10513,173 @@
          "fov": 38,
          "say": "price",
          "line": "Nobody here wants to pay for safety twice. I don't either. But the alternative isn't free, it's fear. Fear is the most expensive thing a city can buy."
-        },
+        }
+       ]
+      },
+      {
+       "type": "cutscene",
+       "id": "pink",
+       "set": {
+        "room": "office-backstage",
+        "light": "night",
+        "people": [
+         {
+          "who": "mayor",
+          "at": [
+           0,
+           -0.6
+          ],
+          "face": 0,
+          "pose": "talk"
+         }
+        ],
+        "time": "20:44",
+        "day": 3
+       },
+       "shots": [
         {
          "cam": {
-          "rel": "price",
+          "rel": "mayor",
           "right": 0.35,
           "up": 0.05,
           "fwd": 1.4
          },
          "look": {
-          "rel": "price"
+          "rel": "mayor"
          },
          "fov": 38,
-         "say": "price",
-         "line": "And none of this happens without the men and women who do the work. Detective Doug, who coordinates our safety initiatives, and who, this week, was the first man through the door at Reyes Market."
+         "say": "mayor",
+         "line": "Madam Chair! Point of order! Why is nobody asking the PEOPLE?",
+         "how": "shout"
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "mayor",
+         "line": "Forty million dollars, and not one parade. I run a town on noodles and bad decisions, and our trash gets picked up.",
+         "how": "warm"
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "mayor",
+         "line": "And look who's in the back row in one shoe. That's our guest. Everybody say hi to our guest.",
+         "how": "tease"
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "chair",
+         "line": "Who is that? Can somebody turn that off? Who has the remote?"
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "mayor",
+         "line": "Chat decides, Madam Chair. The Mayor builds.",
+         "how": "warm"
+        }
+       ],
+       "sting": "boom"
+      },
+      {
+       "type": "cutscene",
+       "id": "kids",
+       "set": {
+        "room": "city-hall-rotunda",
+        "light": "night",
+        "people": [
+         {
+          "who": "jake",
+          "at": [
+           -1,
+           7.2
+          ],
+          "face": "doug",
+          "pose": "idle",
+          "look": "doug"
+         },
+         {
+          "who": "doug",
+          "at": [
+           6.6,
+           -2
+          ],
+          "face": "jake",
+          "pose": "talk"
+         }
+        ],
+        "time": "20:46",
+        "day": 3
+       },
+       "shots": [
+        {
+         "cam": {
+          "rel": "jake",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "jake"
+         },
+         "fov": 38,
+         "say": "jake",
+         "line": "That's the man from the dock. Doug. He's on the city's TELEVISION.",
+         "how": "hushed"
+        },
+        {
+         "cam": {
+          "rel": "doug",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "doug"
+         },
+         "fov": 38,
+         "say": "doug",
+         "line": "Kids, Jake. Somebody's kid with a laptop.",
+         "how": "warm"
         }
        ]
       },
       {
        "type": "search",
+       "id": "mercer-wall",
        "at": "@city-hall",
        "label": "look at the officer by the wall",
        "secs": 2,
@@ -10572,16 +10689,17 @@
       },
       {
        "type": "time",
-       "at": "D3 11:40",
+       "at": "D3 20:50",
        "blend": 0,
-       "light": "marble"
+       "light": "night",
+       "id": "m05-time-6"
       },
       {
        "type": "cutscene",
        "id": "park",
        "set": {
         "room": "city-hall-rotunda",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -10612,7 +10730,7 @@
           "pose": "talk"
          }
         ],
-        "time": "11:40",
+        "time": "20:50",
         "day": 3
        },
        "shots": [
@@ -10698,35 +10816,6 @@
          "fov": 38,
          "say": "park",
          "line": "He did. Think about why a man tells the whole room where he's going to look."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "So everyone knows where not to stand."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Call me with the fifth line.",
-         "how": "deadpan"
         }
        ]
       },
@@ -10741,7 +10830,8 @@
           "add": -1
          }
         }
-       }
+       },
+       "id": "m05-set-1"
       }
      ],
      "next": "M06"
@@ -10751,12 +10841,13 @@
      "title": "Thirteen More Years",
      "vehicle": "lucy-sedan",
      "start": "@halcyon",
-     "time": "D3 18:20",
+     "time": "D3 21:20",
+     "weather": "rain",
      "clock": {
       "day": 3,
-      "start": "18:20",
-      "end": "20:50",
-      "light": "golden"
+      "start": "21:20",
+      "end": "23:30",
+      "light": "night"
      },
      "card": "slam",
      "stakes": "Dana needs to talk. He assumes he is in trouble.",
@@ -10764,8 +10855,9 @@
      "steps": [
       {
        "type": "countdown",
-       "at": "101:40:00",
-       "glance": 3.5
+       "at": "98:40:00",
+       "glance": 3.5,
+       "id": "m06-countdown-1"
       },
       {
        "type": "ridealong",
@@ -10777,7 +10869,20 @@
         "@vanness"
        ],
        "talk": [],
-       "objective": "**Take** Jake home: you are Jenna at the wheel",
+       "rain": true,
+       "objective": "**Take** Jake home: you are Jenna at the wheel, and you have company",
+       "chaser": "The Goon Squad",
+       "chaserCar": "gray-van",
+       "chaserCars": [
+        "gray-van",
+        "goon-car"
+       ],
+       "chaserCount": 2,
+       "heat": 3,
+       "lose": false,
+       "why": "They boxed Jenna in.",
+       "checkpoint": true,
+       "sting": "screech",
        "during": [
         {
          "type": "call",
@@ -10825,19 +10930,38 @@
            "who": "dana",
            "text": "Bring her an appetite too.",
            "how": "warm"
+          },
+          {
+           "who": "dana",
+           "text": "What was that noise?"
+          },
+          {
+           "who": "jake",
+           "text": "Pothole!",
+           "how": "urgent"
+          },
+          {
+           "who": "dana",
+           "text": "That pothole had a horn."
+          },
+          {
+           "who": "mandi",
+           "text": "It's a big pothole.",
+           "how": "deadpan"
           }
          ],
          "ring": 4,
-         "at": 5,
+         "at": 4,
          "pickup": true
         }
        ]
       },
       {
        "type": "time",
-       "at": "D3 18:40",
+       "at": "D3 21:30",
        "blend": 0,
-       "light": "dusk"
+       "light": "night",
+       "id": "m06-time-1"
       },
       {
        "type": "rampage",
@@ -10855,6 +10979,14 @@
        "gunner": "mandi",
        "goal": "intercept",
        "cap": 90,
+       "flip": {
+        "at": 26,
+        "secs": 22,
+        "line": {
+         "who": "boyd",
+         "text": "Reload, Duke. We forgot a window."
+        }
+       },
        "objective": "**Stop** the black SUV on Polk: Jenna shoots, you drive",
        "barks": {
         "far": [
@@ -11013,32 +11145,32 @@
         {
          "who": "mandi",
          "text": "It's expensive. I paid for them.",
-         "at": 26
+         "at": 25
         },
         {
          "who": "boyd",
          "text": "Green.",
-         "at": 34
+         "at": 31
         },
         {
          "who": "jake",
          "text": "You know him?",
-         "at": 37
+         "at": 34
         },
         {
          "who": "mandi",
          "text": "Back home. He owes me rent.",
-         "at": 40
+         "at": 37
         },
         {
          "who": "jake",
          "text": "How much rent?",
-         "at": 43
+         "at": 40
         },
         {
          "who": "mandi",
          "text": "All of it.",
-         "at": 46
+         "at": 43
         }
        ],
        "outcomes": {
@@ -11062,7 +11194,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m06-npc-1"
       },
       {
        "type": "npc",
@@ -11071,7 +11204,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m06-npc-2"
       },
       {
        "type": "cutscene",
@@ -11125,38 +11259,36 @@
          "on": "player",
          "at": "doug",
          "say": "doug",
-         "line": "Then go. Your wife's been cooking since five."
+         "line": "Then go. Your wife's been cooking since seven."
         }
        ]
       },
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m06-npc-3"
       },
       {
        "type": "npc",
        "who": "doug",
-       "remove": "doug"
+       "remove": "doug",
+       "id": "m06-npc-4"
       },
       {
-       "type": "ridealong",
-       "id": "late",
-       "driver": "mandi",
-       "car": "lucy-sedan",
-       "electric": true,
-       "from": "@polk-block",
-       "route": [
-        "@jake-house"
-       ],
-       "talk": [],
-       "objective": "**Get** Jake home: forty minutes late"
+       "type": "place",
+       "id": "m06-home",
+       "at": {
+        "@": "jake-house",
+        "mode": "walk"
+       }
       },
       {
        "type": "time",
-       "at": "D3 19:50",
+       "at": "D3 21:55",
        "blend": 0,
-       "light": "golden"
+       "light": "golden",
+       "id": "m06-time-2"
       },
       {
        "type": "cutscene",
@@ -11185,8 +11317,9 @@
           "pose": "sit"
          }
         ],
-        "time": "19:10",
+        "time": "21:55",
         "day": 3,
+        "weather": "rain",
         "dinner": true,
         "ultrasound": false
        },
@@ -11258,62 +11391,6 @@
          },
          "fov": 38,
          "say": "jake",
-         "line": "You're doing the voice."
-        },
-        {
-         "cam": {
-          "rel": "dana",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "dana"
-         },
-         "fov": 38,
-         "say": "dana",
-         "line": "What voice?"
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "The voice you do before you tell me something."
-        },
-        {
-         "cam": {
-          "rel": "dana",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "dana"
-         },
-         "fov": 38,
-         "say": "dana",
-         "line": "You look like you slept on a marshmallow."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
          "line": "The hotel bed's too soft. I sink. I wake up at the bottom of it."
         },
         {
@@ -11333,20 +11410,6 @@
         },
         {
          "cam": {
-          "rel": "dana",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "dana"
-         },
-         "fov": 38,
-         "say": "dana",
-         "line": "Explain to me how a man who took a week off to play a video game is spending it in police cars."
-        },
-        {
-         "cam": {
           "rel": "jake",
           "right": 0.35,
           "up": 0.05,
@@ -11358,42 +11421,7 @@
          "fov": 38,
          "say": "jake",
          "line": "Something is wrong with it, Dana. All of it. I can't prove it yet."
-        }
-       ]
-      },
-      {
-       "type": "cutscene",
-       "id": "dinner-1",
-       "set": {
-        "room": "jake-kitchen",
-        "light": "golden",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           0.8,
-           1.25
-          ],
-          "face": "dana",
-          "pose": "sit",
-          "look": "dana"
-         },
-         {
-          "who": "dana",
-          "at": [
-           -0.2,
-           -0.05
-          ],
-          "face": "jake",
-          "pose": "sit"
-         }
-        ],
-        "time": "19:10",
-        "day": 3,
-        "dinner": true,
-        "ultrasound": false
-       },
-       "shots": [
+        },
         {
          "cam": {
           "rel": "dana",
@@ -11463,7 +11491,43 @@
          "fov": 38,
          "say": "jake",
          "line": "Dana."
-        },
+        }
+       ]
+      },
+      {
+       "type": "cutscene",
+       "id": "dinner-1",
+       "set": {
+        "room": "jake-kitchen",
+        "light": "golden",
+        "people": [
+         {
+          "who": "jake",
+          "at": [
+           0.8,
+           1.25
+          ],
+          "face": "dana",
+          "pose": "sit",
+          "look": "dana"
+         },
+         {
+          "who": "dana",
+          "at": [
+           -0.2,
+           -0.05
+          ],
+          "face": "jake",
+          "pose": "sit"
+         }
+        ],
+        "time": "21:55",
+        "day": 3,
+        "weather": "rain",
+        "dinner": true,
+        "ultrasound": false
+       },
+       "shots": [
         {
          "cam": {
           "rel": "dana",
@@ -11562,42 +11626,7 @@
          "fov": 38,
          "say": "jake",
          "line": "It was the second. The first one didn't have words."
-        }
-       ]
-      },
-      {
-       "type": "cutscene",
-       "id": "dinner-2",
-       "set": {
-        "room": "jake-kitchen",
-        "light": "golden",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           0.8,
-           1.25
-          ],
-          "face": "dana",
-          "pose": "sit",
-          "look": "dana"
-         },
-         {
-          "who": "dana",
-          "at": [
-           -0.2,
-           -0.05
-          ],
-          "face": "jake",
-          "pose": "sit"
-         }
-        ],
-        "time": "19:10",
-        "day": 3,
-        "dinner": true,
-        "ultrasound": false
-       },
-       "shots": [
+        },
         {
          "cam": {
           "rel": "dana",
@@ -11642,8 +11671,9 @@
           "pose": "sit"
          }
         ],
-        "time": "19:50",
+        "time": "22:15",
         "day": 3,
+        "weather": "rain",
         "dinner": true,
         "ultrasound": false
        },
@@ -11822,8 +11852,9 @@
       },
       {
        "type": "call",
+       "id": "doug-rings",
        "who": "doug",
-       "ring": 12,
+       "ring": 6,
        "decline": {
         "meters": {
          "doug": {
@@ -11838,9 +11869,10 @@
       },
       {
        "type": "time",
-       "at": "D3 20:25",
+       "at": "D3 22:25",
        "blend": 0,
-       "light": "dusk"
+       "light": "night",
+       "id": "m06-time-3"
       },
       {
        "type": "npc",
@@ -11849,7 +11881,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m06-npc-5"
       },
       {
        "type": "cutscene",
@@ -11903,20 +11936,76 @@
       {
        "type": "npc",
        "who": "dana",
-       "remove": "dana"
+       "remove": "dana",
+       "id": "m06-npc-6"
       },
       {
        "type": "ridealong",
-       "id": "tail",
+       "id": "dogwalk",
        "driver": "jake",
        "car": "lucy-sedan",
        "passenger": "mandi",
        "from": "@jake-house",
        "electric": true,
+       "rain": true,
        "driveOff": false,
        "route": [
+        "@mission_14",
         "@goon-yard"
        ],
+       "quarry": {
+        "car": "goon-car",
+        "name": "The goon car",
+        "alert": "Follow it. Respect it less.",
+        "flip": 38,
+        "backup": [
+         "gray-van",
+         "goon-blue"
+        ],
+        "hits": 9,
+        "crew": [
+         {
+          "who": "kessler",
+          "seat": "driver"
+         }
+        ],
+        "flipLine": {
+         "who": "kessler",
+         "text": "Three. Two."
+        }
+       },
+       "heat": 3,
+       "gunner": {
+        "max": 16,
+        "every": 2.2,
+        "barks": [
+         {
+          "who": "mandi",
+          "text": "Tire.",
+          "on": "hit",
+          "how": "deadpan"
+         },
+         {
+          "who": "mandi",
+          "text": "That's one.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Hold it steady, Hotel.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Nice.",
+          "on": "wreck",
+          "how": "deadpan"
+         }
+        ]
+       },
+       "why": "You were the dog.",
+       "checkpoint": true,
+       "sting": "screech",
        "talk": [
         {
          "who": "mandi",
@@ -11938,9 +12027,98 @@
          "who": "mandi",
          "text": "Respect him less.",
          "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "He keeps slowing down for us. That's considerate."
+        },
+        {
+         "who": "mandi",
+         "text": "Nobody's that considerate."
+        },
+        {
+         "who": "jake",
+         "text": "He turned around! They ALL turned around!",
+         "how": "scared",
+         "after": "flip"
+        },
+        {
+         "who": "mandi",
+         "text": "We weren't following him, Hotel. He was walking the dog.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "Who's the dog?",
+         "how": "urgent"
+        },
+        {
+         "who": "mandi",
+         "text": "Drive, dog."
+        },
+        {
+         "who": "jake",
+         "text": "Every street's closed! There's pink paper on all the signs!",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "Read me one!"
+        },
+        {
+         "who": "jake",
+         "text": "\"Closed by order of the Mayor of Goonstown\"! It's STAMPED!",
+         "how": "shout"
+        },
+        {
+         "who": "gary",
+         "text": "Sir! Sir! That cone is city property!",
+         "how": "scared"
+        },
+        {
+         "who": "jake",
+         "text": "Sorry! Sorry about the cone!",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "One street left open. And we're on it."
         }
        ],
-       "objective": "**Follow** the Goon car to wherever it goes"
+       "during": [
+        {
+         "type": "say",
+         "at": 88,
+         "who": "mayor",
+         "text": "Left is closed! Right is closed! Straight on for the party, baby!",
+         "how": "warm",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 96,
+         "who": "jake",
+         "text": "The traffic signs are TALKING to me!",
+         "how": "scared",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 101,
+         "who": "mandi",
+         "text": "Don't answer them.",
+         "how": "deadpan",
+         "wait": false
+        }
+       ],
+       "objective": "**Follow** the goon car to wherever it goes"
+      },
+      {
+       "type": "time",
+       "at": "D3 22:40",
+       "blend": 0,
+       "light": "night",
+       "id": "m06-time-4"
       },
       {
        "type": "npc",
@@ -11949,7 +12127,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m06-npc-7"
       },
       {
        "type": "npc",
@@ -11958,7 +12137,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m06-npc-8"
       },
       {
        "type": "cutscene",
@@ -12030,12 +12210,14 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m06-npc-9"
       },
       {
        "type": "npc",
        "who": "duke",
-       "remove": "duke"
+       "remove": "duke",
+       "id": "m06-npc-10"
       },
       {
        "type": "npc",
@@ -12044,7 +12226,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m06-npc-11"
       },
       {
        "type": "npc",
@@ -12053,7 +12236,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m06-npc-12"
       },
       {
        "type": "npc",
@@ -12062,7 +12246,8 @@
         "rel": "player",
         "right": 4.4,
         "fwd": 3.8
-       }
+       },
+       "id": "m06-npc-13"
       },
       {
        "type": "npc",
@@ -12071,7 +12256,8 @@
         "rel": "player",
         "right": -4.2,
         "fwd": 0.6
-       }
+       },
+       "id": "m06-npc-14"
       },
       {
        "type": "kastell",
@@ -12252,22 +12438,26 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m06-npc-15"
       },
       {
        "type": "npc",
        "who": "boyd",
-       "remove": "boyd"
+       "remove": "boyd",
+       "id": "m06-npc-16"
       },
       {
        "type": "npc",
        "who": "kessler",
-       "remove": "kessler"
+       "remove": "kessler",
+       "id": "m06-npc-17"
       },
       {
        "type": "npc",
        "who": "duke",
-       "remove": "duke"
+       "remove": "duke",
+       "id": "m06-npc-18"
       },
       {
        "type": "card",
@@ -12275,7 +12465,7 @@
        "at": "@goon-yard",
        "on": "hood",
        "reveal": true,
-       "note": "one perfect avocado on the white sedan's hood"
+       "note": "Nice to meet you, Hotel.\nSee you tomorrow."
       },
       {
        "type": "set",
@@ -12288,7 +12478,109 @@
           "add": 1
          }
         }
-       }
+       },
+       "id": "m06-set-1"
+      },
+      {
+       "type": "vcall",
+       "id": "zoom3",
+       "title": "GOON ZOOM · New hires",
+       "device": "laptop",
+       "layout": "speaker",
+       "end": "drop",
+       "time": "night",
+       "people": [
+        {
+         "who": "mayor",
+         "office": "backstage",
+         "label": "The Mayor",
+         "sub": "Goonstown"
+        },
+        {
+         "who": "w2",
+         "office": "car",
+         "label": "Rocky",
+         "sub": "new hire"
+        },
+        {
+         "who": "w1",
+         "office": "car",
+         "label": "Whiteout",
+         "sub": "new hire"
+        },
+        {
+         "who": "w3",
+         "office": "car",
+         "label": "Stitch",
+         "sub": "minutes"
+        },
+        {
+         "who": "duke",
+         "office": "lot",
+         "label": "Duke",
+         "sub": "snacks"
+        },
+        {
+         "who": "doug",
+         "office": "car",
+         "label": "Detective",
+         "sub": "not on mute"
+        }
+       ],
+       "lines": [
+        {
+         "who": "mayor",
+         "line": "Ladies! New hires! Name, fun fact, favorite felony.",
+         "how": "warm"
+        },
+        {
+         "who": "w2",
+         "line": "Rocky. Assault. I also bake.",
+         "how": "warm"
+        },
+        {
+         "who": "w1",
+         "line": "Whiteout. This button says \"Reactions.\""
+        },
+        {
+         "do": "hand",
+         "who": "w3"
+        },
+        {
+         "who": "w3",
+         "line": "Stitch. I keep the minutes. All of them. Since the first one."
+        },
+        {
+         "who": "duke",
+         "line": "What about me, boss? I still got the slipper.",
+         "how": "sad"
+        },
+        {
+         "who": "mayor",
+         "line": "Duke, you lost your mask to a fur coat on your own lawn. You're on snacks.",
+         "how": "tease"
+        },
+        {
+         "who": "doug",
+         "line": "He's got a wife. There's a kid coming. This was never supposed to...",
+         "how": "hushed"
+        },
+        {
+         "who": "mayor",
+         "line": "You're on mute, Detective.",
+         "how": "deadpan"
+        },
+        {
+         "who": "mayor",
+         "line": "A KID. Oh, that's good television. Poll's closed, babies. Bury him.",
+         "how": "warm",
+         "pre": 0.8
+        },
+        {
+         "do": "freeze",
+         "who": "doug"
+        }
+       ]
       }
      ],
      "next": "N3"
@@ -12298,11 +12590,11 @@
      "title": "Night Three",
      "vehicle": "on-foot",
      "start": "@halcyon",
-     "time": "D3 23:00",
+     "time": "D4 00:40",
      "clock": {
-      "day": 3,
-      "start": "23:00",
-      "end": "23:20",
+      "day": 4,
+      "start": "00:40",
+      "end": "01:00",
       "light": "lobby-bar"
      },
      "card": "slam",
@@ -12311,7 +12603,7 @@
      "steps": [
       {
        "type": "countdown",
-       "at": "97:00:00",
+       "at": "95:20:00",
        "glance": 3.5
       },
       {
@@ -12366,8 +12658,8 @@
              "pose": "talk"
             }
            ],
-           "time": "23:00",
-           "day": 3,
+           "time": "00:40",
+           "day": 4,
            "night": 3,
            "bar": "low"
           },
@@ -12397,7 +12689,7 @@
             },
             "fov": 38,
             "say": "ocampo",
-            "line": "Your friend's been here since nine.",
+            "line": "Your friend's been here an hour.",
             "how": "hushed"
            },
            {
@@ -12587,8 +12879,8 @@
              "pose": "talk"
             }
            ],
-           "time": "23:00",
-           "day": 3,
+           "time": "00:40",
+           "day": 4,
            "night": 3,
            "bar": "low"
           },
@@ -12619,20 +12911,6 @@
             },
             "fov": 38,
             "say": "doug",
-            "line": "Stay close to me and it looks like nothing. Tomorrow night some people want to meet you."
-           },
-           {
-            "cam": {
-             "rel": "doug",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "doug"
-            },
-            "fov": 38,
-            "say": "doug",
             "line": "Get some sleep. It's a boy, by the way. I can always tell.",
             "how": "warm"
            },
@@ -12648,64 +12926,7 @@
             },
             "fov": 38,
             "say": "mandi",
-            "line": "He tipped forty percent. Nobody tips forty percent unless they own the bartender.",
-            "how": "deadpan"
-           },
-           {
-            "cam": {
-             "rel": "jake",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "jake"
-            },
-            "fov": 38,
-            "say": "jake",
-            "line": "He guessed the boy."
-           },
-           {
-            "cam": {
-             "rel": "mandi",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "mandi"
-            },
-            "fov": 38,
-            "say": "mandi",
             "line": "He didn't guess, Hotel. Somebody told him."
-           },
-           {
-            "cam": {
-             "rel": "jake",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "jake"
-            },
-            "fov": 38,
-            "say": "jake",
-            "line": "Nobody knows. Dana and me. That's it."
-           },
-           {
-            "cam": {
-             "rel": "mandi",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "mandi"
-            },
-            "fov": 38,
-            "say": "mandi",
-            "line": "And the clinic. And the clinic's computer. And whoever the clinic's computer talks to. Somebody always knows."
            },
            {
             "cam": {
@@ -12734,34 +12955,6 @@
             "fov": 38,
             "say": "jake",
             "line": "Every night. Same song, same note. I've started waiting for it."
-           },
-           {
-            "cam": {
-             "rel": "mandi",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "mandi"
-            },
-            "fov": 38,
-            "say": "mandi",
-            "line": "That's how they get you. You start waiting for it."
-           },
-           {
-            "cam": {
-             "rel": "jake",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "jake"
-            },
-            "fov": 38,
-            "say": "jake",
-            "line": "Somebody next door copied my sign. Chat, I'm a trend."
            }
           ]
          }
@@ -12800,7 +12993,7 @@
              "right": -3
             },
             "fov": 40,
-            "dur": 2
+            "dur": 1.4
            },
            {
             "cam": {
@@ -12814,7 +13007,7 @@
              "right": 3
             },
             "fov": 40,
-            "dur": 2
+            "dur": 1.4
            }
           ]
          }
@@ -12840,12 +13033,12 @@
      "title": "One Last Ride",
      "vehicle": "doug-coupe",
      "start": "@halcyon",
-     "time": "D4 07:40",
+     "time": "D4 19:40",
      "clock": {
       "day": 4,
-      "start": "07:40",
-      "end": "19:40",
-      "light": "morning"
+      "start": "19:40",
+      "end": "21:50",
+      "light": "dusk"
      },
      "card": "slam",
      "verbs": [
@@ -12858,24 +13051,25 @@
        "type": "transition",
        "kicker": "DAY FOUR",
        "text": "Nothing Is What It Seems",
-       "sub": "Saturday · 07:40 · 88:20:00 to launch",
+       "sub": "Saturday · 19:40 · 76:20:00 to launch",
        "secs": 4,
-       "clock": "07:40",
-       "time": "midday"
+       "clock": "19:40",
+       "time": "twilight",
+       "id": "m07-transition-1"
       },
       {
        "type": "countdown",
-       "at": "88:20:00",
-       "glance": 3.5
+       "at": "76:20:00",
+       "glance": 3.5,
+       "id": "m07-countdown-1"
       },
       {
        "type": "ridealong",
        "id": "last",
        "driver": "doug",
        "car": "doug-coupe",
-       "from": "@halcyon",
+       "from": "@market",
        "route": [
-        "@sixth_folsom",
         "@soma-building"
        ],
        "talk": [
@@ -12898,10 +13092,6 @@
         },
         {
          "who": "doug",
-         "text": "I stood in line twenty minutes for that."
-        },
-        {
-         "who": "doug",
          "text": "Your friend in the coat is three cars back."
         },
         {
@@ -12914,22 +13104,6 @@
         },
         {
          "who": "doug",
-         "text": "Twenty-two years. You know what I learned? The rules are written by people who never had to hold a neighborhood together with their hands."
-        },
-        {
-         "who": "jake",
-         "text": "Who decides when holding it together becomes a crime?"
-        },
-        {
-         "who": "doug",
-         "text": "Usually someone who wasn't there."
-        },
-        {
-         "who": "jake",
-         "text": "I was there. In the produce aisle."
-        },
-        {
-         "who": "doug",
          "text": "Drink your coffee."
         }
        ],
@@ -12938,21 +13112,24 @@
       },
       {
        "type": "time",
-       "at": "D4 08:05",
+       "at": "D4 19:52",
        "blend": 0,
-       "light": "morning"
+       "light": "dusk",
+       "id": "m07-time-1"
       },
       {
        "type": "say",
        "who": "dispatch",
        "text": "All units, Ironbay Armored truck taken at Fourth and Brannan. Grey panel van escorting. Four-David, you're closest.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-1"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Four-David. Rolling.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-2"
       },
       {
        "type": "rampage",
@@ -13141,25 +13318,29 @@
        "type": "say",
        "who": "jake",
        "text": "You stopped for a train.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-3"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Trains don't stop for me.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-4"
       },
       {
        "type": "time",
-       "at": "D4 08:40",
+       "at": "D4 20:00",
        "blend": 0,
-       "light": "morning"
+       "light": "dusk",
+       "id": "m07-time-2"
       },
       {
        "type": "say",
        "who": "jake",
-       "text": "Hey. You're up early, I was going to call you after...",
-       "wait": true
+       "text": "Hey. I was going to call you after...",
+       "wait": true,
+       "id": "m07-say-5"
       },
       {
        "type": "taunt",
@@ -13182,7 +13363,7 @@
         },
         {
          "who": "dana",
-         "text": "Tell him I'm fine. They brought me breakfast. Avocado on toast, under a little silver lid."
+         "text": "Tell him I'm fine. They brought me dinner. Avocado on toast, under a little silver lid."
         },
         {
          "who": "w2",
@@ -13202,19 +13383,7 @@
         }
        ],
        "rule": {
-        "text": "Rule one. No badges. Except the one already in your car.",
-        "timer": 360,
-        "flag": "m07-taking_late",
-        "timeout": [
-         {
-          "who": "w1",
-          "text": "Time.... Dana's disappointed."
-         },
-         {
-          "who": "w2",
-          "text": "Too slow, Jaaake."
-         }
-        ]
+        "text": "Rule one. No badges. Except the one already in your car."
        },
        "layers": [
         "chime",
@@ -13226,38 +13395,23 @@
       {
        "type": "say",
        "who": "jake",
-       "text": "Doug.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "doug",
-       "text": "I saw.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "jake",
        "text": "That was Dana. That was my... they're in... that was Dana.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "doug",
-       "text": "I'll get every unit on it. You do exactly what I say.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-6"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "\"Except the one already in your car.\" How do they know you're in my car?",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-7"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Because they're good, Jake. So we're going to be better.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-8"
       },
       {
        "type": "set",
@@ -13267,7 +13421,8 @@
           "add": 2
          }
         }
-       }
+       },
+       "id": "m07-set-1"
       },
       {
        "type": "npc",
@@ -13276,7 +13431,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m07-npc-1"
       },
       {
        "type": "npc",
@@ -13285,7 +13441,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m07-npc-2"
       },
       {
        "type": "cutscene",
@@ -13346,202 +13503,221 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m07-npc-3"
       },
       {
        "type": "npc",
        "who": "doug",
-       "remove": "doug"
+       "remove": "doug",
+       "id": "m07-npc-4"
       },
       {
-       "type": "npc",
-       "who": "mandi",
-       "at": {
-        "rel": "player",
-        "right": 1.6,
-        "fwd": 2.6
-       }
+       "type": "timer",
+       "id": "ferry-clock",
+       "name": "ferry",
+       "seconds": 240,
+       "label": "FERRY BUILDING",
+       "fail": "soft",
+       "flag": "sixmin_late",
+       "lateLabel": "LATE"
       },
       {
-       "type": "cutscene",
-       "id": "replay",
-       "place": "@fourth_mb",
-       "shots": [
+       "type": "ridealong",
+       "id": "sixmin",
+       "driver": "jake",
+       "car": "lucy-sedan",
+       "passenger": "mandi",
+       "electric": true,
+       "from": "@fourth_mb",
+       "route": [
+        "@emb_bryant",
+        "@ferry"
+       ],
+       "driveOff": false,
+       "chaser": "Kessler and Jay",
+       "chaserCar": "gray-van",
+       "chaserCars": [
+        "gray-van",
+        "goon-blue"
+       ],
+       "chaserCount": 2,
+       "heat": 4,
+       "lose": false,
+       "gunner": {
+        "max": 16,
+        "every": 2.2,
+        "barks": [
+         {
+          "who": "mandi",
+          "text": "Tire.",
+          "on": "hit",
+          "how": "deadpan"
+         },
+         {
+          "who": "mandi",
+          "text": "That's one.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Hold it steady, Hotel.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Nice.",
+          "on": "wreck",
+          "how": "deadpan"
+         }
+        ]
+       },
+       "why": "The men got to you before the women did.",
+       "checkpoint": true,
+       "sting": "screech",
+       "talk": [
         {
-         "frame": "two",
-         "on": "player",
-         "at": "mandi",
-         "dur": 2.6
+         "who": "doug",
+         "text": "Hotel Guy. I'm at your house. Door's shut, no struggle. Her keys are on the hook. Her tea's still warm."
         },
         {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "I screen-record everything. It's a streamer thing."
+         "who": "doug",
+         "text": "She walked out, Jake. Somebody walked her out. Units have the black SUV from Polk northbound on the Embarcadero. Ferry Building. Six minutes. Go."
         },
         {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "Ponytail? Grins like she's getting paid twice?"
+         "who": "jake",
+         "text": "Six minutes. Mission Bay to the Ferry Building in six minutes."
         },
         {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "You know her?"
+         "who": "mandi",
+         "text": "You signal for every lane change."
         },
         {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "From back home. Everybody on my block knew her. Jay found her. Of course Jay found her."
+         "who": "jake",
+         "text": "It's the law."
         },
         {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "Avocado. A silver lid. Dana doesn't say things for no reason. She's telling me something."
+         "who": "mandi",
+         "text": "It's a rumor."
         },
         {
-         "frame": "close",
-         "on": "player",
-         "say": "doug",
-         "line": "Hotel Guy. I'm at your house. Door's shut, no struggle. Her keys are on the hook. Her tea's still warm."
+         "who": "mandi",
+         "text": "Two behind us. Kessler's van, and Jay in something blue."
         },
         {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "Her keys?"
+         "who": "jake",
+         "text": "They TOLD me to come! Why are they trying to stop me coming?",
+         "how": "shout"
         },
         {
-         "frame": "close",
-         "on": "player",
-         "say": "doug",
-         "line": "She walked out, Jake. Somebody walked her out. Units have the black SUV from Polk northbound on the Embarcadero. Ferry Building. Six minutes. Go."
+         "who": "mandi",
+         "text": "Different boss. The women want you there. The men want you in the water."
         },
         {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "He talks over her."
+         "who": "jake",
+         "text": "Do they not TALK to each other?",
+         "how": "urgent"
         },
         {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "The Ferry Building does brunch. Silver lids. That could be..."
+         "who": "mandi",
+         "text": "I'm sure they have a meeting about it.",
+         "how": "deadpan"
         },
         {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "Could be."
+         "who": "mandi",
+         "text": "He talks over her."
+        },
+        {
+         "who": "jake",
+         "text": "I screen-record everything. It's a streamer thing."
+        },
+        {
+         "who": "mandi",
+         "text": "Ponytail? Grins like she's getting paid twice?"
+        },
+        {
+         "who": "jake",
+         "text": "You know her?"
+        },
+        {
+         "who": "mandi",
+         "text": "From back home. Everybody on my block knew her. Jay found her. Of course Jay found her."
+        },
+        {
+         "who": "jake",
+         "text": "Avocado. A silver lid. Dana doesn't say things for no reason. She's telling me something."
+        },
+        {
+         "who": "jake",
+         "text": "Who takes a pregnant woman? Who does that?"
+        },
+        {
+         "who": "mandi",
+         "text": "People who want you to drive exactly like this."
+        },
+        {
+         "who": "doug",
+         "text": "Hotel Guy, status."
+        },
+        {
+         "who": "jake",
+         "text": "Two minutes out."
+        },
+        {
+         "who": "doug",
+         "text": "Stay on the Embarcadero. Don't take Third."
+        },
+        {
+         "who": "mandi",
+         "text": "Take Third."
+        },
+        {
+         "who": "jake",
+         "text": "He said don't take Third."
+        },
+        {
+         "who": "mandi",
+         "text": "That's why."
+        },
+        {
+         "who": "jake",
+         "text": "Sorry! Sorry! Sorry!"
+        },
+        {
+         "who": "mandi",
+         "text": "Don't brake. Never brake."
         }
-       ]
+       ],
+       "objective": "**Drive** to the Ferry Building in six minutes, with the men on your bumper"
       },
       {
-       "type": "npc",
-       "who": "mandi",
-       "remove": "mandi"
+       "type": "timer",
+       "id": "ferry-stop",
+       "name": "ferry",
+       "stop": true
       },
       {
        "type": "say",
        "who": "jake",
-       "text": "Six minutes. Mission Bay to the Ferry Building in six minutes.",
-       "wait": false
+       "text": "We made it! We're EARLY! We're two minutes early!",
+       "how": "shout",
+       "wait": true,
+       "id": "early",
+       "if": "!sixmin_late"
       },
       {
        "type": "say",
-       "who": "mandi",
-       "text": "You signal for every lane change.",
-       "wait": false
+       "who": "w1",
+       "text": "Time.... Dana's disappointed.",
+       "wait": true,
+       "id": "m07-say-9"
       },
       {
        "type": "say",
-       "who": "jake",
-       "text": "It's the law.",
-       "wait": false
-      },
-      {
-       "type": "say",
-       "who": "mandi",
-       "text": "It's a rumor.",
-       "wait": false
-      },
-      {
-       "type": "goosechase",
-       "id": "m07-goose",
-       "stops": [
-        {
-         "id": "sixmin",
-         "play": "timed",
-         "lead": "doug",
-         "wrong": true,
-         "to": "@ferry",
-         "name": "the Ferry Building",
-         "secs": 360,
-         "news": "the Ferry Building",
-         "objective": "**Drive** to the Ferry Building in six minutes",
-         "radio": [
-          {
-           "who": "jake",
-           "text": "Who takes a pregnant woman? Who does that?"
-          },
-          {
-           "who": "mandi",
-           "text": "People who want you to drive exactly like this."
-          },
-          {
-           "who": "doug",
-           "text": "Hotel Guy, status.",
-           "radio": true
-          },
-          {
-           "who": "jake",
-           "text": "Two minutes out."
-          },
-          {
-           "who": "doug",
-           "text": "Stay on the Embarcadero. Don't take Third.",
-           "radio": true
-          },
-          {
-           "who": "mandi",
-           "text": "Take Third."
-          },
-          {
-           "who": "jake",
-           "text": "He said don't take Third."
-          },
-          {
-           "who": "mandi",
-           "text": "That's why."
-          }
-         ],
-         "after": [
-          {
-           "who": "jake",
-           "text": "Sorry! Sorry! Sorry!"
-          },
-          {
-           "who": "mandi",
-           "text": "Don't brake. Never brake."
-          }
-         ],
-         "card": false
-        }
-       ]
+       "who": "w2",
+       "text": "Too slow, Jaaake.",
+       "wait": true,
+       "id": "m07-say-10"
       },
       {
        "type": "rampage",
@@ -13559,6 +13735,10 @@
        "profile": "jay",
        "goal": "protect",
        "cap": 90,
+       "hunters": [
+        "gray-van"
+       ],
+       "huntHeat": 3,
        "objective": "**Box** the black SUV in before the market stalls",
        "barks": {
         "far": [
@@ -13734,42 +13914,91 @@
        "at": "@ferry",
        "on": "kerb",
        "reveal": true,
-       "note": "the cake box, the kitchen timer, the avocado"
+       "note": "DING.\nToo slow, Jaaake."
       },
       {
        "type": "say",
        "who": "jake",
        "text": "Jenna. There's a box. It's ticking. Why is it ticking?",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-11"
       },
       {
        "type": "say",
        "who": "mandi",
        "text": "It's a timer.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-12"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "It's a TIMER.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-13"
       },
       {
        "type": "say",
        "who": "mandi",
        "text": "It's a joke. She wants you to know she's funny.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-14"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "It's ripe. It's perfect.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-15"
       },
       {
-       "type": "call",
-       "who": "lucy",
-       "lines": [
+       "type": "time",
+       "at": "D4 20:24",
+       "blend": 0,
+       "light": "night",
+       "id": "m07-time-3"
+      },
+      {
+       "type": "ridealong",
+       "id": "cops",
+       "driver": "jake",
+       "car": "lucy-sedan",
+       "passenger": "mandi",
+       "electric": true,
+       "from": "@unionsquare",
+       "route": [
+        "@vanness"
+       ],
+       "driveOff": false,
+       "chaser": "The police",
+       "chaserCar": "doug-interceptor",
+       "chaserCars": [
+        "doug-interceptor",
+        "doug-interceptor",
+        "doug-interceptor"
+       ],
+       "chaserCount": 3,
+       "lose": false,
+       "heat": 3,
+       "why": "The police boxed in the man who saved the market.",
+       "checkpoint": true,
+       "sting": "siren",
+       "talk": [
+        {
+         "who": "jake",
+         "text": "Why are they chasing US? We STOPPED the car!",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "You were standing in the wreck holding fruit.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "It was a GIFT!",
+         "how": "shout"
+        },
         {
          "who": "lucy",
          "text": "Two things. The door. And the other door."
@@ -13789,394 +14018,46 @@
         {
          "who": "lucy",
          "text": "Never."
+        },
+        {
+         "who": "park",
+         "text": "Jake. It's Park. You're the most filmed man on the Embarcadero. Are you driving right now?"
+        },
+        {
+         "who": "jake",
+         "text": "No!",
+         "how": "scared"
+        },
+        {
+         "who": "jake",
+         "text": "Does Doug know you're looking?"
+        },
+        {
+         "who": "park",
+         "text": "He knows someone's asking questions. Last night he showed you a photograph. That's a man checking whether you'll fold. Don't get in his car again."
+        },
+        {
+         "who": "jake",
+         "text": "What if he doesn't ask?"
+        },
+        {
+         "who": "park",
+         "text": "He always asks. That's how he keeps his hands clean."
+        },
+        {
+         "who": "park",
+         "text": "Where's Dana tonight?"
+        },
+        {
+         "who": "jake",
+         "text": "Her sister's."
+        },
+        {
+         "who": "park",
+         "text": "Okay."
         }
        ],
-       "ring": 4,
-       "pickup": true
-      },
-      {
-       "type": "time",
-       "at": "D4 09:12",
-       "blend": 0,
-       "light": "morning"
-      },
-      {
-       "type": "cutscene",
-       "id": "bakery",
-       "set": {
-        "room": "bakery",
-        "light": "day",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           -0.6,
-           -1.7
-          ],
-          "face": "park",
-          "pose": "sit",
-          "look": "park"
-         },
-         {
-          "who": "park",
-          "at": [
-           -0.6,
-           -2.9
-          ],
-          "face": "jake",
-          "pose": "sit"
-         },
-         {
-          "who": "mandi",
-          "at": [
-           0.8,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         }
-        ],
-        "time": "09:12",
-        "day": 4
-       },
-       "shots": [
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 2.4,
-          "up": 1.5,
-          "fwd": 3.6
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 50,
-         "dur": 2.8
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Jake. Sit for ninety seconds. You're the most filmed man on the Embarcadero."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "That's a good identification. It isn't a case."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "I watched him shoot a man."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "And his lawyer will say you watched for four seconds, over a produce bin. I need it to stand next to something that can't be cross-examined."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Does Doug know you're looking?"
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "He knows someone's asking questions. Last night he showed you a photograph. That's a man checking whether you'll fold. Don't get in his car again."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "What if he doesn't ask?"
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "He always asks. That's how he keeps his hands clean."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "You want a pastry? You've been looking at that croissant like it owes you money."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "I don't eat on duty."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Are you on duty?"
-        }
-       ]
-      },
-      {
-       "type": "cutscene",
-       "id": "bakery-1",
-       "set": {
-        "room": "bakery",
-        "light": "day",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           -0.6,
-           -1.7
-          ],
-          "face": "park",
-          "pose": "sit",
-          "look": "park"
-         },
-         {
-          "who": "park",
-          "at": [
-           -0.6,
-           -2.9
-          ],
-          "face": "jake",
-          "pose": "sit"
-         },
-         {
-          "who": "mandi",
-          "at": [
-           0.8,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         }
-        ],
-        "time": "09:12",
-        "day": 4
-       },
-       "shots": [
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Not officially. That's why I'm so careful."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Where's Dana this morning?"
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Her sister's."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Okay."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "I have to go."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Jake."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Does your driver have a name?"
-        },
-        {
-         "cam": {
-          "rel": "mandi",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "mandi"
-         },
-         "fov": 38,
-         "say": "mandi",
-         "line": "Not for you."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Good. Keep it that way. Names end up in logs.",
-         "how": "deadpan"
-        }
-       ]
+       "objective": "**Outrun** the police, and answer your phone"
       },
       {
        "type": "set",
@@ -14186,25 +14067,29 @@
           "add": 1
          }
         }
-       }
+       },
+       "id": "m07-set-2"
       },
       {
        "type": "time",
-       "at": "D4 10:30",
+       "at": "D4 20:40",
        "blend": 0,
-       "light": "overcast"
+       "light": "night",
+       "id": "m07-time-4"
       },
       {
        "type": "say",
        "who": "anchor",
-       "text": "The internet's favorite hotel guest was spotted at the Ferry Building this morning, minutes after a black SUV drove into the farmers' market. He was holding, of all things, an avocado.",
-       "wait": true
+       "text": "The internet's favorite hotel guest was spotted at the Ferry Building tonight, minutes after a black SUV drove into the farmers' market. He was holding, of all things, an avocado.",
+       "wait": true,
+       "id": "m07-say-16"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Hotel Guy. Patrol has the black SUV on Polk, northbound from Sutter. Go.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-17"
       },
       {
        "type": "taunt",
@@ -14267,6 +14152,10 @@
        "profile": "women",
        "goal": "record",
        "cap": 120,
+       "hunters": [
+        "goon-blue"
+       ],
+       "huntHeat": 2,
        "objective": "**Hold** beside the black SUV while Jenna films it",
        "record": {
         "secs": 8,
@@ -14275,7 +14164,7 @@
         "success": [
          {
           "who": "mandi",
-          "text": "Two masks. And a paper plate taped in the back window. Got it."
+          "text": "Got them. Two faces and a paper plate taped in the back window."
          },
          {
           "who": "w1",
@@ -14376,13 +14265,15 @@
        "type": "say",
        "who": "mandi",
        "text": "She paid for our wash.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-18"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "Somebody always pays up front.",
-       "wait": true
+       "wait": true,
+       "id": "m07-say-19"
       },
       {
        "type": "card",
@@ -14390,33 +14281,100 @@
        "at": "@polk-block",
        "on": "ground",
        "reveal": true,
-       "note": "in the coat pocket on the car-wash belt"
+       "note": "Wash and wax.\nYou're welcome, Hotel."
+      },
+      {
+       "type": "time",
+       "at": "D4 21:05",
+       "blend": 0,
+       "light": "night",
+       "id": "m07-time-5"
+      },
+      {
+       "type": "say",
+       "who": "doug",
+       "text": "Hotel Guy, what did she say? The wife. What did she say?",
+       "wait": true,
+       "id": "m07-say-20"
+      },
+      {
+       "type": "say",
+       "who": "jake",
+       "text": "\"The bed's too soft. Like yours.\"",
+       "wait": true,
+       "id": "m07-say-21"
+      },
+      {
+       "type": "say",
+       "who": "doug",
+       "text": "Soft beds. Motels. Lombard's all motels. I've got units on the strip now. Go.",
+       "wait": true,
+       "id": "m07-say-22"
       },
       {
        "type": "ridealong",
-       "id": "lombard",
+       "id": "crooked",
        "driver": "jake",
        "car": "lucy-sedan",
        "passenger": "mandi",
-       "from": "@polk-block",
+       "from": "@lombard",
        "route": [
-        "@lombard"
+        "@vn_broadway",
+        "@glass-house"
        ],
        "electric": true,
        "driveOff": false,
+       "chaser": "Every parked car on Lombard",
+       "chaserCar": "goon-car",
+       "chaserCars": [
+        "goon-car",
+        "goon-blue",
+        "gray-van"
+       ],
+       "chaserCount": 3,
+       "heat": 4,
+       "lose": false,
+       "gunner": {
+        "max": 20,
+        "every": 2.2,
+        "barks": [
+         {
+          "who": "mandi",
+          "text": "Tire.",
+          "on": "hit",
+          "how": "deadpan"
+         },
+         {
+          "who": "mandi",
+          "text": "That's one.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Hold it steady, Hotel.",
+          "on": "hit"
+         },
+         {
+          "who": "mandi",
+          "text": "Nice.",
+          "on": "wreck",
+          "how": "deadpan"
+         }
+        ]
+       },
+       "during": [
+        {
+         "type": "roadblock",
+         "at": "@vn_broadway",
+         "kind": "crew",
+         "cars": 2,
+         "text": "Closed by order of the Mayor of Goonstown"
+        }
+       ],
+       "why": "The parking caught you.",
+       "checkpoint": true,
+       "sting": "roar",
        "talk": [
-        {
-         "who": "doug",
-         "text": "Hotel Guy, what did she say? The wife. What did she say?"
-        },
-        {
-         "who": "jake",
-         "text": "\"The bed's too soft. Like yours.\""
-        },
-        {
-         "who": "doug",
-         "text": "Soft beds. Motels. Lombard's all motels. I've got units on the strip now. Go."
-        },
         {
          "who": "doug",
          "text": "Units are clearing the rooms now, Hotel Guy. Stand by."
@@ -14424,26 +14382,43 @@
         {
          "who": "mandi",
          "text": "Liar."
-        }
-       ],
-       "objective": "**Drive** to the motels on Lombard St"
-      },
-      {
-       "type": "time",
-       "at": "D4 18:30",
-       "blend": 0,
-       "light": "golden"
-      },
-      {
-       "type": "taunt",
-       "id": "m07-rule3",
-       "caller": "w3",
-       "from": "Dana",
-       "order": "lines",
-       "lines": [
+        },
+        {
+         "who": "mayor",
+         "text": "Welcome to Lombard! Eight turns! No brakes! And every parked car on this street is MINE!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "The parking is MOVING! Jenna, the PARKING is moving!",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "Down! Through the flowers!"
+        },
+        {
+         "who": "jake",
+         "text": "It's a one-way GARDEN!",
+         "how": "shout"
+        },
+        {
+         "who": "mayor",
+         "text": "He signaled! On LOMBARD! Did everybody see that?",
+         "how": "warm"
+        },
         {
          "who": "w3",
          "text": "Hello, Jake. I'm the one who checks on her. One-eighteen over seventy-six. Better than yours, probably."
+        },
+        {
+         "who": "jake",
+         "text": "I can't talk! I'm going down a HILL!",
+         "how": "shout"
+        },
+        {
+         "who": "w3",
+         "text": "I can hear that. Your pulse must be disgusting."
         },
         {
          "who": "w3",
@@ -14455,7 +14430,7 @@
         },
         {
          "who": "w1",
-         "text": "Rule three. Glass house, Sea Cliff. Eight o'clock. Drink what you're handed."
+         "text": "Rule three. Glass house, Sea Cliff. Ten o'clock. Drink what you're handed."
         },
         {
          "who": "jake",
@@ -14472,24 +14447,7 @@
         {
          "who": "w1",
          "text": "You, on camera. Every rule puts you on somebody's phone. By Tuesday you'll be the most filmed man in the Yay Area."
-        }
-       ],
-       "rule": {
-        "text": "Rule three. Glass house, Sea Cliff. Eight o'clock. Drink what you're handed."
-       },
-       "layers": [
-        "piano-miss"
-       ],
-       "office": "hideout",
-       "light": "day"
-      },
-      {
-       "type": "taunt",
-       "id": "m07-rule3b",
-       "caller": "w1",
-       "from": "Dana",
-       "order": "lines",
-       "lines": [
+        },
         {
          "who": "w1",
          "text": "Dana. One."
@@ -14500,59 +14458,24 @@
         },
         {
          "who": "w3",
-         "text": "Eighty minutes, Jake. I'm counting."
-        }
-       ],
-       "layers": [
-        "piano-miss"
-       ],
-       "office": "hideout",
-       "light": "day",
-       "ring": 1.2
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "Four buildings. Price's buildings. She's not in them. She looked him up last night. She told me she would.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "doug",
-       "text": "Hotel Guy. I heard. Price has four properties; I'll have units on every one of them tonight. You go to the party. You do what they say.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "mandi",
-       "text": "He wants you at the party.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "THEY want me at the party.",
-       "wait": true
-      },
-      {
-       "type": "say",
-       "who": "mandi",
-       "text": "Same party.",
-       "wait": true
-      },
-      {
-       "type": "ridealong",
-       "id": "seacliff",
-       "driver": "jake",
-       "car": "lucy-sedan",
-       "passenger": "mandi",
-       "from": "@lombard",
-       "route": [
-        "@glass-house"
-       ],
-       "electric": true,
-       "driveOff": false,
-       "talk": [
+         "text": "Fifty minutes, Jake. I'm counting."
+        },
+        {
+         "who": "doug",
+         "text": "Hotel Guy. I heard. Price has four properties; I'll have units on every one of them tonight. You go to the party. You do what they say."
+        },
+        {
+         "who": "mandi",
+         "text": "He wants you at the party."
+        },
+        {
+         "who": "jake",
+         "text": "THEY want me at the party."
+        },
+        {
+         "who": "mandi",
+         "text": "Same party."
+        },
         {
          "who": "mandi",
          "text": "You're going to drink it."
@@ -14567,25 +14490,7 @@
         },
         {
          "who": "jake",
-         "text": "What if it's poison?"
-        },
-        {
-         "who": "mandi",
-         "text": "Then they'd have said \"drink this.\" They said \"drink what you're handed.\" They want somebody to hand it to you."
-        },
-        {
-         "who": "jake",
-         "text": "Who?"
-        },
-        {
-         "who": "mandi",
-         "text": "Who's been handing you coffee all week?"
-        },
-        {
-         "who": "jake",
-         "text": "Doug's on our side.",
-         "pre": 1,
-         "pause": 1
+         "text": "Doug's on our side."
         },
         {
          "who": "mandi",
@@ -14593,8 +14498,7 @@
          "how": "deadpan"
         }
        ],
-       "objective": "**Drive** to the glass house in Sea Cliff",
-       "checkpoint": true
+       "objective": "**Get off** Lombard Street, and hear rule three"
       }
      ],
      "next": "M08"
@@ -14604,12 +14508,12 @@
      "title": "The Arrangement",
      "vehicle": "on-foot",
      "start": "@glass-house",
-     "time": "D4 20:00",
+     "time": "D4 22:00",
      "clock": {
       "day": 4,
-      "start": "20:00",
-      "end": "21:44",
-      "light": "dusk-bay"
+      "start": "22:00",
+      "end": "23:50",
+      "light": "night"
      },
      "card": "slam",
      "verbs": [
@@ -14620,8 +14524,9 @@
      "steps": [
       {
        "type": "countdown",
-       "at": "76:00:00",
-       "glance": 3.5
+       "at": "74:00:00",
+       "glance": 3.5,
+       "id": "m08-countdown-1"
       },
       {
        "type": "cutscene",
@@ -14659,7 +14564,7 @@
           "pose": "talk"
          }
         ],
-        "time": "20:00",
+        "time": "22:00",
         "day": 4
        },
        "shots": [
@@ -14751,6 +14656,7 @@
       },
       {
        "type": "choice",
+       "id": "drink-it",
        "prompt": "Rule three",
        "who": "doug",
        "timeout": 12,
@@ -14800,7 +14706,7 @@
           "pose": "talk"
          }
         ],
-        "time": "20:00",
+        "time": "22:00",
         "day": 4
        },
        "shots": [
@@ -14850,13 +14756,117 @@
        ]
       },
       {
+       "type": "cutscene",
+       "id": "tray",
+       "set": {
+        "room": "glass-house-reception",
+        "light": "night",
+        "people": [
+         {
+          "who": "jake",
+          "at": [
+           0,
+           1.2
+          ],
+          "face": "price",
+          "pose": "idle",
+          "look": "price"
+         },
+         {
+          "who": "price",
+          "at": [
+           -0.7,
+           -0.6
+          ],
+          "face": "jake",
+          "pose": "talk"
+         },
+         {
+          "who": "doug",
+          "at": [
+           0.8,
+           -0.6
+          ],
+          "face": "jake",
+          "pose": "talk"
+         }
+        ],
+        "time": "22:20",
+        "day": 4
+       },
+       "shots": [
+        {
+         "cam": {
+          "rel": "price",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "price"
+         },
+         "fov": 38,
+         "say": "price",
+         "line": "To safety. Which, between friends, is a very...",
+         "how": "warm"
+        },
+        {
+         "cam": {
+          "rel": "price",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "price"
+         },
+         "fov": 38,
+         "say": "price",
+         "line": "...profitable thing to break.",
+         "how": "hushed"
+        },
+        {
+         "cam": {
+          "rel": "doug",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "doug"
+         },
+         "fov": 38,
+         "say": "doug",
+         "line": "Nolan. Which glass was that?",
+         "how": "hushed"
+        },
+        {
+         "cam": {
+          "rel": "price",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "price"
+         },
+         "fov": 38,
+         "say": "price",
+         "line": "The other one!",
+         "how": "warm"
+        }
+       ]
+      },
+      {
        "type": "time",
-       "at": "D4 20:30",
+       "at": "D4 22:30",
        "blend": 0,
-       "light": "dusk-bay"
+       "light": "night",
+       "id": "m08-time-1"
       },
       {
        "type": "impair",
+       "id": "dose",
        "level": 0.75,
        "fade": 45
       },
@@ -14905,7 +14915,7 @@
           "pose": "talk"
          }
         ],
-        "time": "20:50",
+        "time": "22:50",
         "day": 4
        },
        "shots": [
@@ -15067,6 +15077,7 @@
       },
       {
        "type": "search",
+       "id": "shoe-film",
        "at": "@glass-house",
        "label": "record on your phone",
        "secs": 3,
@@ -15101,7 +15112,7 @@
           "pose": "talk"
          }
         ],
-        "time": "20:58",
+        "time": "22:58",
         "day": 4
        },
        "shots": [
@@ -15174,53 +15185,12 @@
          "say": "mercer",
          "line": "It wasn't supposed to... you don't know what he's like. Just tell me what you heard. Just tell me!",
          "how": "urgent"
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "I didn't hear anything! I was looking at the water!"
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Okay, I heard a little!"
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Chat! If I die, it was the guy in the nice shoes!"
         }
        ]
       },
       {
        "type": "fight",
+       "id": "mercer-fight",
        "enemies": [
         "mercer"
        ],
@@ -15251,13 +15221,15 @@
        ],
        "objective": "**Survive** Mercer",
        "why": "Mercer caught him at the door.",
-       "sting": "hit"
+       "sting": "hit",
+       "checkpoint": true
       },
       {
        "type": "time",
-       "at": "D4 21:08",
+       "at": "D4 23:08",
        "blend": 0,
-       "light": "blue-hour"
+       "light": "night",
+       "id": "m08-time-2"
       },
       {
        "type": "robotaxi",
@@ -15309,7 +15281,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m08-npc-1"
       },
       {
        "type": "npc",
@@ -15318,7 +15291,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m08-npc-2"
       },
       {
        "type": "cutscene",
@@ -15400,12 +15374,14 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m08-npc-3"
       },
       {
        "type": "npc",
        "who": "mercer",
-       "remove": "mercer"
+       "remove": "mercer",
+       "id": "m08-npc-4"
       },
       {
        "type": "ridealong",
@@ -15419,7 +15395,13 @@
        ],
        "chaser": "Mercer",
        "chaserCar": "mercer-sedan",
-       "heat": 2,
+       "chaserCars": [
+        "mercer-sedan",
+        "price-saloon"
+       ],
+       "chaserCount": 2,
+       "heat": 3,
+       "lose": false,
        "why": "Mercer caught up with you.",
        "talk": [
         {
@@ -15452,6 +15434,54 @@
          "text": "I got forty seconds of my shoe. It's a good shoe. It's a really good shoe, Jenna."
         },
         {
+         "who": "mandi",
+         "text": "Second car. Big silver thing. It's signaling both ways."
+        },
+        {
+         "who": "price",
+         "text": "Jake! JAKE! It's Nolan! I feel WONDERFUL!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "Why is Nolan Price chasing us?",
+         "how": "hushed"
+        },
+        {
+         "who": "mandi",
+         "text": "He's not chasing. He's steering. Barely.",
+         "how": "deadpan"
+        },
+        {
+         "who": "price",
+         "text": "I pay for ALL of it! The robberies! The windows! It's a SUBSCRIPTION!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "He finished a sentence. Jenna. He finished a SENTENCE. Are you recording this?",
+         "how": "urgent"
+        },
+        {
+         "who": "mandi",
+         "text": "I'm DRIVING this!"
+        },
+        {
+         "who": "mercer",
+         "text": "Nolan! Roll up the window! Nolan, shut UP!",
+         "how": "shout"
+        },
+        {
+         "who": "price",
+         "text": "Ray! Is this your lane? It's a LOVELY lane!",
+         "how": "warm"
+        },
+        {
+         "who": "jake",
+         "text": "He got my other drink.",
+         "how": "hushed"
+        },
+        {
          "who": "jake",
          "text": "They made me drink it. They knew he'd hand it to me."
         },
@@ -15482,18 +15512,15 @@
         {
          "who": "jake",
          "text": "Okay."
-        },
-        {
-         "who": "mandi",
-         "text": "Don't \"okay\" me, Hotel. I've known you two days and I already know what that word means.",
-         "how": "deadpan"
         }
        ],
        "objective": "**Get** Jake to the Clift: you are Jenna at the wheel, Mercer on your bumper",
-       "checkpoint": true
+       "checkpoint": true,
+       "sting": "screech"
       },
       {
        "type": "impair",
+       "id": "dose-fades",
        "level": 0.4,
        "fade": 5
       },
@@ -15504,7 +15531,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m08-npc-5"
       },
       {
        "type": "npc",
@@ -15513,7 +15541,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m08-npc-6"
       },
       {
        "type": "cutscene",
@@ -15576,12 +15605,14 @@
       {
        "type": "npc",
        "who": "doug",
-       "remove": "doug"
+       "remove": "doug",
+       "id": "m08-npc-7"
       },
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m08-npc-8"
       }
      ],
      "next": "N4"
@@ -15591,11 +15622,11 @@
      "title": "Night Four",
      "vehicle": "on-foot",
      "start": "@halcyon",
-     "time": "D5 01:00",
+     "time": "D5 02:00",
      "clock": {
       "day": 5,
-      "start": "01:00",
-      "end": "01:10",
+      "start": "02:00",
+      "end": "02:10",
       "light": "late-night-smear"
      },
      "card": "slam",
@@ -15604,7 +15635,7 @@
      "steps": [
       {
        "type": "countdown",
-       "at": "71:00:00",
+       "at": "70:00:00",
        "glance": 3.5
       },
       {
@@ -15639,7 +15670,7 @@
           "pose": "talk"
          }
         ],
-        "time": "01:00",
+        "time": "02:00",
         "day": 5,
         "night": 4,
         "mussed": true
@@ -15729,7 +15760,7 @@
           "pose": "talk"
          }
         ],
-        "time": "01:00",
+        "time": "02:00",
         "day": 5,
         "night": 4,
         "mussed": true
@@ -15827,13 +15858,13 @@
      "title": "A Wanted Man",
      "vehicle": "lucy-sedan",
      "start": "@halcyon",
-     "time": "D5 09:00",
+     "time": "D5 19:50",
      "clock": {
       "sky": "overcast",
       "day": 5,
-      "start": "09:00",
-      "end": "13:00",
-      "light": "overcast"
+      "start": "19:50",
+      "end": "21:35",
+      "light": "dusk"
      },
      "card": "slam",
      "stakes": "Forty-one missed calls. The video is gone. And a tray he didn't order.",
@@ -15843,18 +15874,21 @@
        "type": "transition",
        "kicker": "DAY FIVE",
        "text": "The Price of Knowing",
-       "sub": "Sunday · 09:00 · 63:00:00 to launch",
+       "sub": "Sunday · 19:50 · 52:10:00 to launch",
        "secs": 4,
-       "clock": "09:00",
-       "time": "midday"
+       "clock": "19:50",
+       "time": "twilight",
+       "id": "m09-transition-1"
       },
       {
        "type": "countdown",
-       "at": "63:00:00",
-       "glance": 3.5
+       "at": "52:10:00",
+       "glance": 3.5,
+       "id": "m09-countdown-1"
       },
       {
        "type": "explore",
+       "id": "s2-explore",
        "interior": "hotel-room",
        "objective": "**Read** the note, then lift the lid",
        "items": [
@@ -15904,7 +15938,7 @@
        "at": "@halcyon",
        "on": "ground",
        "reveal": true,
-       "note": "under the silver lid on his own room-service tray"
+       "note": "Room service.\nYou looked terrible, Hotel."
       },
       {
        "type": "favor",
@@ -15917,14 +15951,15 @@
          "where": "Broadway",
          "filmedBy": "a guest at the reception"
         }
-       ]
+       ],
+       "id": "m09-favor-1"
       },
       {
        "type": "cutscene",
        "id": "news",
        "set": {
         "room": "room-1412",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -15937,7 +15972,7 @@
           "look": "lens"
          }
         ],
-        "time": "09:08",
+        "time": "19:54",
         "day": 5,
         "night": 4,
         "water": true,
@@ -15998,108 +16033,53 @@
          },
          "fov": 38,
          "say": "anchor",
-         "line": "Here, on Hyde Street, holding what appears to be an envelope of cash. Here, at a waterfront warehouse, signaling with a car horn."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "anchor",
-         "line": "And here, at the wheel of a police vehicle during a high-speed chase in SoMa."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "anchor",
-         "line": "Here, at the Ferry Building, minutes after a black SUV drove into the farmers' market. And here on Polk Street, at a window shot out the night before."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "anchor",
-         "line": "And last night, at a private reception, swinging at an off-duty officer before falling into a car. Sources say he was intoxicated."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "anchor",
          "line": "Residents have a name for the crew in the black SUV: the Goon Squad. Police are calling it a task-force matter."
         }
        ]
       },
       {
-       "type": "feed",
-       "title": "Thirteen years. Do not disturb.",
-       "views": "9.8M",
-       "comments": [
-        {
-         "user": "nightowl_88",
-         "text": "deleting my last comment. what is happening",
-         "likes": "30.9k"
-        },
-        {
-         "user": "mira.k",
-         "text": "the envelope. THE ENVELOPE",
-         "likes": "25.1k"
-        },
-        {
-         "user": "saltydog",
-         "text": "told you. nobody needs seven nights",
-         "likes": "19.8k"
-        },
-        {
-         "user": "factcheck_fran",
-         "text": "everyone calm down, it is one news report",
-         "likes": "4.2k"
-        },
-        {
-         "user": "kevin_r",
-         "text": "it WAS a cry for help",
-         "likes": "12.7k"
-        },
-        {
-         "user": "grandma_pat",
-         "text": "I knew about the socks",
-         "likes": "8.8k"
-        }
-       ],
-       "every": 1.2
+       "type": "time",
+       "at": "D5 20:02",
+       "blend": 0,
+       "light": "night",
+       "sky": "overcast",
+       "id": "m09-time-1"
       },
       {
-       "type": "call",
-       "who": "doug",
-       "lines": [
+       "type": "ridealong",
+       "id": "wanted",
+       "driver": "mandi",
+       "car": "lucy-sedan",
+       "electric": true,
+       "from": "@halcyon",
+       "route": [
+        "@larkin-coffee",
+        "@post-clinic"
+       ],
+       "chaser": "The police",
+       "chaserCar": "doug-interceptor",
+       "chaserCars": [
+        "doug-interceptor",
+        "doug-interceptor",
+        "doug-interceptor"
+       ],
+       "chaserCount": 3,
+       "lose": false,
+       "heat": 3,
+       "why": "The police got to the clinic first.",
+       "checkpoint": true,
+       "sting": "siren",
+       "talk": [
+        {
+         "who": "jake",
+         "text": "There are four police cars outside my HOTEL!",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "Three. One's parked.",
+         "how": "deadpan"
+        },
         {
          "who": "doug",
          "text": "How's the head?"
@@ -16121,36 +16101,16 @@
          "text": "I'm the only one in this city who isn't. You're famous, Jake. That's why you're still breathing."
         },
         {
-         "who": "doug",
-         "text": "It's also why nobody will believe a word you say. Stay close to me and I walk you through it."
-        },
-        {
          "who": "jake",
          "text": "Somebody sent an avocado to my room. Under a silver lid. She said silver lid, Doug. She's in a hotel."
         },
         {
          "who": "doug",
          "text": "There are two hundred hotels in this city, Jake. I'll have units call every front desk. Keep the radio on."
-        }
-       ],
-       "ring": 4,
-       "pickup": true
-      },
-      {
-       "type": "call",
-       "who": "park",
-       "lines": [
+        },
         {
          "who": "park",
          "text": "Don't take anything, not even an aspirin. There's a clinic on Post Street and I've called ahead. I want your blood drawn and logged within the hour, with a time on it."
-        },
-        {
-         "who": "jake",
-         "text": "It'll show I was high."
-        },
-        {
-         "who": "park",
-         "text": "It'll show what he gave you and roughly when. A hotel camera has you sober at five o'clock and in his car at five-oh-two. Let the numbers talk."
         },
         {
          "who": "park",
@@ -16163,57 +16123,86 @@
         {
          "who": "park",
          "text": "Then we have my notes and your memory. Don't run, don't delete anything, and don't talk to his people."
+        },
+        {
+         "who": "jake",
+         "text": "She said don't run."
+        },
+        {
+         "who": "mandi",
+         "text": "She's not in the car.",
+         "how": "deadpan"
         }
        ],
-       "ring": 4,
-       "pickup": true
+       "objective": "**Lose** the police and get Jake to the clinic: you are Jenna",
+       "during": [
+        {
+         "type": "feed",
+         "at": 12,
+         "title": "Thirteen years. Do not disturb.",
+         "views": "9.8M",
+         "comments": [
+          {
+           "user": "nightowl_88",
+           "text": "deleting my last comment. what is happening",
+           "likes": "30.9k"
+          },
+          {
+           "user": "mira.k",
+           "text": "the envelope. THE ENVELOPE",
+           "likes": "25.1k"
+          },
+          {
+           "user": "saltydog",
+           "text": "told you. nobody needs seven nights",
+           "likes": "19.8k"
+          },
+          {
+           "user": "factcheck_fran",
+           "text": "everyone calm down, it is one news report",
+           "likes": "4.2k"
+          },
+          {
+           "user": "kevin_r",
+           "text": "it WAS a cry for help",
+           "likes": "12.7k"
+          },
+          {
+           "user": "grandma_pat",
+           "text": "I knew about the socks",
+           "likes": "8.8k"
+          }
+         ],
+         "every": 1.2
+        }
+       ]
       },
       {
-       "type": "ridealong",
-       "id": "clinic",
-       "driver": "mandi",
-       "car": "lucy-sedan",
-       "electric": true,
-       "route": [
-        "@post-clinic"
-       ],
-       "talk": [
-        {
-         "who": "mandi",
-         "text": "Post Street. Two minutes. I'll wait in the car."
-        },
-        {
-         "who": "jake",
-         "text": "You always wait in the car."
-        },
-        {
-         "who": "mandi",
-         "text": "The car's where the exits are.",
-         "how": "deadpan"
-        },
-        {
-         "who": "mandi",
-         "text": "Two minutes. I'm counting.",
-         "how": "deadpan"
-        },
-        {
-         "who": "jake",
-         "text": "Count slow. Everybody in there has seen the news."
-        },
-        {
-         "who": "mandi",
-         "text": "Then smile. Wanted men never smile.",
-         "how": "deadpan"
-        },
-        {
-         "who": "jake",
-         "text": "She wrote the time on the label. Nine fifty-one. Big careful numbers."
-        }
-       ],
-       "objective": "**Take** Jake to the clinic on Post Street: you are Jenna"
+       "type": "say",
+       "who": "mandi",
+       "text": "Two minutes. I'm counting.",
+       "how": "deadpan",
+       "wait": true,
+       "id": "m09-say-1"
+      },
+      {
+       "type": "say",
+       "who": "jake",
+       "text": "Count slow. Everybody in there has seen the news.",
+       "wait": true,
+       "id": "m09-say-2"
+      },
+      {
+       "type": "say",
+       "who": "mandi",
+       "text": "Then smile. Wanted men never smile.",
+       "how": "deadpan",
+       "wait": true,
+       "id": "m09-say-3"
       },
       {
        "type": "search",
+       "id": "blood",
        "at": "@post-clinic",
        "label": "give blood",
        "secs": 3,
@@ -16222,17 +16211,26 @@
        "checkpoint": true
       },
       {
+       "type": "say",
+       "who": "jake",
+       "text": "She wrote the time on the label. Eight-fourteen. Big careful numbers.",
+       "wait": true,
+       "id": "m09-say-4"
+      },
+      {
        "type": "time",
-       "at": "D5 10:15",
+       "at": "D5 20:25",
        "blend": 0,
-       "light": "overcast",
-       "sky": "overcast"
+       "light": "night",
+       "sky": "overcast",
+       "id": "m09-time-2"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Hotel Guy. Bayline Credit Union, Larkin and Geary. Somebody saw a pregnant woman in a black SUV. Two minutes.",
-       "wait": true
+       "wait": true,
+       "id": "m09-say-5"
       },
       {
        "type": "rampage",
@@ -16252,6 +16250,11 @@
        "goal": "intercept",
        "heat": true,
        "cap": 120,
+       "hunters": [
+        "goon-blue",
+        "gray-van"
+       ],
+       "huntHeat": 3,
        "objective": "**Stop** the black SUV with the ATM: the police are after you too",
        "barks": {
         "far": [
@@ -16433,26 +16436,30 @@
        "type": "say",
        "who": "anchor",
        "text": "Breaking now: the man known online as Hotel Guy seen at an ATM robbery in the Tenderloin.",
-       "wait": true
+       "wait": true,
+       "id": "m09-say-6"
       },
       {
        "type": "say",
        "who": "mandi",
        "text": "You're trending.",
-       "wait": true
+       "wait": true,
+       "id": "m09-say-7"
       },
       {
        "type": "say",
        "who": "jake",
        "text": "I'm always trending. I'm trending down.",
-       "wait": true
+       "wait": true,
+       "id": "m09-say-8"
       },
       {
        "type": "voicemail",
+       "id": "rule-four",
        "who": "w1",
        "text": "Rule four. Buy her some avocados. You know where. Twenty minutes.",
        "secs": 5,
-       "time": "10:58"
+       "time": "20:38"
       },
       {
        "type": "ridealong",
@@ -16463,6 +16470,19 @@
        "route": [
         "@reyes-market"
        ],
+       "chaser": "The police",
+       "chaserCar": "doug-interceptor",
+       "chaserCars": [
+        "doug-interceptor",
+        "doug-interceptor",
+        "doug-interceptor"
+       ],
+       "chaserCount": 2,
+       "lose": false,
+       "heat": 3,
+       "why": "The police boxed you in.",
+       "checkpoint": true,
+       "sting": "siren",
        "talk": [
         {
          "who": "jake",
@@ -16482,7 +16502,7 @@
          "text": "Reyes Market. Somebody there still owes me a hug."
         }
        ],
-       "objective": "**Take** Jake back to Reyes Market: you are Jenna"
+       "objective": "**Lose** the police, then Reyes Market: you are Jenna"
       },
       {
        "type": "npc",
@@ -16491,7 +16511,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m09-npc-1"
       },
       {
        "type": "npc",
@@ -16500,7 +16521,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m09-npc-2"
       },
       {
        "type": "cutscene",
@@ -16602,49 +16624,6 @@
        "shots": [
         {
          "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "And?"
-        },
-        {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "You're still alive. Dirty people get looked after."
-        },
-        {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "Why didn't you just tell me?"
-        },
-        {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "Because the last man I told everything to bet my rent on a duck.",
-         "how": "deadpan"
-        },
-        {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "They took your grandfather and my wife in the same week."
-        },
-        {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "This city has a type."
-        },
-        {
-         "frame": "ots",
          "on": "player",
          "at": "rosa",
          "say": "rosa",
@@ -16656,40 +16635,29 @@
          "at": "mandi",
          "say": "mandi",
          "line": "Keys, Hotel."
-        },
-        {
-         "frame": "ots",
-         "on": "mandi",
-         "at": "player",
-         "say": "jake",
-         "line": "You drive."
-        },
-        {
-         "frame": "ots",
-         "on": "player",
-         "at": "mandi",
-         "say": "mandi",
-         "line": "I'm busy."
         }
        ]
       },
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m09-npc-3"
       },
       {
        "type": "npc",
        "who": "rosa",
-       "remove": "rosa"
+       "remove": "rosa",
+       "id": "m09-npc-4"
       },
       {
        "type": "time",
-       "at": "D5 11:40",
+       "at": "D5 20:55",
        "blend": 0,
        "sky": "storm",
        "fog": "marine",
-       "light": "fog-overcast"
+       "light": "night-fog",
+       "id": "m09-time-3"
       },
       {
        "type": "ridealong",
@@ -16830,10 +16798,6 @@
          "text": "I drive the car behind the car."
         },
         {
-         "who": "duke",
-         "text": "Since when do you have a car? Jay. Since when do you have a CAR?"
-        },
-        {
          "who": "mandi",
          "text": "That's one."
         },
@@ -16914,7 +16878,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m09-npc-5"
       },
       {
        "type": "cutscene",
@@ -16953,14 +16918,16 @@
       {
        "type": "npc",
        "who": "mandi",
-       "remove": "mandi"
+       "remove": "mandi",
+       "id": "m09-npc-6"
       },
       {
        "type": "time",
-       "at": "D5 12:05",
+       "at": "D5 21:05",
        "blend": 0,
-       "light": "overcast",
-       "sky": "overcast"
+       "light": "night",
+       "sky": "overcast",
+       "id": "m09-time-4"
       },
       {
        "type": "goosechase",
@@ -17040,18 +17007,6 @@
             "text": "Next time, I hold the phone."
            },
            {
-            "who": "jake",
-            "text": "Fourteen weeks. She's fourteen weeks. And thirteen years, that's my thing, that's the game thing..."
-           },
-           {
-            "who": "mandi",
-            "text": "She doesn't waste words."
-           },
-           {
-            "who": "jake",
-            "text": "She has never wasted a word in her life."
-           },
-           {
             "who": "mandi",
             "text": "Then it's numbers. Fourteen. Thirteen."
            },
@@ -17059,23 +17014,6 @@
             "who": "doug",
             "text": "Hotel Guy, I heard her. Fourteen, thirteen. Pier Fourteen. Price leases cold storage on Fourteen. That's a Price building.",
             "radio": true
-           },
-           {
-            "who": "jake",
-            "text": "She said she's not in his buildings."
-           },
-           {
-            "who": "doug",
-            "text": "She's scared, Jake. She's saying what they let her say. Pier Fourteen. I'll meet you.",
-            "radio": true
-           },
-           {
-            "who": "mandi",
-            "text": "No."
-           },
-           {
-            "who": "jake",
-            "text": "Jenna."
            },
            {
             "who": "mandi",
@@ -17099,11 +17037,6 @@
             {
              "who": "jake",
              "text": "Ocampo. It's Fourteen-twelve. Anybody staying next door to me?"
-            },
-            {
-             "who": "ocampo",
-             "text": "Mr. Fourteen-twelve. I'm on days today. Let me look.",
-             "phone": true
             },
             {
              "register": {
@@ -17148,22 +17081,12 @@
              }
             },
             {
-             "deadline": {
-              "secs": 720,
-              "flag": "live_screen_late"
-             }
-            },
-            {
              "who": "jake",
              "text": "If I walk into the Clift and I'm wrong, they move her. If I'm right, they move her."
             },
             {
              "who": "mandi",
              "text": "So you don't walk in. You go see the screen. And you find out tonight."
-            },
-            {
-             "who": "jake",
-             "text": "Fourteenth and Mission."
             }
            ],
            "B": [
@@ -17208,148 +17131,245 @@
            }
           ]
          }
+        }
+       ]
+      },
+      {
+       "type": "time",
+       "at": "D5 21:14",
+       "blend": 0,
+       "light": "night",
+       "sky": "overcast",
+       "id": "m09-time-5"
+      },
+      {
+       "type": "timer",
+       "id": "screen-clock",
+       "name": "screen",
+       "seconds": 200,
+       "label": "LIVE SCREEN",
+       "fail": "soft",
+       "flag": "live_screen_late",
+       "lateLabel": "LATE"
+      },
+      {
+       "type": "ridealong",
+       "id": "escort",
+       "driver": "jake",
+       "car": "lucy-sedan",
+       "passenger": "mandi",
+       "electric": true,
+       "from": "@civiccenter",
+       "route": [
+        "@octavia",
+        "@mission_14"
+       ],
+       "driveOff": false,
+       "chaser": "The police",
+       "chaserCar": "doug-interceptor",
+       "chaserCars": [
+        "doug-interceptor",
+        "doug-interceptor",
+        "doug-interceptor"
+       ],
+       "chaserCount": 3,
+       "lose": false,
+       "heat": 4,
+       "quarry": {
+        "car": "goon-blue",
+        "name": "Jay",
+        "alert": "He is clearing the road. Stay behind him.",
+        "hits": 12,
+        "crew": [
+         {
+          "who": "boyd",
+          "seat": "driver"
+         }
+        ]
+       },
+       "why": "The police boxed you in, escort and all.",
+       "checkpoint": true,
+       "sting": "siren",
+       "talk": [
+        {
+         "who": "dispatch",
+         "text": "All units, Hotel Guy is southbound on Van Ness. Would somebody please stop him."
         },
+        {
+         "who": "jake",
+         "text": "That's Jay! That's Jay's car! Why is Jay hitting the POLICE?",
+         "how": "shout"
+        },
+        {
+         "who": "mandi",
+         "text": "He's clearing the road. Somebody wants you there on time."
+        },
+        {
+         "who": "jake",
+         "text": "That's actually really considerate."
+        },
+        {
+         "who": "mandi",
+         "text": "It's a trap, Hotel.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "I KNOW it's a trap! It's a trap with an ESCORT!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "What's in that van, Jenna? Really."
+        },
+        {
+         "who": "mandi",
+         "text": "My grandfather's handwriting. Enough of it to bury a chief.",
+         "how": "hushed"
+        },
+        {
+         "who": "jake",
+         "text": "Then we get it back."
+        },
+        {
+         "who": "mandi",
+         "text": "There's that \"we\" again.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "A company block. My company's block. Who books rooms in my company's block?"
+        },
+        {
+         "who": "mandi",
+         "text": "Somebody with a company card. Drive."
+        },
+        {
+         "who": "gary",
+         "text": "This street is closed! Sir! It's been closed since Wednesday!",
+         "how": "scared"
+        },
+        {
+         "who": "mayor",
+         "text": "Wave to the people, baby! Both hands! No! One hand! Keep ONE on the wheel!",
+         "how": "shout"
+        }
+       ],
+       "during": [
+        {
+         "type": "say",
+         "at": 66,
+         "who": "dispatch",
+         "text": "Correction. The blue car is not with us.",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 72,
+         "who": "jake",
+         "text": "Thank you, Jay!",
+         "how": "shout",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 75,
+         "who": "boyd",
+         "text": "Don't thank me.",
+         "how": "deadpan",
+         "wait": false
+        }
+       ],
+       "objective": "**Get** to Fourteenth and Mission: it is a trap, and it has an escort"
+      },
+      {
+       "type": "timer",
+       "id": "screen-stop",
+       "name": "screen",
+       "stop": true
+      },
+      {
+       "type": "taunt",
+       "id": "m09-rule6a",
+       "caller": "w1",
+       "from": "Dana",
+       "order": "lines",
+       "lines": [
+        {
+         "who": "jake",
+         "text": "Every dryer's on. Who runs every dryer?"
+        },
+        {
+         "who": "mandi",
+         "text": "Somebody who wants it loud."
+        },
+        {
+         "who": "w1",
+         "text": "Eleven minutes. Good. She's on the screen. Look at her."
+        },
+        {
+         "who": "w1",
+         "text": "Rule six. Don't turn around."
+        }
+       ],
+       "layers": [
+        "none"
+       ],
+       "office": "hideout",
+       "light": "day",
+       "if": "!chime_missed"
+      },
+      {
+       "type": "taunt",
+       "id": "m09-rule6b",
+       "caller": "w1",
+       "from": "Dana",
+       "order": "lines",
+       "lines": [
+        {
+         "who": "jake",
+         "text": "Every dryer's on. Who runs every dryer?"
+        },
+        {
+         "who": "mandi",
+         "text": "Somebody who wants it loud."
+        },
+        {
+         "who": "w1",
+         "text": "Fourteenth Street. You're so literal, Hotel."
+        },
+        {
+         "who": "w1",
+         "text": "Rule six. Don't turn around."
+        }
+       ],
+       "layers": [
+        "none"
+       ],
+       "office": "hideout",
+       "light": "day",
+       "if": "chime_missed"
+      },
+      {
+       "type": "goosechase",
+       "id": "m09-dryers",
+       "stops": [
         {
          "id": "laundromat",
          "play": "fight",
          "lead": "dana",
+         "drive": false,
          "to": "@mission_14",
          "name": "Fourteenth and Mission",
-         "objective": "**Drive** to Fourteenth and Mission, under the freeway",
-         "radio": [
-          {
-           "who": "jake",
-           "text": "Your friend's client sounds like he narrates nature documentaries."
-          },
-          {
-           "who": "mandi",
-           "text": "He narrates this city. Left at Mission."
-          },
-          {
-           "who": "jake",
-           "text": "What's in that van, Jenna? Really."
-          },
-          {
-           "who": "mandi",
-           "text": "My grandfather's handwriting. Enough of it to bury a chief."
-          },
-          {
-           "who": "jake",
-           "text": "Then we get it back."
-          },
-          {
-           "who": "mandi",
-           "text": "There's that \"we\" again."
-          },
-          {
-           "who": "jake",
-           "text": "Chat, if you ever see an avocado... run. Just run."
-          }
-         ],
-         "tauntAt": "before",
-         "byBranch": {
-          "A": {
-           "radio": [
-            {
-             "who": "jake",
-             "text": "Your friend's client sounds like he narrates nature documentaries."
-            },
-            {
-             "who": "mandi",
-             "text": "He narrates this city. Left at Mission."
-            },
-            {
-             "who": "jake",
-             "text": "What's in that van, Jenna? Really."
-            },
-            {
-             "who": "mandi",
-             "text": "My grandfather's handwriting. Enough of it to bury a chief."
-            },
-            {
-             "who": "jake",
-             "text": "Then we get it back."
-            },
-            {
-             "who": "mandi",
-             "text": "There's that \"we\" again."
-            },
-            {
-             "who": "jake",
-             "text": "A company block. My company's block. Who books rooms in my company's block?"
-            },
-            {
-             "who": "mandi",
-             "text": "Somebody with a company card. Drive."
-            }
-           ],
-           "taunt": {
-            "caller": "w1",
-            "from": "Dana",
-            "order": "lines",
-            "lines": [
-             {
-              "who": "jake",
-              "text": "Every dryer's on. Who runs every dryer?"
-             },
-             {
-              "who": "mandi",
-              "text": "Somebody who wants it loud."
-             },
-             {
-              "who": "w1",
-              "text": "Eleven minutes. Good. She's on the screen. Look at her."
-             },
-             {
-              "who": "w1",
-              "text": "Rule six. Don't turn around."
-             }
-            ],
-            "layers": [
-             "none"
-            ],
-            "office": "hideout",
-            "light": "day"
-           }
-          },
-          "B": {
-           "taunt": {
-            "caller": "w1",
-            "from": "Dana",
-            "order": "lines",
-            "lines": [
-             {
-              "who": "jake",
-              "text": "Every dryer's on. Who runs every dryer?"
-             },
-             {
-              "who": "mandi",
-              "text": "Somebody who wants it loud."
-             },
-             {
-              "who": "w1",
-              "text": "Fourteenth Street. You're so literal, Hotel."
-             },
-             {
-              "who": "w1",
-              "text": "Rule six. Don't turn around."
-             }
-            ],
-            "layers": [
-             "none"
-            ],
-            "office": "hideout",
-            "light": "day"
-           }
-          }
-         },
+         "objective": "**Lose slowly**",
+         "radio": [],
          "fight": {
           "enemies": [
            "duke"
           ],
           "arena": "@mission_14",
           "win": "survive",
-          "timer": 40,
+          "timer": 26,
           "hp": 100,
           "objective": "**Lose slowly**",
           "why": "Duke caught him at the dryers.",
@@ -17362,37 +17382,37 @@
            {
             "who": "duke",
             "text": "Champ! Laundry day!",
-            "at": 5
+            "at": 4
            },
            {
             "who": "mandi",
             "text": "Hotel. Left one's yours. Lose slowly.",
-            "at": 9
+            "at": 7
            },
            {
             "who": "duke",
             "text": "You hit like a podcast, champ!",
-            "at": 13
+            "at": 10
            },
            {
             "who": "jake",
             "text": "My ribs have opinions.",
-            "at": 17
+            "at": 13
            },
            {
             "who": "mandi",
             "text": "Count faster.",
-            "at": 21
+            "at": 16
            },
            {
             "who": "duke",
             "text": "Hey. Hey, we had this...",
-            "at": 25
+            "at": 19
            },
            {
             "who": "duke",
             "text": "Ohh! She's good!",
-            "at": 29
+            "at": 22
            }
           ]
          },
@@ -17410,19 +17430,11 @@
           },
           {
            "who": "w2",
-           "text": "Kesslerrr. Go wait in the car."
-          },
-          {
-           "who": "w2",
            "text": "Hi, Jenna. Nice shoes."
           },
           {
            "who": "mandi",
            "text": "Roxanne."
-          },
-          {
-           "who": "w2",
-           "text": "Not today. Today I'm working."
           }
          ]
         }
@@ -17436,16 +17448,16 @@
        "order": "lines",
        "lines": [
         {
+         "who": "w2",
+         "text": "Not today. Today I'm working."
+        },
+        {
          "who": "w1",
          "text": "Dana. One."
         },
         {
          "who": "dana",
          "text": "Go to bed, Jake. You look terrible."
-        },
-        {
-         "who": "w2",
-         "text": "Bye, Hotel."
         }
        ],
        "layers": [
@@ -17456,15 +17468,34 @@
       },
       {
        "type": "say",
-       "who": "doug",
-       "text": "Hotel Guy. Pier Fourteen's clear. Where are you?",
-       "wait": true
+       "who": "duke",
+       "text": "Champ. Real quick. Before she sees. Could you sign the slipper?",
+       "how": "hushed",
+       "wait": true,
+       "id": "m09-say-9"
       },
       {
        "type": "say",
        "who": "jake",
-       "text": "Laundry.",
-       "wait": true
+       "text": "...Do you have a pen?",
+       "how": "hushed",
+       "pre": 0.8,
+       "wait": true,
+       "id": "m09-say-10"
+      },
+      {
+       "type": "say",
+       "who": "w2",
+       "text": "Bye, Hotel.",
+       "wait": true,
+       "id": "m09-say-11"
+      },
+      {
+       "type": "say",
+       "who": "doug",
+       "text": "Hotel Guy. Pier Fourteen's clear. Where are you?",
+       "wait": true,
+       "id": "m09-say-12"
       }
      ],
      "next": "M10"
@@ -17473,863 +17504,270 @@
      "id": "M10",
      "title": "The Men Behind the Badge",
      "vehicle": "on-foot",
-     "start": "@noodle-counter",
-     "time": "D5 16:00",
+     "start": "@reyes-market",
+     "time": "D5 21:40",
      "weather": "mist",
      "clock": {
       "sky": "overcast",
       "day": 5,
-      "start": "16:00",
-      "end": "23:20",
-      "light": "overcast"
+      "start": "21:40",
+      "end": "23:55",
+      "light": "night"
      },
      "card": "slam",
-     "stakes": "Weather doesn't make the front page, son.",
+     "stakes": "There's only one sixty-one.",
      "passLine": "To bed, Doug.",
      "steps": [
       {
        "type": "countdown",
-       "at": "56:00:00",
-       "glance": 3.5
+       "at": "50:20:00",
+       "glance": 3.5,
+       "id": "m10-countdown-1"
       },
       {
-       "type": "cutscene",
-       "id": "hoang",
-       "set": {
-        "room": "noodle-counter",
-        "light": "day",
-        "people": [
-         {
-          "who": "doug",
-          "at": [
-           -0.05,
-           -0.55
-          ],
-          "face": 0,
-          "pose": "sit"
-         },
-         {
-          "who": "hoang",
-          "at": [
-           -1.2,
-           0.6
-          ],
-          "face": 0,
-          "pose": "talk"
-         }
-        ],
-        "time": "16:00",
-        "day": 5,
-        "weather": "fog"
-       },
-       "shots": [
+       "type": "vcall",
+       "id": "zoom4",
+       "title": "GOON ZOOM · Emergency session",
+       "device": "laptop",
+       "layout": "speaker",
+       "end": "drop",
+       "time": "night",
+       "people": [
         {
-         "cam": {
-          "rel": "doug",
-          "right": 2.4,
-          "up": 1.5,
-          "fwd": 3.6
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 50,
-         "dur": 2.8
+         "who": "mayor",
+         "office": "backstage",
+         "label": "The Mayor",
+         "sub": "Goonstown"
         },
         {
-         "cam": {
-          "rel": "hoang",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "hoang"
-         },
-         "fov": 38,
-         "say": "hoang",
-         "line": "Detective. You look tired."
+         "who": "gary",
+         "office": "startup",
+         "label": "Gary (Parking)",
+         "sub": "has the numbers"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "It's Sunday, Mr. Hoang. Everybody looks tired."
+         "who": "duke",
+         "office": "lot",
+         "label": "Duke",
+         "sub": "ice pack"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "che-voice",
-         "line": "Weather doesn't make the front page, son. You've made the front page."
+         "who": "doug",
+         "office": "car",
+         "label": "Detective",
+         "sub": "on the dash"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "che-voice",
-         "line": "An armored truck. A farmers' market. An ATM. Fix your boys, or I'll fix the forecast."
+         "who": "che",
+         "office": "exec",
+         "label": "FIFTH FLOOR",
+         "sub": "camera: ceiling"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "They're off the leash.",
+         "who": "kessler",
+         "office": "van",
+         "label": "Kessler",
+         "sub": "counting"
+        }
+       ],
+       "lines": [
+        {
+         "who": "mayor",
+         "line": "Read me the numbers, Gary.",
          "how": "hushed"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "che-voice",
-         "line": "Then find the leash. Breathe out slower than you breathe in."
+         "who": "gary",
+         "line": "Hotel Guy, sixty-one. The Mayor, also... also sixty-one.",
+         "how": "hesitant"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Understood."
+         "who": "mayor",
+         "line": "There's only one sixty-one, Gary.",
+         "how": "hushed",
+         "pre": 1
         },
         {
-         "cam": {
-          "rel": "hoang",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "hoang"
-         },
-         "fov": 38,
-         "say": "hoang",
-         "line": "On the house, Detective."
+         "do": "hand",
+         "who": "duke"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Everything is."
+         "who": "duke",
+         "line": "I voted for both of you, boss.",
+         "how": "warm"
+        },
+        {
+         "who": "mayor",
+         "line": "He robbed a bank machine. He drove at a market. He is holding FRUIT. And they love him MORE. What is that?"
+        },
+        {
+         "who": "gary",
+         "line": "Is it... brand loyalty?",
+         "how": "scared"
+        },
+        {
+         "who": "mayor",
+         "line": "It's a PROBLEM, Gary!",
+         "how": "shout"
+        },
+        {
+         "who": "doug",
+         "line": "The ATM wasn't us. Nobody ordered an ATM."
+        },
+        {
+         "who": "mayor",
+         "line": "Somebody ordered it, Detective. Somebody has taste.",
+         "how": "tease"
+        },
+        {
+         "who": "che",
+         "line": "Let the law have him. Quietly."
+        },
+        {
+         "who": "mayor",
+         "line": "Quietly! Listen to the ceiling fan! No. New poll, babies. Kill him. Sweepers, tow trucks, the bridge. The whole city, Gary.",
+         "how": "warm"
+        },
+        {
+         "who": "gary",
+         "line": "I'd need a form for that.",
+         "how": "scared"
+        },
+        {
+         "who": "kessler",
+         "line": "Three. Two."
+        },
+        {
+         "who": "mayor",
+         "line": "And somebody pay that man till he gets to one.",
+         "how": "tease"
+        },
+        {
+         "do": "freeze",
+         "who": "gary"
         }
        ]
       },
       {
        "type": "time",
-       "at": "D5 17:10",
+       "at": "D5 22:00",
        "blend": 0,
-       "light": "fog-evening",
-       "sky": "overcast"
+       "light": "night",
+       "sky": "overcast",
+       "id": "m10-time-1"
       },
       {
-       "type": "cutscene",
-       "id": "yard10",
-       "set": {
-        "room": "garage",
-        "light": "golden",
-        "people": [
-         {
-          "who": "doug",
-          "at": [
-           -0.7,
-           -0.6
-          ],
-          "face": 0,
-          "pose": "talk"
-         },
-         {
-          "who": "boyd",
-          "at": [
-           0.8,
-           -0.6
-          ],
-          "face": 0,
-          "pose": "talk"
-         }
-        ],
-        "interior": "car-garage",
-        "time": "17:10",
-        "day": 5,
-        "weather": "fog"
-       },
-       "shots": [
+       "type": "ridealong",
+       "id": "scheme-run",
+       "driver": "jake",
+       "car": "lucy-sedan",
+       "passenger": "park",
+       "electric": true,
+       "from": "@reyes-market",
+       "route": [
+        "@vanness",
+        "@reyes-market"
+       ],
+       "driveOff": false,
+       "chaser": "The police",
+       "chaserCar": "doug-interceptor",
+       "chaserCars": [
+        "doug-interceptor",
+        "doug-interceptor",
+        "doug-interceptor"
+       ],
+       "chaserCount": 2,
+       "lose": false,
+       "heat": 3,
+       "why": "The police boxed in an inspector of police.",
+       "checkpoint": true,
+       "sting": "siren",
+       "talk": [
         {
-         "cam": {
-          "rel": "doug",
-          "right": 2.4,
-          "up": 1.5,
-          "fwd": 3.6
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 50,
-         "dur": 2.8
+         "who": "jake",
+         "text": "Those are YOUR police cars!",
+         "how": "shout"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "An ATM, Jay. Nobody ordered an ATM."
-        },
-        {
-         "cam": {
-          "rel": "boyd",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "boyd"
-         },
-         "fov": 38,
-         "say": "boyd",
-         "line": "Nobody ordered.",
+         "who": "park",
+         "text": "Some of them.",
          "how": "deadpan"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Upstairs is reading the paper."
+         "who": "rosa",
+         "text": "You are crushing the LILIES!",
+         "how": "angry"
         },
         {
-         "cam": {
-          "rel": "boyd",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "boyd"
-         },
-         "fov": 38,
-         "say": "boyd",
-         "line": "Then upstairs can drive."
+         "who": "jake",
+         "text": "I'm sorry! I'm so sorry about the lilies!",
+         "how": "shout"
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Where's the Kastell?"
+         "who": "park",
+         "text": "You wanted to understand it. Talk me through it. And go left."
         },
         {
-         "cam": {
-          "rel": "boyd",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "boyd"
-         },
-         "fov": 38,
-         "say": "boyd",
-         "line": "Hyde Street. In pieces."
+         "who": "rosa",
+         "text": "Six hundred a month. Cash, in an envelope. He counts it in front of you, so you can watch him count it."
         },
         {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Whose car is this?"
+         "who": "mandi",
+         "text": "Six hundred. My abuelo paid nine. He was late once. Once."
         },
         {
-         "cam": {
-          "rel": "boyd",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "boyd"
-         },
-         "fov": 38,
-         "say": "boyd",
-         "line": "Mine. They ride in it."
-        },
-        {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "I put you behind that wheel, Jay."
-        },
-        {
-         "cam": {
-          "rel": "boyd",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "boyd"
-         },
-         "fov": 38,
-         "say": "boyd",
-         "line": "You don't drive this car, Doug. Upstairs does."
-        },
-        {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "w1",
-         "line": "Welcome to Goonstown."
-        }
-       ]
-      },
-      {
-       "type": "cutscene",
-       "id": "yard10-1",
-       "set": {
-        "room": "garage",
-        "light": "golden",
-        "people": [
-         {
-          "who": "doug",
-          "at": [
-           -0.7,
-           -0.6
-          ],
-          "face": 0,
-          "pose": "talk"
-         },
-         {
-          "who": "boyd",
-          "at": [
-           0.8,
-           -0.6
-          ],
-          "face": 0,
-          "pose": "talk"
-         }
-        ],
-        "interior": "car-garage",
-        "time": "17:10",
-        "day": 5,
-        "weather": "fog"
-       },
-       "shots": [
-        {
-         "cam": {
-          "rel": "doug",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "doug"
-         },
-         "fov": 38,
-         "say": "w1",
-         "line": "You're parked in a tow-away zone, Detective."
-        }
-       ]
-      },
-      {
-       "type": "time",
-       "at": "D5 19:00",
-       "blend": 0,
-       "light": "fog-evening",
-       "sky": "overcast"
-      },
-      {
-       "type": "cutscene",
-       "id": "scheme",
-       "set": {
-        "room": "pizzeria",
-        "light": "golden",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           0,
-           1.2
-          ],
-          "face": "park",
-          "pose": "idle",
-          "look": "park"
-         },
-         {
-          "who": "park",
-          "at": [
-           -1.5,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         },
-         {
-          "who": "rosa",
-          "at": [
-           0,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         },
-         {
-          "who": "mandi",
-          "at": [
-           1.5,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         }
-        ],
-        "interior": "flower-shop",
-        "time": "19:00",
-        "day": 5,
-        "weather": "fog"
-       },
-       "shots": [
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 2.4,
-          "up": 1.5,
-          "fwd": 3.6
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 50,
-         "dur": 2.8
-        },
-        {
-         "cam": {
-          "rel": "rosa",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "rosa"
-         },
-         "fov": 38,
-         "say": "rosa",
-         "line": "Six hundred a month. Cash, in an envelope. He counts it in front of you, so you can watch him count it."
-        },
-        {
-         "cam": {
-          "rel": "mandi",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "mandi"
-         },
-         "fov": 38,
-         "say": "mandi",
-         "line": "Six hundred. My abuelo paid nine. He was late once. Once."
-        },
-        {
-         "cam": {
-          "rel": "rosa",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "rosa"
-         },
-         "fov": 38,
-         "say": "rosa",
-         "line": "That was the month they broke his window.",
+         "who": "rosa",
+         "text": "That was the month they broke his window.",
          "how": "hushed"
         },
         {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Who's he?"
+         "who": "park",
+         "text": "Halyard Safety Group. One of Price's companies. Twelve stores on these four blocks, and every one of them pays."
         },
         {
-         "cam": {
-          "rel": "rosa",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "rosa"
-         },
-         "fov": 38,
-         "say": "rosa",
-         "line": "A nice boy in a polo shirt with a company name on it. Every month a different nice boy."
+         "who": "jake",
+         "text": "So the robberies make people scared. Scared people want the contract. The contract makes Price a man the city listens to."
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Halyard Safety Group. One of Price's companies. Twelve stores on these four blocks, and every one of them pays."
+         "who": "park",
+         "text": "Keep going."
         },
         {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "So the robberies make people scared. Scared people want the contract. The contract makes Price a man the city listens to."
+         "who": "jake",
+         "text": "And whoever stops paying gets a visit. From a man who's always in the neighborhood."
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Keep going."
+         "who": "jake",
+         "text": "The arrangement."
         },
         {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "And whoever stops paying gets a visit. From a man who's always in the neighborhood."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "The arrangement."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "His word. I have shorter ones.",
+         "who": "park",
+         "text": "His word. I have shorter ones.",
          "how": "deadpan"
-        }
-       ]
-      },
-      {
-       "type": "cutscene",
-       "id": "scheme-1",
-       "set": {
-        "room": "pizzeria",
-        "light": "golden",
-        "people": [
-         {
-          "who": "jake",
-          "at": [
-           0,
-           1.2
-          ],
-          "face": "park",
-          "pose": "idle",
-          "look": "park"
-         },
-         {
-          "who": "park",
-          "at": [
-           -1.5,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         },
-         {
-          "who": "rosa",
-          "at": [
-           0,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         },
-         {
-          "who": "mandi",
-          "at": [
-           1.5,
-           -0.6
-          ],
-          "face": "jake",
-          "pose": "talk"
-         }
-        ],
-        "interior": "flower-shop",
-        "time": "19:00",
-        "day": 5,
-        "weather": "fog"
-       },
-       "shots": [
-        {
-         "cam": {
-          "rel": "rosa",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "rosa"
-         },
-         "fov": 38,
-         "say": "rosa",
-         "line": "And the police?"
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Some of them are in this room. One of them is me."
+         "who": "park",
+         "text": "And whoever wiped my evidence portal did it with a login from the fifth floor. Upstairs. I can read the log. I can't read the name."
         },
         {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "How many is \"some\"?"
+         "who": "park",
+         "text": "I called Dana. Twice. Her phone picked up, and nobody spoke."
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Enough to wipe a portal. Not enough to stop me reading the logs of who wiped it."
+         "who": "jake",
+         "text": "Her sister's has bad reception."
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "And whoever wiped my evidence portal did it with a login from the fifth floor. Upstairs. I can read the log. I can't read the name."
+         "who": "park",
+         "text": "Okay."
         },
         {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "I called Dana. Twice. Her phone picked up, and nobody spoke."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Her sister's has bad reception."
-        },
-        {
-         "cam": {
-          "rel": "park",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "park"
-         },
-         "fov": 38,
-         "say": "park",
-         "line": "Okay."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Don't \"okay\" me.",
+         "who": "jake",
+         "text": "Don't \"okay\" me.",
          "how": "hushed"
         }
-       ]
+       ],
+       "objective": "**Lose** the police, and work out the scheme with Park"
       },
       {
        "type": "npc",
@@ -18338,7 +17776,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m10-npc-1"
       },
       {
        "type": "cutscene",
@@ -18377,20 +17816,6 @@
          "on": "ruiz",
          "at": "player",
          "say": "jake",
-         "line": "Now you do. So why are you telling me and not a judge?"
-        },
-        {
-         "frame": "ots",
-         "on": "player",
-         "at": "ruiz",
-         "say": "ruiz",
-         "line": "Doug got me through the academy. He sat with my mother when my father died. You don't understand what I owe him."
-        },
-        {
-         "frame": "ots",
-         "on": "ruiz",
-         "at": "player",
-         "say": "jake",
          "line": "You have to live with yourself longer than you'll wear that uniform."
         },
         {
@@ -18405,7 +17830,8 @@
       {
        "type": "npc",
        "who": "ruiz",
-       "remove": "ruiz"
+       "remove": "ruiz",
+       "id": "m10-npc-2"
       },
       {
        "type": "set",
@@ -18415,19 +17841,22 @@
           "add": 2
          }
         }
-       }
+       },
+       "id": "m10-set-1"
       },
       {
        "type": "time",
        "at": "D5 22:24",
        "blend": 0,
        "light": "night-fog",
-       "sky": "overcast"
+       "sky": "overcast",
+       "id": "m10-time-2"
       },
       {
        "type": "call",
+       "id": "mercer-call",
        "who": "mercer",
-       "ring": 6,
+       "ring": 5,
        "lines": [
         {
          "who": "mercer",
@@ -18448,42 +17877,6 @@
         }
        ],
        "pickup": true
-      },
-      {
-       "type": "call",
-       "who": "park",
-       "outgoing": true,
-       "lines": [
-        {
-         "who": "jake",
-         "text": "Park. It's Mercer. He wants a deal. Under the bridge. Ten minutes, then he's gone."
-        },
-        {
-         "who": "park",
-         "text": "I'm forty minutes away. Wait for me. Do not go there without me, Jake."
-        },
-        {
-         "who": "jake",
-         "text": "He said alone."
-        },
-        {
-         "who": "park",
-         "text": "They always say alone. Wait."
-        },
-        {
-         "who": "jake",
-         "text": "He said ten minutes."
-        },
-        {
-         "who": "park",
-         "text": "Then he leaves, and I find him tomorrow. Wait for me."
-        },
-        {
-         "who": "jake",
-         "text": "Okay.",
-         "how": "hushed"
-        }
-       ]
       },
       {
        "type": "call",
@@ -18512,23 +17905,6 @@
         },
         {
          "who": "mandi",
-         "text": "Since when do you know?"
-        },
-        {
-         "who": "lucy",
-         "text": "Since Saturday."
-        },
-        {
-         "who": "mandi",
-         "text": "It's Sunday.",
-         "how": "angry"
-        },
-        {
-         "who": "lucy",
-         "text": "I know what day it is."
-        },
-        {
-         "who": "mandi",
          "text": "You'd sell me for a quarter.",
          "how": "hushed"
         },
@@ -18537,27 +17913,81 @@
          "text": "If you think that, don't call me.",
          "how": "hushed",
          "pre": 1.2
-        },
-        {
-         "who": "mandi",
-         "text": "Hotel. You said okay."
         }
        ],
        "ring": 4,
-       "pickup": true
+       "pickup": true,
+       "id": "navarro"
       },
       {
        "type": "ridealong",
        "id": "bridge",
        "driver": "jake",
        "car": "lucy-sedan",
-       "from": "@reyes-market",
+       "from": "@vanness",
        "electric": true,
        "driveOff": false,
        "route": [
         "@bridge-lot"
        ],
+       "chaser": "Two sets of headlights",
+       "chaserCar": "gray-van",
+       "chaserCars": [
+        "gray-van",
+        "goon-car"
+       ],
+       "chaserCount": 2,
+       "heat": 3,
+       "lose": false,
+       "why": "They stopped you before the bridge.",
        "talk": [
+        {
+         "who": "jake",
+         "text": "Park. It's Mercer. He wants a deal. Under the bridge. Ten minutes, then he's gone."
+        },
+        {
+         "who": "park",
+         "text": "I'm forty minutes away. Wait for me. Do not go there without me, Jake."
+        },
+        {
+         "who": "jake",
+         "text": "He said alone."
+        },
+        {
+         "who": "park",
+         "text": "They always say alone. Wait."
+        },
+        {
+         "who": "jake",
+         "text": "He said ten minutes."
+        },
+        {
+         "who": "park",
+         "text": "Then he leaves, and I find him tomorrow. Wait for me."
+        },
+        {
+         "who": "park",
+         "text": "Jake. Is that an engine?"
+        },
+        {
+         "who": "jake",
+         "text": "It's a very quiet engine.",
+         "how": "hushed"
+        },
+        {
+         "who": "park",
+         "text": "What is behind you?"
+        },
+        {
+         "who": "jake",
+         "text": "Nothing! Two of them! Nothing!",
+         "how": "scared"
+        },
+        {
+         "who": "jake",
+         "text": "Okay.",
+         "how": "hushed"
+        },
         {
          "who": "jake",
          "text": "Come alone, he says. Under the bridge, he says.",
@@ -18583,15 +18013,43 @@
          "how": "hushed"
         }
        ],
-       "objective": "**Take** Jenna's car to the lot under the bridge, alone",
-       "checkpoint": true
+       "during": [
+        {
+         "type": "say",
+         "at": 66,
+         "who": "jake",
+         "text": "Chat, this is the stealth mission. I'm doing stealth.",
+         "how": "hushed",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 76,
+         "who": "jake",
+         "text": "I'm doing STEALTH!",
+         "how": "shout",
+         "wait": false
+        }
+       ],
+       "objective": "**Take** Jenna's car to the lot under the bridge. You are not alone",
+       "checkpoint": true,
+       "sting": "screech"
+      },
+      {
+       "type": "say",
+       "who": "jake",
+       "text": "They stopped. Why did they stop?",
+       "how": "hushed",
+       "wait": true,
+       "id": "m10-say-1"
       },
       {
        "type": "time",
        "at": "D5 22:45",
        "blend": 0,
        "light": "fog-sodium",
-       "sky": "overcast"
+       "sky": "overcast",
+       "id": "m10-time-3"
       },
       {
        "type": "npc",
@@ -18600,7 +18058,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "s18-npc"
       },
       {
        "type": "cutscene",
@@ -18652,6 +18111,7 @@
       },
       {
        "type": "search",
+       "id": "seawall",
        "at": "@bridge-lot",
        "label": "start recording",
        "secs": 2,
@@ -18666,7 +18126,8 @@
         "rel": "player",
         "right": 1.6,
         "fwd": 2.6
-       }
+       },
+       "id": "m10-npc-3"
       },
       {
        "type": "npc",
@@ -18675,7 +18136,8 @@
         "rel": "player",
         "right": -3,
         "fwd": 3.2
-       }
+       },
+       "id": "m10-npc-4"
       },
       {
        "type": "npc",
@@ -18684,7 +18146,8 @@
         "rel": "player",
         "right": 4.4,
         "fwd": 3.8
-       }
+       },
+       "id": "m10-npc-5"
       },
       {
        "type": "cutscene",
@@ -18826,17 +18289,20 @@
       {
        "type": "npc",
        "who": "mercer",
-       "remove": "mercer"
+       "remove": "mercer",
+       "id": "m10-npc-6"
       },
       {
        "type": "npc",
        "who": "doug",
-       "remove": "doug"
+       "remove": "doug",
+       "id": "m10-npc-7"
       },
       {
        "type": "npc",
        "who": "ruiz",
-       "remove": "ruiz"
+       "remove": "ruiz",
+       "id": "m10-npc-8"
       },
       {
        "type": "set",
@@ -18846,7 +18312,8 @@
           "add": -5
          }
         }
-       }
+       },
+       "id": "m10-set-2"
       },
       {
        "type": "ridealong",
@@ -18864,7 +18331,20 @@
         "goon-car"
        ],
        "chaserCount": 2,
-       "heat": 2,
+       "heat": 4,
+       "lose": false,
+       "quarry": {
+        "car": "goon-blue",
+        "name": "The blue coupe",
+        "flee": 90,
+        "hits": 12,
+        "crew": [
+         {
+          "who": "boyd",
+          "seat": "driver"
+         }
+        ]
+       },
        "why": "Kessler boxed you in.",
        "talk": [
         {
@@ -18887,12 +18367,38 @@
         },
         {
          "who": "jake",
-         "text": "Chat. Blue car. Since when is there a blue car?",
+         "text": "Chat. The blue car. The blue car's back.",
          "how": "scared"
         },
         {
          "who": "w2",
          "text": "Hi again, Hotel."
+        },
+        {
+         "who": "mayor",
+         "text": "You saw something you weren't supposed to, baby. Oh, I love that for you.",
+         "how": "hushed"
+        },
+        {
+         "who": "jake",
+         "text": "Where IS he? He's in the fog! He's IN the FOG!",
+         "how": "scared"
+        },
+        {
+         "who": "mayor",
+         "text": "Somebody hit him! Not you, Kessler! Somebody GOOD!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "I was ALREADY having a bad night!",
+         "how": "shout"
+        },
+        {
+         "who": "jake",
+         "text": "No! No, you don't get to leave! Where is my WIFE?",
+         "how": "shout",
+         "after": "flee"
         },
         {
          "who": "w1",
@@ -18927,7 +18433,41 @@
          "text": "To bed, Doug."
         }
        ],
-       "objective": "**Lose** them in the fog: get clear of the Presidio",
+       "during": [
+        {
+         "type": "say",
+         "at": 46,
+         "who": "duke",
+         "text": "Champ! It's me! I can't see you! Honk if you're you!",
+         "how": "shout",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 54,
+         "who": "jake",
+         "text": "I am not going to HONK, Duke!",
+         "how": "shout",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 58,
+         "who": "duke",
+         "text": "Found him!",
+         "how": "shout",
+         "wait": false
+        },
+        {
+         "type": "say",
+         "at": 72,
+         "who": "mayor",
+         "text": "Who turned off my bridge? I can't see my own finale!",
+         "how": "shout",
+         "wait": false
+        }
+       ],
+       "objective": "**Survive** the fog: get clear of the Presidio",
        "checkpoint": true,
        "sting": "screech"
       }
@@ -18939,12 +18479,12 @@
      "title": "Night Five",
      "vehicle": "on-foot",
      "start": "@night-stop",
-     "time": "D6 02:00",
+     "time": "D6 03:00",
      "weather": "mist",
      "clock": {
       "sky": "overcast",
       "day": 6,
-      "start": "02:00",
+      "start": "03:00",
       "end": "05:45",
       "light": "2am"
      },
@@ -18954,12 +18494,12 @@
      "steps": [
       {
        "type": "countdown",
-       "at": "46:00:00",
+       "at": "45:00:00",
        "glance": 3.5
       },
       {
        "type": "time",
-       "at": "D6 02:00",
+       "at": "D6 03:00",
        "blend": 0,
        "light": "2am"
       },
@@ -19003,7 +18543,7 @@
              "pose": "talk"
             }
            ],
-           "time": "02:00",
+           "time": "03:00",
            "day": 6,
            "weather": "fog",
            "night": 5
@@ -19130,7 +18670,8 @@
         }
        ],
        "ring": 4,
-       "pickup": true
+       "pickup": true,
+       "id": "s4-call"
       },
       {
        "type": "cutscene",
@@ -19242,6 +18783,98 @@
          "how": "hushed"
         }
        ]
+      },
+      {
+       "type": "cutscene",
+       "id": "desk5",
+       "set": {
+        "room": "office-exec",
+        "light": "night",
+        "people": [
+         {
+          "who": "mayor",
+          "at": [
+           -0.7,
+           -0.6
+          ],
+          "face": 0,
+          "pose": "talk"
+         },
+         {
+          "who": "che",
+          "at": [
+           0.8,
+           -0.6
+          ],
+          "face": 0,
+          "pose": "talk"
+         }
+        ],
+        "time": "05:33",
+        "day": 6,
+        "weather": "fog"
+       },
+       "shots": [
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 2.4,
+          "up": 1.5,
+          "fwd": 3.6
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 50,
+         "dur": 2.8
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "mayor",
+         "line": "You leave the light on for everybody, Chief? Or just the ones who don't come back down?",
+         "how": "warm"
+        },
+        {
+         "cam": {
+          "rel": "che",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "che"
+         },
+         "fov": 38,
+         "say": "che",
+         "line": "Take your shoes off my desk.",
+         "how": "hushed"
+        },
+        {
+         "cam": {
+          "rel": "mayor",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "mayor"
+         },
+         "fov": 38,
+         "say": "mayor",
+         "line": "OUR desk, baby. How's my parade?",
+         "how": "tease"
+        }
+       ],
+       "sting": "hit"
       },
       {
        "type": "time",

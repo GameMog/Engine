@@ -1032,26 +1032,21 @@
    "act": 2,
    "day": 3,
    "title": "Fur Coat, June",
-   "countdown": "112:00:00",
+   "countdown": "100:20:00",
    "clock": {
-    "start": "08:00",
-    "end": "11:45"
+    "start": "19:40",
+    "end": "21:00"
    },
    "lights": [
     {
-     "at": "07:50",
-     "light": "fog-morning",
-     "time": "dawn"
+     "at": "19:40",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "08:30",
-     "light": "morning",
-     "time": "midday"
-    },
-    {
-     "at": "10:00",
-     "light": "marble",
-     "time": "midday"
+     "at": "20:35",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -1059,72 +1054,112 @@
     {
      "id": "M05.wake",
      "title": "Rise and shine",
-     "clock": "07:50",
-     "light": "fog-morning",
+     "clock": "19:40",
+     "light": "dusk",
      "where": "room-1412",
      "kind": "phone"
     },
     {
      "id": "M05.lobby",
      "title": "Fur Coat, June",
-     "clock": "08:00",
-     "light": "morning",
+     "clock": "19:48",
+     "light": "dusk",
      "where": "halcyon",
      "kind": "cut"
     },
     {
      "id": "M05.curb",
      "title": "Three. Two.",
-     "clock": "08:04",
-     "light": "fog-morning",
+     "clock": "19:52",
+     "light": "dusk",
      "where": "halcyon",
      "kind": "street"
     },
     {
      "id": "M05.chase",
      "title": "Left",
-     "clock": "08:06",
-     "light": "fog-morning",
+     "clock": "19:54",
+     "light": "dusk",
      "where": "halcyon",
      "kind": "chase"
     },
     {
      "id": "M05.victor",
      "title": "The avocado man",
-     "clock": "08:30",
-     "light": "morning",
+     "clock": "20:10",
+     "light": "dusk",
      "where": "hospital",
      "kind": "cut"
     },
     {
-     "id": "M05.corridor",
-     "title": "Our grocer",
-     "clock": "08:52",
-     "light": "morning",
-     "where": "hospital",
-     "kind": "call"
-    },
-    {
      "id": "M05.car",
      "title": "Morphine",
-     "clock": "08:56",
-     "light": "morning",
+     "clock": "20:18",
+     "light": "dusk",
      "where": "hospital",
      "kind": "ride"
     },
     {
+     "id": "M05.slipper",
+     "title": "The slipper",
+     "clock": "20:20",
+     "light": "dusk",
+     "where": "hospital",
+     "kind": "chase"
+    },
+    {
+     "id": "M05.turn",
+     "title": "I was winning",
+     "clock": "20:22",
+     "light": "dusk",
+     "where": "vanness",
+     "kind": "chase"
+    },
+    {
+     "id": "M05.corridor",
+     "title": "Our grocer",
+     "clock": "20:24",
+     "light": "dusk",
+     "where": "hospital",
+     "kind": "call"
+    },
+    {
+     "id": "M05.shoe",
+     "title": "Not the jacket",
+     "clock": "20:25",
+     "light": "dusk",
+     "where": "civic",
+     "kind": "chase"
+    },
+    {
      "id": "M05.hearing",
      "title": "A better San Francisco",
-     "clock": "10:00",
-     "light": "marble",
+     "clock": "20:35",
+     "light": "night",
+     "where": "city-hall",
+     "kind": "cut"
+    },
+    {
+     "id": "M05.pink",
+     "title": "Point of order",
+     "clock": "20:44",
+     "light": "night",
+     "where": "city-hall",
+     "kind": "cut"
+    },
+    {
+     "id": "M05.kids",
+     "title": "Kids",
+     "clock": "20:46",
+     "light": "night",
      "where": "city-hall",
      "kind": "cut"
     },
     {
      "id": "M05.park",
      "title": "A fifth line",
-     "clock": "11:40",
-     "light": "marble",
+     "clock": "20:50",
+     "light": "night",
      "where": "city-hall",
      "kind": "cut"
     }
@@ -1175,55 +1210,66 @@
    "act": 2,
    "day": 3,
    "title": "Thirteen More Years",
-   "countdown": "101:40:00",
+   "countdown": "98:40:00",
    "clock": {
-    "start": "18:20",
-    "end": "20:50"
+    "start": "21:20",
+    "end": "23:30"
    },
    "lights": [
     {
-     "at": "18:20",
+     "at": "21:20",
+     "light": "night",
+     "time": "midnight"
+    },
+    {
+     "at": "21:55",
      "light": "golden",
      "time": "golden"
     },
     {
-     "at": "18:40",
-     "light": "dusk",
-     "time": "twilight"
-    },
-    {
-     "at": "19:50",
-     "light": "golden",
-     "time": "golden"
-    },
-    {
-     "at": "20:25",
-     "light": "dusk",
-     "time": "twilight"
+     "at": "22:25",
+     "light": "night",
+     "time": "midnight"
     }
    ],
-   "weather": "clear",
+   "weather": "rain",
    "scenes": [
     {
      "id": "M06.ask",
      "title": "Come home",
-     "clock": "18:20",
-     "light": "golden",
+     "clock": "21:20",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "call"
+    },
+    {
+     "id": "M06.pothole",
+     "title": "That pothole had a horn",
+     "clock": "21:21",
+     "light": "night",
      "where": "halcyon",
      "kind": "call"
     },
     {
      "id": "M06.polk",
      "title": "Polk Street Drive-By",
-     "clock": "18:40",
-     "light": "dusk",
+     "clock": "21:30",
+     "light": "night",
+     "where": "polk-block",
+     "kind": "chase"
+    },
+    {
+     "id": "M06.back",
+     "title": "Back through",
+     "clock": "21:34",
+     "light": "night",
      "where": "polk-block",
      "kind": "chase"
     },
     {
      "id": "M06.dinner",
      "title": "Thirteen more years",
-     "clock": "19:10",
+     "clock": "21:55",
      "light": "golden",
      "where": "jake-house",
      "kind": "cut"
@@ -1231,48 +1277,72 @@
     {
      "id": "M06.video",
      "title": "Send it to me",
-     "clock": "19:50",
-     "light": "dusk",
+     "clock": "22:15",
+     "light": "night",
      "where": "jake-house",
      "kind": "cut"
     },
     {
      "id": "M06.door",
      "title": "A getaway driver",
-     "clock": "20:05",
-     "light": "dusk",
+     "clock": "22:25",
+     "light": "night",
      "where": "jake-house",
      "kind": "street"
     },
     {
      "id": "M06.tail",
      "title": "Engine on",
-     "clock": "20:12",
-     "light": "dusk",
+     "clock": "22:28",
+     "light": "night",
      "where": "jake-house",
-     "kind": "ride"
+     "kind": "chase"
+    },
+    {
+     "id": "M06.dog",
+     "title": "Walking the dog",
+     "clock": "22:31",
+     "light": "night",
+     "where": "mission_14",
+     "kind": "chase"
+    },
+    {
+     "id": "M06.signs",
+     "title": "Talking signs",
+     "clock": "22:34",
+     "light": "night",
+     "where": "ramp101",
+     "kind": "chase"
     },
     {
      "id": "M06.yard",
      "title": "Welcome to Goonstown",
-     "clock": "20:20",
-     "light": "dusk",
+     "clock": "22:40",
+     "light": "night",
      "where": "goon-yard",
      "kind": "street"
     },
     {
      "id": "M06.debut",
      "title": "I'm done sending boys",
-     "clock": "20:44",
-     "light": "dusk",
+     "clock": "22:50",
+     "light": "night",
      "where": "goon-yard",
      "kind": "street"
     },
     {
+     "id": "M06.zoom",
+     "title": "Goon Zoom: new hires",
+     "clock": "23:20",
+     "light": "night",
+     "where": "goon-yard",
+     "kind": "vcall"
+    },
+    {
      "id": "M06.barks",
      "title": "Barks",
-     "clock": "08:05",
-     "light": "morning",
+     "clock": "21:30",
+     "light": "night",
      "where": "halcyon",
      "kind": "chase"
     }
@@ -1308,7 +1378,7 @@
     },
     {
      "id": "tail",
-     "text": "Follow the Goon car"
+     "text": "Follow the goon car until it follows you"
     },
     {
      "id": "duke",
@@ -1319,7 +1389,7 @@
      "text": "Face what comes out of the dark"
     }
    ],
-   "completion": "The clip is with Park. Jay is done sending boys: three white masks in the black Kastell, and an avocado on the white sedan's hood.",
+   "completion": "The clip is with Park. Jay is done sending boys: three women in the black Kastell, and an avocado on the white sedan's hood.",
    "evidence": {
     "add": [
      "dana-copy",
@@ -1341,14 +1411,14 @@
    "act": 2,
    "day": 3,
    "title": "Night Three",
-   "countdown": "97:00:00",
+   "countdown": "95:20:00",
    "clock": {
-    "start": "23:00",
-    "end": "23:20"
+    "start": "00:40",
+    "end": "01:00"
    },
    "lights": [
     {
-     "at": "23:00",
+     "at": "00:40",
      "light": "lobby-bar",
      "time": "midnight"
     }
@@ -1358,7 +1428,7 @@
     {
      "id": "N3.ritual",
      "title": "Night Three",
-     "clock": "23:00",
+     "clock": "00:40",
      "light": "lobby-bar",
      "where": "halcyon",
      "kind": "ritual"
@@ -1391,36 +1461,21 @@
    "act": 2,
    "day": 4,
    "title": "One Last Ride",
-   "countdown": "88:20:00",
+   "countdown": "76:20:00",
    "clock": {
-    "start": "07:40",
-    "end": "19:40"
+    "start": "19:40",
+    "end": "21:50"
    },
    "lights": [
     {
-     "at": "07:40",
-     "light": "morning",
-     "time": "midday"
+     "at": "19:40",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "08:48",
-     "light": "fog-morning",
-     "time": "dawn"
-    },
-    {
-     "at": "09:12",
-     "light": "morning",
-     "time": "midday"
-    },
-    {
-     "at": "10:30",
-     "light": "overcast",
-     "time": "midday"
-    },
-    {
-     "at": "18:30",
-     "light": "golden",
-     "time": "golden"
+     "at": "20:24",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -1428,104 +1483,144 @@
     {
      "id": "M07.ride",
      "title": "One last ride",
-     "clock": "07:40",
-     "light": "morning",
+     "clock": "19:40",
+     "light": "dusk",
      "where": "halcyon",
      "kind": "ride"
     },
     {
      "id": "M07.hijack",
      "title": "The Ironbay Hijack",
-     "clock": "08:05",
-     "light": "morning",
+     "clock": "19:52",
+     "light": "dusk",
      "where": "soma-building",
      "kind": "chase"
     },
     {
      "id": "M07.taking",
      "title": "Dana says you're late",
-     "clock": "08:40",
-     "light": "morning",
+     "clock": "20:00",
+     "light": "dusk",
      "where": "soma-building",
      "kind": "call"
     },
     {
      "id": "M07.leash",
      "title": "A leash with a speaker on it",
-     "clock": "08:44",
-     "light": "morning",
+     "clock": "20:04",
+     "light": "dusk",
      "where": "soma-building",
      "kind": "street"
     },
     {
      "id": "M07.replay",
      "title": "Paid twice",
-     "clock": "08:46",
-     "light": "morning",
+     "clock": "20:06",
+     "light": "dusk",
      "where": "soma-building",
-     "kind": "ride"
+     "kind": "chase"
     },
     {
      "id": "M07.sixmin",
      "title": "Six minutes",
-     "clock": "08:48",
-     "light": "fog-morning",
+     "clock": "20:06",
+     "light": "dusk",
      "where": "soma-building",
-     "kind": "ride"
+     "kind": "chase"
+    },
+    {
+     "id": "M07.bosses",
+     "title": "Different boss",
+     "clock": "20:08",
+     "light": "dusk",
+     "where": "emb_bryant",
+     "kind": "chase"
+    },
+    {
+     "id": "M07.late",
+     "title": "We're early",
+     "clock": "20:13",
+     "light": "dusk",
+     "where": "ferry",
+     "kind": "call"
     },
     {
      "id": "M07.ram",
      "title": "Embarcadero Ram",
-     "clock": "08:56",
-     "light": "fog-morning",
+     "clock": "20:14",
+     "light": "night",
      "where": "bakery-embarcadero",
+     "kind": "chase"
+    },
+    {
+     "id": "M07.cops",
+     "title": "It was a gift",
+     "clock": "20:24",
+     "light": "night",
+     "where": "ferry",
      "kind": "chase"
     },
     {
      "id": "M07.lucy",
      "title": "The other door",
-     "clock": "09:08",
-     "light": "fog-morning",
+     "clock": "20:26",
+     "light": "night",
      "where": "bakery-embarcadero",
-     "kind": "call"
+     "kind": "chase"
     },
     {
      "id": "M07.park",
-     "title": "Ninety seconds",
-     "clock": "09:12",
-     "light": "morning",
+     "title": "Are you driving",
+     "clock": "20:28",
+     "light": "night",
      "where": "bakery-embarcadero",
-     "kind": "cut"
+     "kind": "chase"
     },
     {
      "id": "M07.polk",
      "title": "Rule two",
-     "clock": "10:30",
-     "light": "overcast",
+     "clock": "20:40",
+     "light": "night",
      "where": "polk-block",
      "kind": "chase"
     },
     {
      "id": "M07.lombard",
      "title": "Soft beds",
-     "clock": "11:20",
-     "light": "overcast",
-     "where": "polk-block",
+     "clock": "21:05",
+     "light": "night",
+     "where": "lombard",
      "kind": "ride"
+    },
+    {
+     "id": "M07.crooked",
+     "title": "Eight turns",
+     "clock": "21:06",
+     "light": "night",
+     "where": "lombard",
+     "kind": "chase"
+    },
+    {
+     "id": "M07.pulse",
+     "title": "One-eighteen over seventy-six",
+     "clock": "21:08",
+     "light": "night",
+     "where": "lombard",
+     "kind": "chase"
     },
     {
      "id": "M07.rule3",
      "title": "Rule three",
-     "clock": "18:30",
-     "light": "golden",
-     "where": "polk-block",
-     "kind": "call"
+     "clock": "21:08",
+     "light": "night",
+     "where": "lombard",
+     "kind": "chase"
     },
     {
      "id": "M07.seacliff",
      "title": "Same party",
-     "clock": "19:30",
-     "light": "golden",
+     "clock": "21:30",
+     "light": "night",
      "where": "glass-house",
      "kind": "ride"
     }
@@ -1552,19 +1647,23 @@
      "text": "Box the Kastell in before the market"
     },
     {
-     "id": "park",
-     "text": "Meet Park"
+     "id": "cops",
+     "text": "Outrun the police with Park on the line"
     },
     {
      "id": "record",
      "text": "Film the women on Polk"
     },
     {
+     "id": "crooked",
+     "text": "Get off Lombard Street alive"
+    },
+    {
      "id": "rule3",
      "text": "Hear rule three"
     }
    ],
-   "completion": "Dana is taken, unharmed. Rule three: the glass house, eight o'clock, drink what you're handed. Every one of Doug's leads was wrong.",
+   "completion": "Dana is taken, unharmed. Rule three: the glass house, ten o'clock, drink what you're handed. Every one of Doug's leads was wrong.",
    "drink": {
     "coffee": "dosed"
    },
@@ -1583,21 +1682,21 @@
    "act": 2,
    "day": 4,
    "title": "The Arrangement",
-   "countdown": "76:00:00",
+   "countdown": "74:00:00",
    "clock": {
-    "start": "20:00",
-    "end": "21:44"
+    "start": "22:00",
+    "end": "23:50"
    },
    "lights": [
     {
-     "at": "20:00",
-     "light": "dusk-bay",
-     "time": "twilight"
+     "at": "22:00",
+     "light": "night",
+     "time": "midnight"
     },
     {
-     "at": "21:08",
-     "light": "blue-hour",
-     "time": "twilight"
+     "at": "23:08",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -1605,64 +1704,80 @@
     {
      "id": "M08.reception",
      "title": "The glass house",
-     "clock": "20:00",
-     "light": "dusk-bay",
+     "clock": "22:00",
+     "light": "night",
+     "where": "glass-house",
+     "kind": "cut"
+    },
+    {
+     "id": "M08.tray",
+     "title": "The other one",
+     "clock": "22:20",
+     "light": "night",
      "where": "glass-house",
      "kind": "cut"
     },
     {
      "id": "M08.terrace",
      "title": "Three voices",
-     "clock": "20:50",
-     "light": "dusk-bay",
+     "clock": "22:50",
+     "light": "night",
      "where": "glass-house",
      "kind": "cut"
     },
     {
      "id": "M08.door",
      "title": "There's two of you",
-     "clock": "20:58",
-     "light": "dusk-bay",
+     "clock": "22:58",
+     "light": "night",
      "where": "glass-house",
      "kind": "cut"
     },
     {
      "id": "M08.fight",
      "title": "The door",
-     "clock": "20:58",
-     "light": "dusk-bay",
+     "clock": "22:58",
+     "light": "night",
      "where": "glass-house",
      "kind": "fight"
     },
     {
      "id": "M08.escape",
      "title": "Stopping for a red light",
-     "clock": "21:08",
-     "light": "blue-hour",
+     "clock": "23:08",
+     "light": "night",
      "where": "robotaxi",
      "kind": "taxi"
     },
     {
      "id": "M08.ditch",
      "title": "The ditch",
-     "clock": "21:12",
-     "light": "blue-hour",
+     "clock": "23:12",
+     "light": "night",
      "where": "ditch",
      "kind": "street"
     },
     {
      "id": "M08.getaway",
      "title": "A car that commits crimes",
-     "clock": "21:14",
-     "light": "blue-hour",
+     "clock": "23:14",
+     "light": "night",
      "where": "halcyon",
      "kind": "ride"
     },
     {
+     "id": "M08.honest",
+     "title": "He finished a sentence",
+     "clock": "23:16",
+     "light": "night",
+     "where": "ditch",
+     "kind": "chase"
+    },
+    {
      "id": "M08.curb",
      "title": "A lot of coat for June",
-     "clock": "21:30",
-     "light": "blue-hour",
+     "clock": "23:30",
+     "light": "night",
      "where": "halcyon",
      "kind": "street"
     }
@@ -1726,14 +1841,14 @@
    "act": 2,
    "day": 4,
    "title": "Night Four",
-   "countdown": "71:00:00",
+   "countdown": "70:00:00",
    "clock": {
-    "start": "01:00",
-    "end": "01:10"
+    "start": "02:00",
+    "end": "02:10"
    },
    "lights": [
     {
-     "at": "01:00",
+     "at": "02:00",
      "light": "late-night-smear",
      "time": "midnight"
     }
@@ -1743,7 +1858,7 @@
     {
      "id": "N4.ritual",
      "title": "Night Four",
-     "clock": "01:00",
+     "clock": "02:00",
      "light": "late-night-smear",
      "where": "halcyon",
      "kind": "ritual"
@@ -1788,26 +1903,21 @@
    "act": 2,
    "day": 5,
    "title": "A Wanted Man",
-   "countdown": "63:00:00",
+   "countdown": "52:10:00",
    "clock": {
-    "start": "09:00",
-    "end": "13:00"
+    "start": "19:50",
+    "end": "21:35"
    },
    "lights": [
     {
-     "at": "09:00",
-     "light": "overcast",
-     "time": "midday"
+     "at": "19:50",
+     "light": "dusk",
+     "time": "twilight"
     },
     {
-     "at": "09:08",
-     "light": "overcast-glare",
-     "time": "midday"
-    },
-    {
-     "at": "09:48",
-     "light": "overcast",
-     "time": "midday"
+     "at": "20:02",
+     "light": "night",
+     "time": "midnight"
     }
    ],
    "weather": "clear",
@@ -1815,122 +1925,162 @@
     {
      "id": "M09.note",
      "title": "Hydrate",
-     "clock": "09:00",
-     "light": "overcast",
+     "clock": "19:50",
+     "light": "dusk",
      "where": "room-1412",
      "kind": "explore"
     },
     {
      "id": "M09.news",
      "title": "A wanted man",
-     "clock": "09:08",
-     "light": "overcast-glare",
+     "clock": "19:54",
+     "light": "night",
      "where": "room-1412",
      "kind": "cut"
     },
     {
+     "id": "M09.three",
+     "title": "One's parked",
+     "clock": "20:02",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "chase"
+    },
+    {
      "id": "M09.doug",
      "title": "How's the head",
-     "clock": "09:20",
-     "light": "overcast",
-     "where": "room-1412",
-     "kind": "call"
+     "clock": "20:03",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "chase"
     },
     {
      "id": "M09.park",
      "title": "With a time on it",
-     "clock": "09:24",
-     "light": "overcast",
-     "where": "room-1412",
-     "kind": "call"
+     "clock": "20:05",
+     "light": "night",
+     "where": "halcyon",
+     "kind": "chase"
+    },
+    {
+     "id": "M09.dontrun",
+     "title": "Don't run",
+     "clock": "20:06",
+     "light": "night",
+     "where": "post-clinic",
+     "kind": "chase"
     },
     {
      "id": "M09.post",
      "title": "Where the exits are",
-     "clock": "09:40",
-     "light": "overcast",
+     "clock": "20:10",
+     "light": "night",
      "where": "post-clinic",
      "kind": "ride"
     },
     {
      "id": "M09.atm",
      "title": "The ATM Rip",
-     "clock": "10:15",
-     "light": "overcast",
+     "clock": "20:25",
+     "light": "night",
      "where": "larkin_eddy",
      "kind": "chase"
     },
     {
      "id": "M09.rule4",
      "title": "Rule four",
-     "clock": "10:58",
-     "light": "overcast",
+     "clock": "20:38",
+     "light": "night",
      "where": "post-clinic",
      "kind": "call"
     },
     {
      "id": "M09.tomarket",
      "title": "Closest",
-     "clock": "11:20",
-     "light": "overcast",
+     "clock": "20:42",
+     "light": "night",
      "where": "lucy-sedan",
      "kind": "ride"
     },
     {
      "id": "M09.market",
      "title": "Family emergency",
-     "clock": "11:30",
-     "light": "overcast",
+     "clock": "20:45",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
     {
      "id": "M09.jump",
      "title": "The Hyde Street Jump",
-     "clock": "11:40",
-     "light": "overcast",
+     "clock": "20:55",
+     "light": "night",
      "where": "hyde-filbert",
      "kind": "ride"
     },
     {
      "id": "M09.navarro",
      "title": "Navarro",
-     "clock": "11:52",
-     "light": "overcast",
+     "clock": "21:00",
+     "light": "night",
      "where": "port-gate",
      "kind": "call"
     },
     {
      "id": "M09.fuse",
      "title": "The fuse",
-     "clock": "11:54",
-     "light": "overcast",
+     "clock": "21:02",
+     "light": "night",
      "where": "port-gate",
      "kind": "street"
     },
     {
      "id": "M09.puzzle",
      "title": "Rule five",
-     "clock": "12:05",
-     "light": "overcast",
+     "clock": "21:05",
+     "light": "night",
      "where": "port-gate",
      "kind": "call"
     },
     {
      "id": "M09.tomission",
      "title": "Handwriting",
-     "clock": "12:20",
-     "light": "overcast",
-     "where": "port-gate",
+     "clock": "21:12",
+     "light": "night",
+     "where": "civiccenter",
      "kind": "ride"
+    },
+    {
+     "id": "M09.escort",
+     "title": "A trap with an escort",
+     "clock": "21:14",
+     "light": "night",
+     "where": "octavia",
+     "kind": "chase"
+    },
+    {
+     "id": "M09.thanks",
+     "title": "Not with us",
+     "clock": "21:17",
+     "light": "night",
+     "where": "octavia",
+     "kind": "chase"
     },
     {
      "id": "M09.laundromat",
      "title": "Rule six",
-     "clock": "12:40",
-     "light": "overcast",
+     "clock": "21:25",
+     "light": "night",
      "where": "valencia_15",
      "kind": "fight"
+    },
+    {
+     "id": "M09.signed",
+     "title": "Make it out to Duke",
+     "clock": "21:30",
+     "light": "night",
+     "where": "valencia_15",
+     "kind": "street"
     }
    ],
    "objectives": [
@@ -2016,24 +2166,19 @@
    "act": 2,
    "day": 5,
    "title": "The Men Behind the Badge",
-   "countdown": "56:00:00",
+   "countdown": "50:20:00",
    "clock": {
-    "start": "16:00",
-    "end": "23:20"
+    "start": "21:40",
+    "end": "23:55"
    },
    "lights": [
     {
-     "at": "16:00",
-     "light": "overcast",
-     "time": "midday"
+     "at": "21:40",
+     "light": "night",
+     "time": "midnight"
     },
     {
-     "at": "17:10",
-     "light": "fog-evening",
-     "time": "golden"
-    },
-    {
-     "at": "22:00",
+     "at": "22:24",
      "light": "night-fog",
      "time": "midnight"
     },
@@ -2046,34 +2191,34 @@
    "weather": "mist",
    "scenes": [
     {
-     "id": "M10.hoang",
-     "title": "Weather",
-     "clock": "16:00",
-     "light": "overcast",
-     "where": "noodle-counter",
-     "kind": "cut"
+     "id": "M10.zoom",
+     "title": "Goon Zoom: there's only one sixty-one",
+     "clock": "21:40",
+     "light": "night",
+     "where": "goon-yard",
+     "kind": "vcall"
     },
     {
-     "id": "M10.yard",
-     "title": "You don't drive this car",
-     "clock": "17:10",
-     "light": "fog-evening",
-     "where": "goon-yard",
-     "kind": "street"
+     "id": "M10.lilies",
+     "title": "Some of them",
+     "clock": "22:00",
+     "light": "night",
+     "where": "reyes-market",
+     "kind": "chase"
     },
     {
      "id": "M10.scheme",
      "title": "The men behind the badge",
-     "clock": "19:00",
-     "light": "fog-evening",
-     "where": "reyes-market",
-     "kind": "cut"
+     "clock": "22:01",
+     "light": "night",
+     "where": "vanness",
+     "kind": "chase"
     },
     {
      "id": "M10.ruiz",
      "title": "Sir",
-     "clock": "19:40",
-     "light": "fog-evening",
+     "clock": "22:14",
+     "light": "night",
      "where": "reyes-market",
      "kind": "street"
     },
@@ -2088,17 +2233,41 @@
     {
      "id": "M10.navarro",
      "title": "A quarter",
-     "clock": "22:24",
+     "clock": "22:26",
      "light": "night-fog",
      "where": "reyes-market",
      "kind": "call"
     },
     {
+     "id": "M10.engine",
+     "title": "Is that an engine",
+     "clock": "22:30",
+     "light": "night-fog",
+     "where": "vanness",
+     "kind": "chase"
+    },
+    {
      "id": "M10.alone",
      "title": "Save the game",
-     "clock": "22:26",
+     "clock": "22:32",
      "light": "night-fog",
      "where": "lucy-sedan",
+     "kind": "ride"
+    },
+    {
+     "id": "M10.stealth",
+     "title": "Stealth",
+     "clock": "22:36",
+     "light": "night-fog",
+     "where": "bridge-lot",
+     "kind": "chase"
+    },
+    {
+     "id": "M10.gate",
+     "title": "Why did they stop",
+     "clock": "22:40",
+     "light": "fog-sodium",
+     "where": "bridge-lot",
      "kind": "ride"
     },
     {
@@ -2115,6 +2284,30 @@
      "clock": "23:05",
      "light": "fog-sodium",
      "where": "bridge-lot",
+     "kind": "chase"
+    },
+    {
+     "id": "M10.baby",
+     "title": "Somebody good",
+     "clock": "23:08",
+     "light": "fog-sodium",
+     "where": "bridge-lot",
+     "kind": "chase"
+    },
+    {
+     "id": "M10.honk",
+     "title": "Honk if you're you",
+     "clock": "23:10",
+     "light": "fog-sodium",
+     "where": "bridge-lot",
+     "kind": "chase"
+    },
+    {
+     "id": "M10.wife",
+     "title": "Where is my wife",
+     "clock": "23:12",
+     "light": "fog-sodium",
+     "where": "broadway",
      "kind": "chase"
     }
    ],
@@ -2186,14 +2379,14 @@
    "act": 2,
    "day": 5,
    "title": "Night Five",
-   "countdown": "46:00:00",
+   "countdown": "45:00:00",
    "clock": {
-    "start": "02:00",
+    "start": "03:00",
     "end": "05:45"
    },
    "lights": [
     {
-     "at": "02:00",
+     "at": "03:00",
      "light": "2am",
      "time": "midnight"
     },
@@ -2208,7 +2401,7 @@
     {
      "id": "N5.ritual",
      "title": "Night Five",
-     "clock": "02:00",
+     "clock": "03:00",
      "light": "2am",
      "where": "night-bus",
      "kind": "ritual"
@@ -2227,6 +2420,14 @@
      "clock": "05:31",
      "light": "dawn",
      "where": "halcyon",
+     "kind": "cut"
+    },
+    {
+     "id": "N5.office",
+     "title": "Our desk",
+     "clock": "05:33",
+     "light": "night",
+     "where": "city-hall",
      "kind": "cut"
     },
     {
