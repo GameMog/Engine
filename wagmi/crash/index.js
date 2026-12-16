@@ -33,6 +33,7 @@ export function install(W) {
     on(ev, cb) { (listeners[ev] || (listeners[ev] = [])).push(cb); return () => { listeners[ev] = listeners[ev].filter((x) => x !== cb); }; },
   };
   const emit = (ev, d) => { api.hits++; physics.want(); for (const cb of listeners[ev] || []) { try { cb(d); } catch (e) { console.error('[crash]', ev, e); } } };
+  api.emit = emit; // (the Mayor cut: a story's chase tells it of his blows into its cars, pursuit/index.js)
   // (Goonstown B1: a world's crash bank (the Low Sun recordings, wagmi/crash/bank.js) plays the crunch once it has loaded)
   const play = (name, o) => {
     if (name === 'carHit') { api.heard = performance.now(); if (api.bank?.ready && api.director?.inBeat?.()) { try { if (api.bank.hit(o)) return null; } catch (e) { console.warn('[crash] bank', e); } } }

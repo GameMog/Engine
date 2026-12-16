@@ -27,7 +27,7 @@ function modelChase(kind, i, o) {
   if (!name || !name.startsWith('hotel/') || !hotelCarLoaded(name.slice(6))) return null;
   const car = buildHotelCar(THREE, name.slice(6), { siren: kind === 'police' });
   if (!car) return null;
-  car.group.name = `wagmi-chase-${kind}-${i}`; car.kind = kind;
+  car.group.name = `wagmi-chase-${kind}-${i}`; const cop = car.meta?.siren && !car.meta?.hidden && /interceptor|patrol/.test(name); car.kind = cop ? 'police' : kind; if (cop) car.setSiren?.(true); // (the Mayor cut: police and goons in one chase, each its own kind)
   return car;
 }
 

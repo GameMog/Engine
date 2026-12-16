@@ -24,6 +24,7 @@
 //     and jumps the long legs; the player's default is manual.
 //   createHwDrive(R) -> { robotaxi(d, t), ride(d, t), dismiss(d, t), state }
 import * as THREE from 'three/webgpu';
+import { createQuarry } from './quarry.js';
 import { BRAND, LINES, buildLamps, createRideAudio, seatIn, unseatFrom, dismissTaxi, seatsOf } from './robotaxi.js';
 import { wearHotel, seatOnHotel } from './ride.js';
 import { driveTune } from './vehicles/tune.js';
@@ -404,8 +405,9 @@ export function createHwDrive(R) {
     const chaserModel = d.chaser ? chaserModelOf(d) : null;
     // (a crew in more than one car: chaserCars, each a model as chaserCar is (Goonstown: the grey van and the Goon car))
     const chaserModels = d.chaser && Array.isArray(d.chaserCars) ? d.chaserCars.map((c) => chaserModelOf({ chaserCar: c })).filter(Boolean) : null;
+    const quarryModel = d.quarry ? chaserModelOf({ chaserCar: d.quarry.car }) : null;
     let gunner = null, jump = null, talkBusy = false, barkT = 0;
-    if (d.setpiece) W.storyEvents = {};
+    if (d.setpiece || d.quarry) W.storyEvents = {};
     // (the car's screen words: on a sheet car's screens, on Mog City's own car's one, the card, and the close insert)
     const showScreen = (text) => { const g = hcRef?.group || car.mesh || car.roadster?.anchor; if (g) sedanScreen({ group: g }, text); carCard(text); dashInsert(app, car, 2.4); R.M()?.log.push(['hw-screen', text]); if (W.storyEvents) W.storyEvents.screen = true; };
     let hcRef = null;
@@ -427,7 +429,7 @@ export function createHwDrive(R) {
     const { hc } = ownCar ? { hc: null } : await hotelCar(modelId).catch((e) => { console.warn('[hw-drive] model', modelId, e); return { hc: null }; });
     hcRef = hc;
     if (chaserModel) await hotelCar(chaserModel.replace(/^hotel\//, '')).catch((e) => console.warn('[hw-drive] chaser model', chaserModel, e));
-    for (const m of chaserModels || []) await hotelCar(m.replace(/^hotel\//, '')).catch((e) => console.warn('[hw-drive] chaser model', m, e));
+    for (const m of [...(quarryModel ? [quarryModel] : []), ...(d.quarry?.backup || []).map((c) => chaserModelOf({ chaserCar: c })), ...(chaserModels || [])]) await hotelCar(m.replace(/^hotel\//, '')).catch((e) => console.warn('[hw-drive] chaser model', m, e));
     // (the story car left here by the last ride (a parked Doug's car, the waiting Waymo) is this car now)
     clearLeft(); showCar();
     R.putPlayer({ x: from.x, z: from.z, heading: from.heading, name: 'here' }, 'car');
@@ -520,26 +522,38 @@ export function createHwDrive(R) {
     let chase = null, caught = false;
     // (hwsr ui-driving-3: `chaserAt` s: the chaser comes once the drive's opening call is over (M12: Park's call as he pulls
     // away from the body shop, then Doug's last car); 0 or absent, at once as before)
-    const startChase = () => { if (!d.chaser || !W.pursuit?.start || gone) return;
+    // (the Mayor cut: `quarry`, a car of theirs out in front that he hunts while the rest are on his bumper: quarry.js; car 0)
+    let quarry = null, boxed = 0;
+    const startChase = () => { if (!(d.chaser || quarryModel) || !W.pursuit?.start || gone) return;
       // (sr ui-driving-2: a fair 3 s head start by default (chaseDelay), then the chaser out of the drive 25 m behind him)
       try {
-        chase = W.pursuit.start({ heat: d.heat || 2, kind: d.chaserKind === 'police' ? 'police' : 'suits', count: d.chaserCount || 1, lose: d.lose !== false, plain: true, ...(chaserModel ? { model: chaserModel } : {}), ...(chaserModels ? { models: chaserModels } : {}), lostLine: `Lost ${String(R.tokens ? R.tokens(String(d.chaser)) : d.chaser).replace(/^The /, "the ")}`, behind: { h: car.heading, min: d.chaseBehind ?? 25 }, calm: 3 });
+        const hunters = d.chaser ? (d.chaserCount || 1) : 0, hm = chaserModels || (chaserModel ? [chaserModel] : []);
+        chase = W.pursuit.start({ heat: d.heat || 2, kind: d.chaserKind === 'police' ? 'police' : 'suits', count: hunters + (quarryModel ? 1 : 0), lose: quarryModel ? false : d.lose !== false, plain: true, press: d.press ?? !!W.pack?.def?.cine?.press, ...(chaserModel && !quarryModel ? { model: chaserModel } : {}), ...(quarryModel ? { models: [quarryModel, ...Array.from({ length: Math.max(1, hunters) }, (_, i) => hm[i % Math.max(1, hm.length)] || quarryModel)], reinforce: false } : chaserModels ? { models: chaserModels } : {}), lostLine: `Lost ${String(R.tokens ? R.tokens(String(d.chaser || 'them')) : d.chaser).replace(/^The /, "the ")}`, behind: { h: car.heading, min: d.chaseBehind ?? 25 }, calm: 3 });
         // (Goonstown Phase C: every one of them wrecked (the gunner's tyres, his rams) is a chase shaken off)
-        chase?.on?.('wrecked', ({ left }) => { if (left === 0 && chase) { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
+        chase?.on?.('wrecked', ({ left }) => { if (left === 0 && chase && quarry?.state !== 'run') { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
+        if (quarryModel && chase) quarry = createQuarry(R, { q: d.quarry, chase, car, phone: !!R.isPhone?.(), t });
         // (the passenger gunner: her arm out of the window at them, on her own and on her lines' `shoot`)
         if (d.gunner && S.passengerFig && !gunner) gunner = createGunner(R, { fig: S.passengerFig, car, chase: () => chase, side: 'R', auto: d.gunner.auto !== false, every: d.gunner.every || 2.4, max: d.gunner.max || 12, hp: d.gunner.hp || 34, phone: !!R.isPhone?.(), barks });
         // (Goonstown C2: the ride's set piece (the Hyde Street Jump): its crew, the crest, the gate)
         if (d.setpiece && !jump) { try { jump = createHydeJump(R, { kind: d.setpiece, car, chase: () => chase, gunner: () => gunner, phone: !!R.isPhone?.() }); } catch (e) { console.warn('[hw-drive] set piece', e); } }
         chaseRef = chase;
         // (one named chaser: his closeness only, a 'MERCER' bar, not the police's HEAT skulls, SEEN or the damage card)
-        if ((d.chaserCount || 1) === 1 && d.chaserKind !== 'police') prox = createProximity(W, R.castName(d.chaser) || d.chaser, chaserDist);
-        chase?.on?.('caught', () => { caught = true; });
+        if (!quarryModel && (d.chaserCount || 1) === 1 && d.chaserKind !== 'police') prox = createProximity(W, R.castName(d.chaser) || d.chaser, chaserDist);
+        // (the Mayor cut: boxed in is not the end of it, twice: in a chase of two or more the one at his door is hit by its
+        // own friend, the rest lose three seconds over whose fault it was, and he is off again. The third time is caught)
+        chase?.on?.('caught', () => {
+          const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < 2 ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
+          if (near.length < 1) { caught = true; return; }
+          boxed++; chase.calm = chase.t + 3; chase.caughtT = 0; chase.caughtSent = false; chase.wreck(near[0].i); near[0].vx += (near[0].x - car.position.x) * 1.6; near[0].vz += (near[0].z - car.position.z) * 1.6;
+          try { W.crash?.director?.parts?.burst?.(null, near[0].x, near[0].z, 40, [Math.sin(near[0].h), Math.cos(near[0].h)]); W.crash?.jolt?.(0.7, 0, 0); } catch {}
+          R.juice?.alert?.('They hit each other', { sub: boxed === 2 ? 'Last chance. Go.' : 'Go. Go. Go.', tone: 'red', sting: 'up', jolt: 0.5 }); R.M()?.log.push(['hw-chase', 'boxed', boxed]);
+        });
         chase?.on?.('lost', () => { R.juice?.alert?.('Lost them', { tone: 'green', sting: 'down', secs: 1.8 }); });
-        R.juice?.alert?.(R.tokens(String(d.chaser)), { sub: 'On your tail. Drive.', tone: 'red', sting: 'up', jolt: 0.35 });
+        if (d.chaser) R.juice?.alert?.(R.tokens(String(d.chaser)), { sub: 'On your tail. Drive.', tone: 'red', sting: 'up', jolt: 0.35 });
         R.M().chase = chase;
       } catch (e) { console.warn('[hw-drive] chaser', e); } };
     // (integrate: ui-driving-3's chaserAt when a ride names one, else ui-driving-2's head start (chaseDelay, 3 s))
-    if (d.chaser) { const wait = d.chaserAt > 0 ? d.chaserAt : (d.chaseDelay ?? 3); if (wait > 0) R.delay(wait, t).then(startChase).catch(() => {}); else startChase(); }
+    if (d.chaser || quarryModel) { const wait = quarryModel && !(d.chaserAt > 0) ? 0.4 : d.chaserAt > 0 ? d.chaserAt : (d.chaseDelay ?? 3); if (wait > 0) R.delay(wait, t).then(startChase).catch(() => {}); else startChase(); }
     const objective = driverObjective(d.objective) || (taxi ? `**Drive** to **${dest.name}**.` : `**Drive** to **${dest.name}**.`);
     const legs = legsOf({ via, stops, dest });
     let end = null;
@@ -619,6 +633,7 @@ export function createHwDrive(R) {
       }
       nearEnd = true; legK = legs.length;
       // (there: the chase is over, its car drives off out of view)
+      try { quarry?.stop(); } catch {}
       if (chase) { try { chase.stop?.(); } catch {} if (R.M()?.chase === chase) R.M().chase = null; chase = null; }
       // ---- there: stopped at the kerb; the talk finishes (45 s at most), his foot on the brake
       S.state = 'arrived';
@@ -649,6 +664,7 @@ export function createHwDrive(R) {
       if (HL && hl0) HL.intensity = hl0.i; for (const [sp, a, pn] of spots0) { sp.angle = a; sp.penumbra = pn; }
       if (safety) safety.stop(); if (prox) prox.stop(); if (gunner) { gunner.stop(); gunner = null; } if (jump) { try { jump.stop(); } catch {} jump = null; } if (ownCar) { try { restoreScreen(car.mesh || car.roadster?.anchor); } catch {} }
       setDriveMode(modeBefore, { cue: false, save: false });
+      try { quarry?.stop(); } catch {}
       if (chase) { try { chase.stop?.(); } catch {} if (R.M()?.chase === chase) R.M().chase = null; }
       if (!end) { unseatAll(); }
     }

@@ -36,6 +36,7 @@ import { createAggressor } from './aggressor.js';
 import { buildStorefront, placeStorefront, findFrontage, createPaperBurst } from './storefront-smash.js';
 import { dressKastell, roofThump } from './kastell.js';
 import { seatIn, unseatFrom } from './robotaxi.js';
+import { QUARRY } from './quarry.js';
 import { createGunner, gunshot, gunFx } from './gunner.js';
 import { wear } from './wardrobe.js';
 import { armTo } from '../mission/m3-set.js';
@@ -81,10 +82,12 @@ export async function runActRampage(R, d0, t) {
   if (asDoug) { note('as-doug', asDoug.figs.length); cleanups.push(() => {}); }
   // ---------------------------------------------------------------- the crew's cars, the pursuit's own
   const models = (d0.cars || cast.cars).map((k) => CREW_CARS[k] || k);
-  try { await preloadHotelCars(models.map((m) => m.replace(/^hotel\//, ''))); } catch (e) { console.warn('[rampage] crew cars', e); }
+  // (the Mayor cut: `hunters`, more of them on his own bumper while he is on the crew's: they join as the event starts)
+  const hunt = (d0.hunters || []).map((k) => CREW_CARS[k] || `hotel/${k}`);
+  try { await preloadHotelCars(models.concat(hunt).map((m) => m.replace(/^hotel\//, ''))); } catch (e) { console.warn('[rampage] crew cars', e); }
   const pu = W.pursuit; if (!pu?.start) { console.warn('[rampage] no pursuit'); return { outcome: null }; }
   const a0 = offsetAt(route, sAt, site.lane);
-  const chase = pu.start({ heat: 1, kind: 'suits', count: models.length, lose: false, plain: true, models, from: { x: a0.x, z: a0.z }, calm: 1e6, reinforce: false });
+  const chase = pu.start({ heat: 1, kind: 'suits', count: models.length, lose: false, plain: true, press: true, models, from: { x: a0.x, z: a0.z }, calm: 1e6, reinforce: false });
   if (!chase) { console.warn('[rampage] pursuit did not start'); return { outcome: null }; }
   W.rampage.chase = chase;
   const cars = models.map((_, i) => chase.car(i)).filter(Boolean);
@@ -173,6 +176,14 @@ export async function runActRampage(R, d0, t) {
   // (the escort: the Kastell on the truck's tail, R4)
   if (escort) escort.script = (P, dt) => { hold(P); const want = Math.max(0, (lead.s || 0) - (site.escort?.back || 13)); P.s = route.nearest(P.x, P.z, P.s ?? want, 40); const aim = offsetAt(route, P.s + 8, site.lane), wh = Math.atan2(aim.x - P.x, aim.z - P.z); P.h += clamp(Math.atan2(Math.sin(wh - P.h), Math.cos(wh - P.h)), -2 * dt, 2 * dt); const gap = want - P.s, vt = clamp((lead.speed || 0) + gap * 0.8, 0, 32); P.speed += clamp(vt - P.speed, -14 * dt, 9 * dt); P.x += Math.sin(P.h) * P.speed * dt; P.z += Math.cos(P.h) * P.speed * dt; P.y = ground(P.x, P.z); try { P.update?.(dt, P.speed); } catch {} };
   agg.mode('lead');
+  if (hunt.length) { chase.models.push(...hunt); chase.heat = d0.huntHeat || 3; chase.calm = chase.t + 2; chase.want = chase.cars.length + hunt.length; note('hunters', hunt.length); }
+  // (and `flip` { at: s, secs, line }: the lead throws itself round and comes at him for the rest of it)
+  let flipT = 0; const FL = d0.flip || null;
+  const flipNow = (el) => {
+    flipT = el; let k = 0; const h0 = lead.h, v0 = lead.speed || 0; try { W.audio?.play?.('squeal', { dur: 1.1, gain: 0.4 }); } catch {}
+    lead.script = (P, dt) => { hold(P); if (!(dt > 0)) return; k = Math.min(1, k + dt / QUARRY.spin); const e = k * k * (3 - 2 * k); P.h = h0 + Math.PI * e; P.x += Math.sin(h0) * v0 * (1 - k) * dt; P.z += Math.cos(h0) * v0 * (1 - k) * dt; P.y = ground(P.x, P.z); P.speed = 0; try { P.update?.(dt, 0); } catch {} if (k >= 1) { P.script = null; Object.assign(P, { farT: 0, path: null, hitCool: 0, ramCool: 0, speed: 4 }); chase.calm = 0; if (chase.heat < 3) { const w = chase.want; chase.heat = 3; chase.want = w; } } };
+    R.juice?.alert?.('They turned around', { sub: 'Now they want you.', tone: 'red', sting: 'up', jolt: 0.45 }); R.ui?.objective?.(R.parts ? R.parts('**They turned around.** Get away.') : null); if (FL.line) speak(FL.line); note('flip');
+  };
   chase.on('hit', ({ speed, car: P }) => { const i = cars.indexOf(P); if (i >= 0 && Ks[i]) { const st = Ks[i].hit(P.x, P.z, speed); note('hit', Math.round(speed), st); } });
   // (Duke at the shooter window: tyres and property only, every shot heard; Mandi beside Jake: the Kastell's tyres)
   const proxyCar = { position: V(), heading: 0 };
@@ -208,9 +219,11 @@ export async function runActRampage(R, d0, t) {
       const nowT = performance.now(), dt = Math.min(0.1, (nowT - lastT) / 1000); lastT = nowT;
       syncProxy();
       const el = (nowT - ev0) / 1000;
+      if (FL && !flipT && !stopT && el >= FL.at) flipNow(el);
       while (ti < timed.length && el >= timed[ti].at) speak(timed[ti++]);
       const dist = Math.hypot(lead.x - car.position.x, lead.z - car.position.z);
       W.rampage.dist = Math.round(dist);
+      if (flipT) return el - flipT > (FL.secs || 25) || el > d.cap + (FL.secs || 25);
       // (V2.2: ALONGSIDE: his car level with the crew's, side by side, a lens from beside the pair once (and again after
       // 15 s): the crash director's side dolly on the two of them, at the game's own pace)
       if (alongN < 3 && nowT - alongT > 15000 && dist < 9) { const fx = Math.sin(lead.h), fz = Math.cos(lead.h), dx = car.position.x - lead.x, dz = car.position.z - lead.z, al = dx * fx + dz * fz, la = dx * fz - dz * fx;

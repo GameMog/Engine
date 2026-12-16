@@ -22,7 +22,7 @@ export function installHeroLight(W) {
   // bar's steady night glow and its faint red and blue on the road, and the chase lens's rim key (crash/director.js))
   const every = def.hero === '*' || (W.pack?.ok && W.pack.def?.id === 'hotel-week' && def.hero == null);
   const lens = Array.isArray(def.lens) ? def.lens : [0.93, -0.12];
-  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || tier === 'low';
+  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || !!window.NYC?.quality?.phone || (tier === 'low' && window.NYC?.CITY !== 'sf');
   const U = { night: uniform(0), brake: uniform(0), on: uniform(0) };
   const glowNight = window.NYC?.cityUniforms?.uInteriorGlow;
   const add = (node) => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); m.colorNode = node; m.fog = true; return m; };

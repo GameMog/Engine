@@ -31,7 +31,7 @@ export const BAND = Object.freeze({
   // intercept: alongside or ahead within `reach` m with `hits` blows landed by his car (or its damage stage up to `stage`),
   // never before `minSecs` into the event (V2.2 R2: Mandi's tyre shots counted as blows and a test driver on its bumper
   // ended it in 5 s; the run-flats hold (the screenplay), so her shots are not blows)
-  intercept: Object.freeze({ reach: 8, hits: 2, stage: 2, minSecs: 18 }),
+  intercept: Object.freeze({ reach: 8, hits: 4, stage: 3, minSecs: 20 }),
   // record (M07.polk): alongside the crew car's `side` (its passenger side: its right), the side gap (between the two
   // bodies) under `gap` m and the centres within `along` m of each other, not braking (his decel under `brake` m/s2);
   // a cumulative `need` s fills the meter (Mandi's clip); `breakSecs` off it after filling a little is a break (her bark)
@@ -166,10 +166,10 @@ export function outcomeOf(d, result) {
 // its numbers: top speed (m/s; the Kastell's own is 32 flat out), the lead it keeps on the player (m: further as he goes
 // faster), the brake-check, the people's clearance (the HARD RULE), the rams
 export const AGG = Object.freeze({
-  vmax: 29, vmin: 6, cruise: 20, lead: Object.freeze([12, 34]), wait: 110, accel: 7.5, brake: 13,
-  check: Object.freeze({ within: 11, closing: 2.5, every: 7, secs: 0.7, to: 4 }),
+  vmax: 33, vmin: 6, cruise: 25, lead: Object.freeze([9, 26]), wait: 110, accel: 7.5, brake: 13,
+  check: Object.freeze({ within: 11, closing: 2.5, every: 4.5, secs: 0.7, to: 4 }),
   ped: Object.freeze({ clear: 1.7, look: 24, stopAt: 4.5, decel: 9 }),
-  ram: Object.freeze({ look: 26, lane: 3.2, every: 3.5 }),
+  ram: Object.freeze({ look: 34, lane: 3.2, every: 2.2 }),
   tap: Object.freeze({ gap: 0.28 }),
 });
 /** the speed that holds the lead: its own cruise (fast: it is getting away), faster still when he is on its bumper, easing

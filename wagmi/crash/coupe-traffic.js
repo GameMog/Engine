@@ -23,7 +23,7 @@ export function installCoupes(W, api, bank) {
   const def = W.pack?.ok ? W.pack.def?.cine?.chaos : null;
   const share = def && typeof def === 'object' && Number.isFinite(def.coupe) ? def.coupe : 0.12;
   if (!TS || !TS.cars || !(share > 0)) return null;
-  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || tier === 'low';
+  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || !!window.NYC?.quality?.phone || (tier === 'low' && window.NYC?.CITY !== 'sf');
   const want = Math.min(phone ? PHONE_MAX : MAX_COUPES, Math.max(1, Math.round(TS.cars.length * share)));
   const C = { n: 0, drawn: 0, ready: false, phone, bytes: 0, cars: [] };
   // (each part's own node matrix: the files are quantized, the scale and offset kept on the node, KHR_mesh_quantization)

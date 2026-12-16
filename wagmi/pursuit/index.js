@@ -122,6 +122,13 @@ const GHOST = { after: 1.0, t: 2.6, vView: 9, crawl: 2.5 };
 // over it (Pittsburgh's chase-first start: rammed while he sat there, his car spun into the traffic or pinned nose to
 // nose 3-6 s)
 const CALM = { gap: 12, k: 0.8 };
+// (Goonstown, the Mayor cut, 16 Dec: "MORE choas from the beginning to end". A story's chase in a city that asks for it
+// (start's press: true, or its own numbers): they always know where he is; their top speed follows his (add m/s over it, at
+// most cap); out of his view more than `from` m back they make it up sooner; one left `far` m behind for farS s is set down
+// out of sight put[0]..put[1] m off; one aAfter s more than aFar m behind comes at him from a street ahead (one every aEvery
+// s); after a blow on him it drops off for `cool` s, so it is a fight and not a shove. A model run of it (40 rides, his car
+// at 31 m/s): one within 60 m of him 60% of the ride, 18% without)
+const PRESS = Object.freeze({ add: 8, cap: 50, from: 35, gain: 0.25, max: 18, far: 130, farS: 2, put: [45, 80], aFar: 90, aAfter: 1.5, aEvery: 8, cool: 3 });
 // Dan on foot: the pull-up (m past his level, in the lane next to him; how far off the lane he may be for it), the
 // jump-out (stopped within m of him), the run-down (him within m of a lane; the car facing him, dot, from m to m; the
 // tell s; its time out s; the next one after s; the blow by speed, at least and at most)
@@ -204,7 +211,7 @@ export function install(W) {
       P.goal = P.search || L; vt = vmax0 * (P.search ? 0.7 : 0.95);
     }
     // far behind and out of view: a little faster (it can always be outrun on the boost)
-    if (P.mode === 'chase' && !inView(P.x, P.z, 4) && d > 70) vt += Math.min(12, (d - 70) * 0.08);
+    if (P.mode === 'chase' && !inView(P.x, P.z, 4) && d > (ch.press ? ch.press.from : 70)) vt += ch.press ? Math.min(ch.press.max, (d - ch.press.from) * ch.press.gain) : Math.min(12, (d - 70) * 0.08);
     // (a town's: behind him out of view while they have him, it keeps up with him)
     // (only past their sight: it closes back to within sight of him, never on in to his bumper; within it, he outruns it)
     if (ch.open && P.mode === 'chase' && ch.seen && d > Math.max(INTERCEPT.keepFrom, RULE.sight(ch._heat)) && behind(P, T) && !inView(P.x, P.z, 4)) vt = Math.max(vt, Math.min(T.speed + (d - Math.max(INTERCEPT.keepFrom, RULE.sight(ch._heat))) * INTERCEPT.keep, INTERCEPT.keepMax));
@@ -522,7 +529,9 @@ export function install(W) {
       if (sp > 2.5 && P.hitCool <= 0) {
         P.hitCool = 0.25;
         feel(sp, -hit.nx, -hit.nz, P.kind === 'police' ? WHITE : BLACK);
-        if (inCar) { P.ramCool = ch.open ? RAM.cool : 1.3; ch.ramAt = ch.t; ch.emit('hit', { speed: sp, car: P }); }
+        if (inCar) { P.ramCool = ch.open ? RAM.cool : ch.press ? ch.press.cool : 1.3; ch.ramAt = ch.t; ch.emit('hit', { speed: sp, car: P }); }
+        // (the Mayor cut: his own blow into one of them is a crash as any other is: the director's beat on the boost)
+        if (inCar && ch.press && share > 0.35) W.crash?.emit?.('hit', { kind: 'car', other: 'chase', key: P, speed: sp, x: hit.x, z: hit.z, mass: P.mass, front: -(Math.sin(car.heading) * hit.nx + Math.cos(car.heading) * hit.nz) });
       }
       // (his ram is his; its own ram into him, stopped or slower, is its own: that can't wreck it)
       if (sp > 1.5) damage(P, sp * rammed, share > 0.35 ? 'hero' : 'ram');
@@ -711,14 +720,14 @@ export function install(W) {
   // (round him while they have him; round where they last saw him while they search)
   function respawn(P, T) {
     const ch = P.ch, at = ch.seen ? T : { x: ch.lastSeen.x, z: ch.lastSeen.z, h: T.h };
-    const s = hiddenSpot(at, 70, 120, ch.open); if (!s) return;
+    const s = hiddenSpot(at, ...(ch.press ? ch.press.put : [70, 120]), ch.open); if (!s) return;
     putAt(P, s, T, 12);
   }
 
   /* ------------------------------------------------------------------ a chase -- */
   let chase = null;
   // (a chase's own numbers, when its start() set them: opts.escape s to lose them, opts.vmax their top speed)
-  const escOf = (ch) => ch.escN ?? RULE.escape(ch._heat), vmaxOf = (ch) => ch.vmaxN ?? RULE.vmax(ch._heat);
+  const escOf = (ch) => ch.escN ?? RULE.escape(ch._heat), vmaxOf = (ch) => { const v = ch.vmaxN ?? RULE.vmax(ch._heat), K = ch.press; return K ? Math.min(Math.max(K.cap, v), Math.max(v, tgtState.speed + K.add)) : v; };
   const tgtState = { x: 0, z: 0, vx: 0, vz: 0, h: 0, speed: 0, onFoot: false, px: null, pz: null };
   function start(opts = {}) {
     if (chase) end(chase, true);
@@ -728,7 +737,7 @@ export function install(W) {
       kind, cars: [], state: 'on', seen: true, lastSeen: { x: 0, z: 0 }, esc: 0, hideT: 0, prog: 0, inCircle: true, hidT: 0, t: 0, lose, target,
       reinforce: opts.reinforce, want: 0, refill: 0, caughtT: 0, caughtSent: false, _heat: clamp(opts.heat ?? 2, 1, 5),
       crews: [], ramNext: 0, brute: false, escN: opts.escape ?? null, vmaxN: opts.vmax ?? null, open: world.id === 'pkg', icAt: opts.calm > 0 ? opts.calm : -99, ics: 0, ramAt: -99, calm: Math.max(0, opts.calm || 0),
-      cue: world.id === 'pkg' && opts.ahead === false && !from && !opts.behind ? CUE.at : null, cueN: 0, plain: !!opts.plain, model: typeof opts.model === 'string' ? opts.model : null, models: Array.isArray(opts.models) ? opts.models.filter((x) => typeof x === 'string') : null, lostLine: typeof opts.lostLine === 'string' ? opts.lostLine : null,
+      cue: world.id === 'pkg' && opts.ahead === false && !from && !opts.behind ? CUE.at : null, cueN: 0, press: opts.press ? { ...PRESS, ...(opts.press === true ? {} : opts.press) } : null, plain: !!opts.plain, model: typeof opts.model === 'string' ? opts.model : null, models: Array.isArray(opts.models) ? opts.models.filter((x) => typeof x === 'string') : null, lostLine: typeof opts.lostLine === 'string' ? opts.lostLine : null,
       on(ev, cb) { (listeners[ev] || (listeners[ev] = [])).push(cb); return ch; },
       off(ev, cb) { listeners[ev] = (listeners[ev] || []).filter((x) => x !== cb); return ch; },
       emit(ev, d) { for (const cb of listeners[ev] || []) { try { cb(d); } catch (e) { console.error('[pursuit]', ev, e); } } },
@@ -813,14 +822,14 @@ export function install(W) {
       const sight = RULE.sight(ch._heat);
       for (const P of live) {
         // (left far behind out of view while they still have him: brought back round him, as GTA does)
-        const far = ch.seen && Math.hypot(T.x - P.x, T.z - P.z) > 230 && !inView(P.x, P.z, 4);
+        const far = ch.seen && Math.hypot(T.x - P.x, T.z - P.z) > (ch.press ? ch.press.far : 230) && !inView(P.x, P.z, 4);
         P.farT = far ? P.farT + dt : 0;
-        if (P.farT > 5) respawn(P, T);
+        if (P.farT > (ch.press ? ch.press.farS : 5)) respawn(P, T);
         // (a town's: far behind him out of view while they have him and he is getting away: from a street ahead)
-        if (ch.open) {
-          const ic = ch.seen && T.speed > INTERCEPT.v && behind(P, T) && Math.hypot(T.x - P.x, T.z - P.z) > INTERCEPT.far && !inView(P.x, P.z, 4);
+        if (ch.open || (ch.press && !P.script)) {
+          const ic = ch.seen && T.speed > INTERCEPT.v && behind(P, T) && Math.hypot(T.x - P.x, T.z - P.z) > (ch.press ? ch.press.aFar : INTERCEPT.far) && !inView(P.x, P.z, 4);
           P.icT = ic ? (P.icT || 0) + dt : 0;
-          if (P.icT > INTERCEPT.after && ch.t - ch.icAt > INTERCEPT.every && intercept(P, T)) { ch.icAt = ch.t; ch.ics++; }
+          if (P.icT > (ch.press ? ch.press.aAfter : INTERCEPT.after) && ch.t - ch.icAt > (ch.press ? ch.press.aEvery : INTERCEPT.every) && intercept(P, T)) { ch.icAt = ch.t; ch.ics++; }
         }
         if ((P.seeT -= dt) > 0) continue;
         P.seeT = 0.25;
@@ -830,7 +839,7 @@ export function install(W) {
         P.sees = d < RULE.hear || P.los;
       }
       // (at first they know where he is: long enough to get near him from where they set out)
-      const seen = ch.t < ch.grace || live.some((P) => P.sees);
+      const seen = ch.t < ch.grace || !!ch.press || live.some((P) => P.sees);
       if (seen !== ch.seen) { ch.seen = seen; if (seen) for (const P of live) P.search = null; ch.emit(seen ? 'spotted' : 'hidden', { x: T.x, z: T.z }); }
       const N = escOf(ch), R = RULE.radius(ch._heat);
       // the escape's bar: draining while they see him; filling while they don't, out of the circle (shrinking as it
@@ -869,7 +878,8 @@ export function install(W) {
     if (ch.state === 'on' && T.onFoot) afoot(ch, live, T);
     // (Goonstown C2: a car a story's set piece drives itself, P.script(P, dt): its own path, height and tilt, none of the
     // chase's steering, the wall test or the rams; null again hands it back)
-    for (const P of ch.cars) if (!P.gone) { if (P.script) { try { P.script(P, dt); } catch (e) { console.warn('[pursuit] script', e); P.script = null; } } else drive(P, ch, dt, T); }
+    for (const P of ch.cars) if (!P.gone) { if (P.script) (P.hitCool -= dt, P.ramCool -= dt); // (a scripted car's blows count too: its cooldown ran only in drive(), so it took one hit and never another)
+      if (P.script) { try { P.script(P, dt); } catch (e) { console.warn('[pursuit] script', e); P.script = null; } } else drive(P, ch, dt, T); }
     // (jh-drive: the police cars' sirens, for the traffic ahead to pull over: js/traffic.js, cities/sf/js/traffic.js sirens)
     if (ch.kind === 'police' || ch.cars.some((P) => P.kind === 'police')) {
       const N = window.NYC || (window.NYC = {}), S = N.sirens || (N.sirens = { t: 0, list: [] });

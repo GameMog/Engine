@@ -62,7 +62,7 @@ test('the bands: a chase lost only after lostSecs out past `lost`; COVER calls o
   assert.deepEqual(calls, ['dispatch']); assert.equal(coverOutcome(C), 'noticed');
   const C2 = {}; for (let i = 0; i < 60 * 6; i++) coverState(C2, 50, 1 / 60); assert.equal(coverOutcome(C2), 'clean');
   const C3 = {}; for (let i = 0; i < 60 * 6; i++) coverState(C3, 10, 1 / 60); assert.equal(coverOutcome(C3), 'tooClose');
-  assert.equal(interceptState({}, { dist: 5, hits: 2 }), 'stopped'); assert.equal(interceptState({}, { dist: 30, hits: 5 }), 'on');
+  assert.equal(interceptState({}, { dist: 5, hits: 2 }), 'on', 'the Mayor cut: every blow counts now, so it takes four'); assert.equal(interceptState({}, { dist: 5, hits: 4 }), 'stopped'); assert.equal(interceptState({}, { dist: 30, hits: 5 }), 'on');
   const P = {}; for (let i = 0; i < 60 * 3; i++) protectState(P, { distToGuard: 80, speed: 0, dt: 1 / 60 }); assert.equal(protectState(P, { distToGuard: 80, speed: 0, dt: 0 }), 'boxed');
 });
 
