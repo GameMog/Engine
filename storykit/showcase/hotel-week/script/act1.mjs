@@ -49,10 +49,10 @@ ROBOTAXI: Welcome, Jake. Your trip has two stops. Please fasten your seat belt.
 JAKE: Hi. Yes. Belt. Sorry, I never know if I'm supposed to say thank you.
 ROBOTAXI: A road closure ahead. Updating your route.
 JAKE/deadpan: Take your time. I have a hundred and forty-eight hours.
-> In the mirror, a grey van with its lights off. Its side door slides open. An enormous man in a black mask leans out of it and waves.
+> In the mirror, a grey van with its lights off. Its side door slides open. An enormous man in a black beanie leans out of it and waves.
 DUKE/shout: That's him! Jay, that's HIM! That's the hotel guy! Can I wave? I'm waving!
 JAY/deadpan: We're a secret, Duke.
-JAKE: There's a man in a mask waving at me.
+JAKE: There's an enormous man waving at me.
 ROBOTAXI: Another road closure ahead. Updating your route.
 JAKE/urgent: He's getting closer. Could we go faster? He has seeds. He's throwing seeds at us.
 ROBOTAXI: The speed limit here is twenty-five miles per hour.
