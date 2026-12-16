@@ -289,7 +289,7 @@ test('P13: a call on the car screen mid-drive never holds the loop: its office p
   // takes its office by key, else builds its own with the loop running, and only for its tile)
   const sets = src('wagmi/storyrun/sets.js');
   const pool = sets.slice(sets.indexOf('async pool(defs'), sets.indexOf('    use(id) {'));
-  assert.match(pool, /async pool\(defs, \{ hold = false \} = \{\}\)/);
+  assert.match(pool, /async pool\(defs, \{ hold = false, cap = 8 \} = \{\}\)/);
   assert.match(pool, /S\.pooled = true; sets\.set\(id, S\);/);
   assert.match(pool, /await tileWarm\(S, hold\);/);
   // (its people given back, unless a live set holds the body meanwhile: day audit 22 Nov, tests/jh-day-a-engine.test.mjs)

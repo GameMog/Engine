@@ -136,7 +136,7 @@ test('no ride camera is left: the runner plays robotaxi and a ride with a driver
 // the step's car); the step's chaserCar now reaches the pursuit's car builder)
 test("a chase in a driven ride is the step's own car: chaserCar to pursuit.start's model, on to buildChaseCar, ahead of the world's plain van", () => {
   const drive = fs.readFileSync(path.join(ROOT, 'wagmi/storyrun/hw-drive.js'), 'utf8'), pu = fs.readFileSync(path.join(ROOT, 'wagmi/pursuit/index.js'), 'utf8'), cars = fs.readFileSync(path.join(ROOT, 'wagmi/pursuit/cars.js'), 'utf8');
-  assert.match(drive, /chaserModel \? \{ model: chaserModel \} : \{\}/);
+  assert.match(drive, /chaserModel && !quarryModel \? \{ model: chaserModel \} : \{\}/);
   assert.match(pu, /model: typeof opts\.model === 'string' \? opts\.model : null/);
   assert.match(pu, /buildChaseCar\(ch\.kind, i, \{ plain: ch\.plain, \.\.\.\(ch\.model \? \{ model: ch\.model \} : \{\}\) \}\)/);
   assert.match(cars, /const name = o\.model \|\| \(o\.plain && CHASE_MODELS\.plain\) \|\| CHASE_MODELS\[kind\]/);
