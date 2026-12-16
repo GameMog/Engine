@@ -2293,17 +2293,7 @@
      "time": "dawn"
     },
     {
-     "at": "08:00",
-     "light": "rain-morning",
-     "time": "dawn"
-    },
-    {
-     "at": "11:00",
-     "light": "rain",
-     "time": "midday"
-    },
-    {
-     "at": "17:50",
+     "at": "17:00",
      "light": "rain-dusk",
      "time": "twilight"
     },
@@ -2332,9 +2322,25 @@
      "kind": "cut"
     },
     {
+     "id": "M11.snacks",
+     "title": "The toast",
+     "clock": "06:17",
+     "light": "dawn",
+     "where": "halcyon",
+     "kind": "fight"
+    },
+    {
+     "id": "M11.dawnrun",
+     "title": "Passengers detected: three",
+     "clock": "06:20",
+     "light": "dawn",
+     "where": "halcyon",
+     "kind": "chase"
+    },
+    {
      "id": "M11.raid",
      "title": "Hero of the hour",
-     "clock": "06:19",
+     "clock": "06:26",
      "light": "dawn",
      "where": "halcyon",
      "kind": "cut"
@@ -2350,18 +2356,10 @@
     {
      "id": "M11.offer",
      "title": "The arrangement",
-     "clock": "08:00",
-     "light": "rain-morning",
+     "clock": "17:00",
+     "light": "rain-dusk",
      "where": "room-1412",
      "kind": "call"
-    },
-    {
-     "id": "M11.taxi",
-     "title": "Voicemail",
-     "clock": "10:40",
-     "light": "rain",
-     "where": "robotaxi",
-     "kind": "taxi"
     },
     {
      "id": "M11.watch",
@@ -2374,10 +2372,18 @@
     {
      "id": "M11.jensen",
      "title": "The keys",
-     "clock": "17:20",
+     "clock": "17:30",
      "light": "rain-dusk",
      "where": "emb_mission",
      "kind": "cut"
+    },
+    {
+     "id": "M11.jayrace",
+     "title": "Green light",
+     "clock": "17:42",
+     "light": "rain-dusk",
+     "where": "emb_mission",
+     "kind": "chase"
     },
     {
      "id": "M11.grab",
@@ -2443,7 +2449,11 @@
     },
     {
      "id": "rescue",
-     "text": "Get Dana out of 1413"
+     "text": "Get Dana out of 1413, past Duke"
+    },
+    {
+     "id": "phone",
+     "text": "Outrun the Kastell, then chase it for Dana's phone"
     },
     {
      "id": "offer",
@@ -2459,11 +2469,11 @@
     },
     {
      "id": "drive",
-     "text": "Drive the purple supercar to the meeting"
+     "text": "Race Jay to the meeting, and outrun him when he turns"
     },
     {
      "id": "ride",
-     "text": "Survive the ride"
+     "text": "Outrun the Mayor's truck in Doug's car, then hunt it"
     },
     {
      "id": "refuse",
@@ -2519,7 +2529,7 @@
    "countdown": "27:00:00",
    "clock": {
     "start": "21:00",
-    "end": "22:20"
+    "end": "22:00"
    },
    "lights": [
     {
@@ -2539,12 +2549,36 @@
      "kind": "call"
     },
     {
-     "id": "M12.chase",
-     "title": "Fog and rain",
-     "clock": "21:06",
+     "id": "M12.hunt",
+     "title": "On him",
+     "clock": "21:02",
      "light": "rain-night",
      "where": "ruiz-car",
      "kind": "chase"
+    },
+    {
+     "id": "M12.gary",
+     "title": "On my break",
+     "clock": "21:06",
+     "light": "rain-night",
+     "where": "king_4th",
+     "kind": "street"
+    },
+    {
+     "id": "M12.mychat",
+     "title": "My turn",
+     "clock": "21:08",
+     "light": "rain-night",
+     "where": "king_4th",
+     "kind": "chase"
+    },
+    {
+     "id": "M12.twist",
+     "title": "They're MY chat",
+     "clock": "21:08",
+     "light": "rain-night",
+     "where": "king_4th",
+     "kind": "vcall"
     },
     {
      "id": "M12.dana",
@@ -2555,9 +2589,17 @@
      "kind": "call"
     },
     {
+     "id": "M12.bus",
+     "title": "The bus",
+     "clock": "21:24",
+     "light": "rain-night",
+     "where": "city-hall",
+     "kind": "chase"
+    },
+    {
      "id": "M12.stock",
      "title": "Where is the memory",
-     "clock": "22:10",
+     "clock": "21:40",
      "light": "rain-night",
      "where": "city-hall",
      "kind": "street"
@@ -2570,7 +2612,15 @@
     },
     {
      "id": "pursuit",
-     "text": "Survive the pursuit"
+     "text": "Survive the city: the sweepers, the bridge, the whole department"
+    },
+    {
+     "id": "car",
+     "text": "Take the purple car back from Gary"
+    },
+    {
+     "id": "hunt",
+     "text": "Hunt the Mayor's truck until it turns round"
     },
     {
      "id": "call",
@@ -2582,7 +2632,7 @@
     },
     {
      "id": "footage",
-     "text": "Point her to the robotaxi footage"
+     "text": "Point her to the cars' footage"
     }
    ],
    "checkpoints": [
@@ -2627,12 +2677,20 @@
      "light": "late-night",
      "where": "halcyon",
      "kind": "ritual"
+    },
+    {
+     "id": "N6.tv",
+     "title": "It's never off",
+     "clock": "01:12",
+     "light": "late-night",
+     "where": "room-1412",
+     "kind": "vcall"
     }
    ],
    "ritual": {
-    "breaks": "Tonight the room is guarded, and the call comes from Doug, not Dana.",
+    "breaks": "Tonight the room is guarded, the call comes from Doug, and the television speaks.",
     "visitor": "Ruiz, in a chair in the hallway",
-    "call": "Doug, on the room phone"
+    "call": "Doug, on the room phone; then the Mayor, on the television"
    },
    "objectives": [
     {
@@ -2648,7 +2706,7 @@
      "text": "Answer the room phone"
     }
    ],
-   "completion": "The line goes dead.",
+   "completion": "The television was never off.",
    "safeLost": [
     "room"
    ],
@@ -2669,29 +2727,19 @@
    "act": 3,
    "day": 7,
    "title": "The City Doesn't Belong to You",
-   "countdown": "16:00:00",
+   "countdown": "06:30:00",
    "clock": {
-    "start": "08:00",
+    "start": "17:30",
     "end": "20:20"
    },
    "lights": [
     {
-     "at": "08:00",
-     "light": "hard-day",
-     "time": "midday"
-    },
-    {
-     "at": "16:00",
-     "light": "afternoon-hard",
-     "time": "midday"
-    },
-    {
-     "at": "18:30",
+     "at": "17:30",
      "light": "golden-hard",
      "time": "golden"
     },
     {
-     "at": "20:00",
+     "at": "19:54",
      "light": "violent-dusk",
      "time": "golden"
     }
@@ -2699,52 +2747,52 @@
    "weather": "clear",
    "scenes": [
     {
-     "id": "M13.morning",
-     "title": "The story breaks",
-     "clock": "08:00",
-     "light": "hard-day",
-     "where": "room-1412",
-     "kind": "cut"
-    },
-    {
-     "id": "M13.partners",
-     "title": "The partnership ends",
-     "clock": "08:30",
-     "light": "hard-day",
-     "where": "doug-car",
-     "kind": "cut"
+     "id": "M13.zoom",
+     "title": "Goon Zoom: shared calendar",
+     "clock": "17:30",
+     "light": "golden-hard",
+     "where": "halcyon",
+     "kind": "vcall"
     },
     {
      "id": "M13.falls",
-     "title": "A single morning",
-     "clock": "11:00",
-     "light": "hard-day",
+     "title": "A single day",
+     "clock": "17:45",
+     "light": "golden-hard",
      "where": "noodle-counter",
      "kind": "street"
     },
     {
      "id": "M13.table",
      "title": "Four buildings",
-     "clock": "13:00",
-     "light": "hard-day",
+     "clock": "18:10",
+     "light": "golden-hard",
      "where": "post-clinic",
      "kind": "cut"
     },
     {
      "id": "M13.footage",
      "title": "The neighborhood",
-     "clock": "16:00",
-     "light": "afternoon-hard",
+     "clock": "18:20",
+     "light": "golden-hard",
      "where": "post-clinic",
      "kind": "cut"
     },
     {
-     "id": "M13.raid",
-     "title": "A real promise",
-     "clock": "19:10",
+     "id": "M13.truckrun",
+     "title": "The hostage is confused",
+     "clock": "18:50",
      "light": "golden-hard",
-     "where": "ruiz-car",
-     "kind": "ride"
+     "where": "emb_bryant",
+     "kind": "chase"
+    },
+    {
+     "id": "M13.stitch",
+     "title": "One call",
+     "clock": "18:56",
+     "light": "golden-hard",
+     "where": "emb_bryant",
+     "kind": "call"
     },
     {
      "id": "M13.dock",
@@ -2753,6 +2801,22 @@
      "light": "golden-hard",
      "where": "cold-storage",
      "kind": "street"
+    },
+    {
+     "id": "M13.one",
+     "title": "One",
+     "clock": "19:30",
+     "light": "golden-hard",
+     "where": "cold-storage",
+     "kind": "street"
+    },
+    {
+     "id": "M13.onerun",
+     "title": "Everybody follow me",
+     "clock": "19:33",
+     "light": "golden-hard",
+     "where": "cold-storage",
+     "kind": "chase"
     },
     {
      "id": "M13.rocky",
@@ -2765,10 +2829,18 @@
     {
      "id": "M13.door",
      "title": "Doug's knock",
-     "clock": "19:28",
+     "clock": "19:41",
      "light": "golden-hard",
      "where": "cold-storage",
      "kind": "street"
+    },
+    {
+     "id": "M13.count",
+     "title": "After one",
+     "clock": "19:43",
+     "light": "golden-hard",
+     "where": "cold-storage",
+     "kind": "fight"
     },
     {
      "id": "M13.victor",
@@ -2787,6 +2859,14 @@
      "kind": "street"
     },
     {
+     "id": "M13.bookrun",
+     "title": "No more road",
+     "clock": "19:54",
+     "light": "violent-dusk",
+     "where": "cold-storage",
+     "kind": "chase"
+    },
+    {
      "id": "M13.edge",
      "title": "The water's edge",
      "clock": "20:00",
@@ -2803,9 +2883,17 @@
      "kind": "fight"
     },
     {
+     "id": "M13.waiting",
+     "title": "Goon Zoom: the waiting room",
+     "clock": "20:04",
+     "light": "violent-dusk",
+     "where": "water-edge",
+     "kind": "vcall"
+    },
+    {
      "id": "M13.knees",
      "title": "Ask me in thirteen years",
-     "clock": "20:06",
+     "clock": "20:08",
      "light": "violent-dusk",
      "where": "water-edge",
      "kind": "street"
@@ -2818,15 +2906,23 @@
     },
     {
      "id": "footage",
-     "text": "Review the robotaxi footage"
+     "text": "Review the cars' footage"
+    },
+    {
+     "id": "truck",
+     "text": "Hunt the cold truck to the pier, with the whole department behind you"
     },
     {
      "id": "block",
      "text": "Stop the truck leaving: four robotaxis across the gate, on Junie's phone"
     },
     {
+     "id": "one",
+     "text": "Drag three crews off the dock"
+    },
+    {
      "id": "door",
-     "text": "Get in by the side door: two taps of the horn, then talk"
+     "text": "Get in by the side door: two taps of the horn"
     },
     {
      "id": "victor",
@@ -2843,6 +2939,10 @@
     {
      "id": "defeat",
      "text": "Defeat Doug without killing him"
+    },
+    {
+     "id": "meeting",
+     "text": "Get into the Goon Zoom"
     }
    ],
    "checkpoints": [
@@ -2967,6 +3067,14 @@
      "light": "clear-night",
      "where": "halcyon",
      "kind": "ritual"
+    },
+    {
+     "id": "N7.roll",
+     "title": "Goon Zoom: roll call",
+     "clock": "24:00",
+     "light": "clear-night",
+     "where": "halcyon",
+     "kind": "vcall"
     }
    ],
    "ritual": {

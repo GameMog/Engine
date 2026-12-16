@@ -833,60 +833,82 @@ function kastellDebut(steps) {
 }
 
 // ── M11 · No More Passenger Seat ──
+// (the Mayor cut, 16 Dec: Act III, KILL HIM. Every ride is a hunt that turns round: quarry.js `flee` (they hunt him, then run) or
+// `flip` (he hunts one, then it turns on him); each is one drive, no black between the halves)
 {
   const u = unit('M11'); CUR = u;
-  const RN = lines('M11.rain');
+  // (the talk of a ride in two halves: the second half's first line waits for the turn)
+  const turn = (ls, n, ev) => TALK(ls).map((l, i) => (i === n ? { ...l, after: ev } : l));
+  // (the raid in the Clift's lobby: the women on the open floor, Doug between them and the camera, Jenna by the door)
+  const RAID = { doug: [0.3, 0.8, 'w1'], w1: [-1.3, -0.7, 'doug'], w2: [0, -0.9, 'doug'], w3: [1.3, -0.7, 'dana'], mandi: [1.9, 0.5, 'doug'], dana: [2.6, 0.7, 'jake'] };
+  const inLobby = (c) => ({ ...c, set: { ...c.set, people: c.set.people.map((p) => (RAID[p.who] ? { ...p, at: RAID[p.who].slice(0, 2), face: RAID[p.who][2], pose: 'idle' } : p)) } });
   mission('M11', { vehicle: 'jensen-car', start: '@halcyon', verbs: ['fight', 'drive'], stakes: 'Six o\'clock. Bring a pen.', passLine: "I said 'he drew' once. I'm not saying it again.",
     steps: [
       dayCard(u), countdown(u),
-      // (Story v2, C4: the rescue from 1413 opens Act III. Ocampo's master key; Jake and Jenna next door; Doug's task force
-      // "on a tip", the women unmasked on camera, his cover holding; Dana's whisper; Park takes her phone)
       ...setScene('key', 'M11.key', { interior: 'hotel-lobby', people: [HERO, 'ocampo', 'mandi'] }),
-      { type: 'search', at: '@halcyon', label: 'push the room-service cart to 1413', secs: 2.5, prop: false, objective: '**Take** the room-service cart up to 1413', checkpoint: true },
+      { type: 'search', id: 'cart11', at: '@halcyon', label: 'push the room-service cart to 1413', secs: 2.5, prop: false, objective: '**Take** the room-service cart up to 1413', checkpoint: true },
       ...setScene('next', 'M11.next', { interior: 'room-1413', people: [HERO, 'mandi', 'dana', 'w1', 'w2', 'w3'] }).map(dawn1413),
-      // (the capture: each woman's face revealed on the shot of her own line after Doug pulls the balaclava off)
-      ...setScene('raid', 'M11.raid', { interior: 'room-1413', people: [HERO, 'doug', 'mandi', 'dana', 'w1', 'w2', 'w3'], sting: 'hit' }).map(dawn1413).map((c) => ({ ...c,
-        shots: c.shots.map((sh) => { const un = { 'Channel Nine. Of course.': 'w1', 'See you round, Jenna.': 'w2', 'See you around, Jenna.': 'w2', "Her phone. I didn't delete it.": 'w3' }[sh.line]; return un ? { ...sh, act: [{ who: un, unmask: true }] } : sh; }) })),
-      { type: 'card', id: 'm11-card', at: '@halcyon', on: 'ground', reveal: true, note: 'the avocado on the silver lid, left on the cart in the corridor' },
-      // (C4, the lead: the kerb at dawn read as flat cream shapes over black; staged in the Clift's lobby, at the doors)
-      ...setScene('curb11', 'M11.curb', { interior: 'hotel-lobby', people: [HERO, 'park', 'dana', 'mandi'] }).map(dawn1413),
+      { type: 'fight', id: 'snacks', enemies: ['duke'], arena: '@halcyon', win: 'survive', timer: 12, rules: 'lesson', hp: 100, barks: lines('M11.snacks').map((l, i) => ({ ...l, at: [0.6, 3.4, 6, 9][i] })),
+        objective: '**Get past** Duke. He has the toast', why: 'Duke sat on you. He was very sorry.', sting: 'hit', checkpoint: true },
+      // (Dana in the passenger seat, never hurt: hunted by the Kastell, then she orders him after it)
+      { type: 'ridealong', id: 'dawnrun', driver: HERO, passenger: 'dana', car: 'lucy-sedan', electric: true, screen: 'PASSENGERS DETECTED: 3', insert: false, from: '@halcyon', route: ['@leavenworth_eddy', '@post-clinic', '@halcyon'], driveOff: false,
+        quarry: { car: 'kastell', name: 'The Kastell', flee: 40, hits: 6, crew: [{ who: 'w1', seat: 'driver' }, { who: 'w2', seat: 'passenger' }, { who: 'w3', seat: 'rear' }] },
+        chaser: 'The Goon Squad', chaserCars: ['gray-van'], chaserCount: 1, heat: 3, lose: false, why: 'They walked Dana back upstairs. She was furious.',
+        talk: turn(lines('M11.dawnrun'), 9, 'flee'), objective: '**Get Dana away** from the Kastell', checkpoint: true, sting: 'screech' },
+      ...setScene('raid', 'M11.raid', { interior: 'hotel-lobby', people: [HERO, 'doug', 'mandi', 'dana', 'w1', 'w2', 'w3'], sting: 'hit' }).map(dawn1413).map(inLobby),
+      ...setScene('curb11', 'M11.curb', { interior: 'hotel-lobby', people: [HERO, 'park', 'dana'] }).map(dawn1413),
       rel({ dana: 2, park: 1 }),
-      clock('08:00', 'rain-morning', 0),
+      clock('17:00', 'rain-dusk', 0),
       callStep('M11.offer', 'doug', { pickup: true }),
-      { type: 'robotaxi', id: 'to-park', from: '@halcyon', to: '@park-office', talk: TALK(lines('M11.taxi')), objective: "**Take** the Waymo to Park's office" },
-      clock('11:00', 'rain', 0),
       ...setScene('watch', 'M11.watch', { interior: 'office', people: [HERO, 'park'] }),
-      clock('17:50', 'rain-dusk', 0),
-      // (Goonstown, the owner 2 Dec: no walk to the meeting. Jensen Wong hands Jake the purple supercar in his garage under
-      // the Mega Corp tower, and Jake drives it to Market St)
       ...setScene('keys', 'M11.jensen', { interior: 'car-garage', people: [HERO, 'jensen'] }),
-      { type: 'place', at: '@emb_mission' },
-      { type: 'drive', to: '@market-st', radius: 14, objective: '**Drive** the purple supercar to the meeting on Market St' },
+      clock('17:42', 'rain-dusk', 0),
+      // (the supercar's first drive: Jay out in front on a dare, then round, and the van with him)
+      { type: 'ridealong', id: 'jayrace', driver: HERO, car: 'jensen-car', rain: true, from: '@emb_mission', route: ['@folsom_2nd', '@market-st'], driveOff: false,
+        quarry: { car: 'goon-blue', name: 'Jay', alert: 'Green light, Hotel.', flip: 38, hits: 8, backup: ['gray-van', 'mercer-sedan'], crew: [{ who: 'boyd', seat: 'driver' }] }, heat: 3, why: 'Jay put you in a wall, politely.',
+        talk: turn(lines('M11.jayrace'), 8, 'flip'), objective: '**Beat Jay** to Market Street', checkpoint: true, sting: 'roar' },
       ...streetScene('grab', 'M11.grab', { people: [HERO, 'kessler'] }),
-      // (Det. Doug's own car from Mission 10 on: the coupe)
-      { type: 'ridealong', id: 'last', driver: 'doug', car: 'doug-coupe', rain: true, route: ['@market-st', '@larkin_eddy', '@civiccenter', '@under280', '@body-shop'], talk: TALK(lines('M11.ride')),
-        objective: '**Take** the coupe to the body shop', checkpoint: true },
+      // (the last ride: Doug's argument word for word, with the Mayor's truck in the boot of it; then Doug goes after his own guy)
+      { type: 'ridealong', id: 'lastride', driver: 'doug', car: 'doug-coupe', rain: true, from: '@market-st', route: ['@sixth_folsom', '@body-shop'], driveOff: true,
+        quarry: { car: 'kastell', name: "The Mayor's truck", flee: 92, hits: 5, crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] },
+        chaser: "The Mayor's people", chaserCars: ['gray-van', 'goon-blue'], chaserCount: 2, heat: 4, lose: false, why: 'The Mayor got there before the body shop did.',
+        talk: turn(lines('M11.ride'), 22, 'flee'), objective: "**Outrun** the Mayor's truck, as Doug", checkpoint: true, sting: 'crash' },
       ...setScene('shop', 'M11.shop', { interior: 'body-shop', people: [HERO, 'doug', 'auntie', 'sal', 'junie'] }),
-      { type: 'fight', enemies: ['sal'], arena: '@body-shop', win: 'survive', timer: 12, rules: 'lesson', hp: 100, barks: lines('M11.struggle').map((l, i) => ({ ...l, at: [1, 6][i] ?? 9 })), objective: '**Struggle**', why: 'Sal walked him into the paint booth.' },
-      ...setScene('booth', 'M11.booth', { interior: 'paint-booth', people: [HERO, 'junie', 'auntie', 'sal'] }),
+      { type: 'fight', id: 'struggle', enemies: ['sal'], arena: '@body-shop', win: 'survive', timer: 12, rules: 'lesson', hp: 100, barks: lines('M11.struggle').map((l, i) => ({ ...l, at: [1, 6][i] ?? 9 })), objective: '**Struggle**', why: 'Sal walked him into the paint booth.' },
+      // (two steps by hand: the second one's shots are staged by number, from "I have four million people")
+      ...setScene('booth', 'M11.booth', { interior: 'paint-booth', people: [HERO, 'junie', 'auntie', 'sal'], to: 9 }),
+      ...setScene('booth-1', 'M11.booth', { interior: 'paint-booth', people: [HERO, 'junie', 'auntie', 'sal'], from: 9, first: false }),
       ...streetScene('rain1', 'M11.rain', { people: [HERO, 'kessler', 'boyd'], from: 0, to: 2, keep: true }),
-      { type: 'fight', enemies: ['kessler', 'boyd'], arena: '@body-shop', win: 'survive', timer: 30, rules: 'full', hp: 70, barks: lines('M11.rainfight').map((l, i) => ({ ...l, at: [1.2, 5.5, 8.5][i] ?? 10 + i * 3 })), objective: '**Survive** until help comes', why: 'They came for him in the rain.', sting: 'hit', checkpoint: true },
+      { type: 'fight', id: 'rainfight', enemies: ['kessler', 'boyd'], arena: '@body-shop', win: 'survive', timer: 15, rules: 'full', hp: 70, barks: lines('M11.rainfight').map((l, i) => ({ ...l, at: [1.2, 5.5, 8.5][i] ?? 10 + i * 3 })), objective: '**Survive** until help comes', why: 'They came for him in the rain.', sting: 'hit', checkpoint: true },
       ...streetScene('ruiz11', 'M11.rain', { people: [HERO, 'ruiz', 'kessler', 'boyd'], from: 2, first: false }),
       rel({ ruiz: 3, doug: -5 }),
     ] });
-  void RN;
 }
 
 // ── M12 · The Call ──
 {
   const u = unit('M12'); CUR = u;
-  mission('M12', { start: '@body-shop', stakes: 'Dana is not answering. She is done waiting in rooms.', passLine: 'It waited for me the whole time.',
+  const live = goonZoom('twist', 'M12.twist', [['mayor', 'backstage', 'The Mayor', 'every screen in the city'], ['player', 'car', 'HOTEL GUY', 'episode six']],
+    { title: 'GOON ZOOM · LIVE', as: { [HERO]: 'player' }, ev: { 3: [{ do: 'share', who: 'mayor', slide: { title: 'TONIGHT\'S VOTE', lines: ['KILL HIM', 'Let him cook: 12%'], big: '88%' } }], 6: [{ do: 'unshare', who: 'mayor' }] } });
+  const bus = lines('M12.bus');
+  mission('M12', { start: '@body-shop', stakes: 'Dana is not answering. The whole city is.', passLine: 'It waited for me the whole time.',
     steps: [
       countdown(u),
-      callStep('M12.missing', 'park', { pickup: true }),
-      { type: 'ridealong', id: 'chase', driver: 'ruiz', car: 'ruiz-car', rain: true, chaser: "Doug's last car", chaserCar: 'doug-sedan', chaserCars: ['doug-sedan', 'goon-blue'], chaserCount: 2, why: "Doug's last car boxed you in.",
-        route: ['@third_16', '@folsom_2nd', '@sixth_folsom', '@octavia', '@city-hall'], talk: TALK(lines('M12.chase')), objective: "**Lose** Doug's last car: get to City Hall", checkpoint: true, sting: 'siren',
-        during: [{ ...callStep('M12.dana', 'dana'), at: 44, pickup: true }] },
+      // (the city hunts him: its sweeper, its patrol cars; Park's call as Ruiz pulls away; the raised bridge's barrier to go through)
+      { type: 'ridealong', id: 'cityhunt', driver: 'ruiz', car: 'ruiz-car', rain: true, from: '@body-shop', route: ['@channel_4th', '@king_4th'], driveOff: false,
+        chaser: 'San Francisco', chaserCars: ['white-van', 'ruiz-car', 'ironbay'], chaserCount: 3, heat: 4, lose: false, why: 'You were removed while in motion.',
+        talk: TALK(lines('M12.hunt')), objective: '**Outrun the city** to King and Fourth', checkpoint: true, sting: 'siren',
+        during: [{ ...callStep('M12.missing', 'park'), at: 1, pickup: true }, { type: 'roadblock', at: '@channel_4th', kind: 'police', cars: 2, crew: 0, ram: true, ramSpeed: 11, text: 'The bridge is **closed**. Go through it' }] },
+      ...streetScene('gary12', 'M12.gary', { people: [HERO, 'gary', 'ruiz'] }),
+      // (the purple car: he hunts the Mayor's truck; every screen turns pink (the live call, over the drive); the truck turns round;
+      // Dana rings from the hood of her car. The turn comes after the twist's last line)
+      { type: 'ridealong', id: 'mychat', driver: HERO, car: 'jensen-car', rain: true, from: '@king_4th', route: ['@sixth_folsom', '@city-hall'], driveOff: false,
+        quarry: { car: 'kastell', name: 'The Mayor', alert: 'Pink truck. Dead ahead.', flip: 44, hits: 9, backup: ['goon-blue', 'gray-van'], crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] }, heat: 4, why: 'Chat decided.',
+        talk: TALK(lines('M12.mychat')).map((l, i) => (i === 2 ? { ...l, after: 'flip' } : l)), objective: "**Hunt** the Mayor's truck", checkpoint: true, sting: 'roar',
+        during: [{ ...live, live: true, at: 11 }, { ...callStep('M12.dana', 'dana'), at: 78, pickup: true }] },
+      // (the bus, at last: heard and felt as the car stops)
+      { ...sayStep(bus[0]), id: 'bus', sting: 'crash', shake: 1, slowmo: 1.6 },
+      { ...sayStep(bus[1]), id: 'bus-1' },
       ...streetScene('stock', 'M12.stock', { people: [HERO, 'park', 'dana', 'ruiz'] }),
       rel({ dana: 2, park: 2, ruiz: 1 }),
     ] });
@@ -895,61 +917,79 @@ function kastellDebut(steps) {
 // ── N6 · Night Six ──
 {
   const u = unit('N6'); CUR = u;
-  mission('N6', { start: '@halcyon', stakes: 'Nobody goes back to the hotel on the news.', passLine: 'The call comes from Doug, not Dana.',
+  mission('N6', { start: '@halcyon', stakes: 'Nobody goes back to the hotel on the news.', passLine: 'The television was never off.',
     steps: [
       countdown(u),
       callStep('N6.ritual', 'park', { to: 1, pickup: true }),
       ritual(u, 'call', {
         room: setScene('hall6', 'N6.ritual', { interior: 'hotel-corridor', people: [HERO, 'ruiz'], from: 1, to: 5 }),
-        call: [{ type: 'call', who: 'doug', ring: 6, lines: lines('N6.ritual', 5), pickup: true, role: 'the room phone' }] }, { visitor: 'ruiz', caller: 'doug' }),
+        call: [{ type: 'call', who: 'doug', ring: 4, lines: lines('N6.ritual', 5), pickup: true, role: 'the room phone' }] }, { visitor: 'ruiz', caller: 'doug' }),
+      // (the Mayor cut: the hotel television wakes up pink: the two of them alone, for the first time)
+      goonZoom('tv6', 'N6.tv', [['mayor', 'backstage', 'The Mayor', 'on your television'], ['player', 'study', 'Jake', 'Room 1412']],
+        { title: 'CHANNEL 1 · GOONSTOWN', as: { [HERO]: 'player' }, ev: { end: [{ do: 'freeze', who: 'mayor' }, { do: 'wait', secs: 0.8 }] } }),
     ] });
 }
 
 // ── M13 · The City Doesn't Belong to You ──
 {
   const u = unit('M13'); CUR = u;
-  mission('M13', { vehicle: 'jensen-car', start: '@halcyon', verbs: ['fight', 'drive'], stakes: 'Price signs at eight, in front of cameras.', passLine: 'Ask me in thirteen years.',
+  const turn = (ls, n, ev) => TALK(ls).map((l, i) => (i === n ? { ...l, after: ev } : l));
+  mission('M13', { vehicle: 'jensen-car', start: '@halcyon', verbs: ['fight', 'drive'], stakes: 'Three crews, one pier, eight o\'clock.', passLine: 'Ask me in thirteen years.',
     steps: [
       dayCard(u), countdown(u),
-      ...setScene('morning', 'M13.morning', { interior: 'hotel-room', people: [HERO] }),
-      ...setScene('partners', 'M13.partners', { interior: 'office-car', people: ['doug'] }),
-      clock('11:00', 'hard-day', 0),
+      goonZoom('zoom5', 'M13.zoom', [['mayor', 'backstage', 'The Mayor', 'Goonstown'], ['doug', 'car', 'Detective', 'late'], ['price', 'boardroom', 'Nolan Price', 'a friend of the city'], ['che', 'exec', 'FIFTH FLOOR', 'camera: ceiling', { blur: true }], ['gary', 'startup', 'Gary (Parking)', 'sideways'], ['kessler', 'van', 'Kessler', 'counting']],
+        { as: { 'che-voice': 'che' }, title: 'GOON ZOOM · The pier (recurring)', ev: { 4: [{ do: 'freeze', who: 'price' }] } }),
       ...setScene('bill', 'M13.falls', { interior: 'noodle-counter', people: ['hoang', 'doug'] }),
-      clock('13:00', 'hard-day', 0),
-      // (Goonstown: Jake at the wheel of the purple supercar, not the Waymo)
-      { type: 'place', at: '@halcyon' },
-      { type: 'drive', to: '@park-office', radius: 14, objective: '**Drive** the purple supercar to meet Dana and Park' },
+      clock('18:10', 'golden-hard', 0),
       ...setScene('table', 'M13.table', { interior: 'office', people: [HERO, 'dana', 'park'] }),
-      clock('16:00', 'afternoon-hard', 0),
-      ...setScene('footage', 'M13.footage', { interior: 'office', people: [HERO, 'park', 'dana'], to: 4 }),
-      // (C4, the lead: Stitch's flip is SEEN: her call from the holding cell, the station's interview room, unmasked, on
-      // the phone; Park's side heard on the line)
-      ...setScene('cell13', 'M13.footage', { interior: 'station', people: ['w3'], from: 4 }).map((c) => (c.set ? { ...c, set: { ...c.set, people: c.set.people.map((p) => (p.who === 'w3' ? { ...p, pose: 'phone', prop: 'phone', at: [0, 0.6], face: 0 } : p)) } } : c)),
-      clock('18:00', 'golden-hard', 0),
-      { type: 'ridealong', id: 'raid', driver: 'ruiz', car: 'ruiz-car', route: ['@emb_bryant', '@mission_rock', '@third_16', '@cold-storage'], talk: TALK(lines('M13.raid')), objective: '**Take** the patrol car to the waterfront', sting: 'siren' },
+      ...setScene('footage', 'M13.footage', { interior: 'office', people: [HERO, 'park', 'dana'] }),
+      clock('18:50', 'golden-hard', 0),
+      // (both at once: he hunts the cold truck, the department hunts him. Nobody can take the truck out: it reaches its dock)
+      { type: 'ridealong', id: 'truckrun', driver: HERO, passenger: 'ruiz', car: 'jensen-car', from: '@emb_bryant', route: ['@mission_rock', '@cold-storage'], driveOff: false,
+        quarry: { car: 'white-van', name: 'The cold truck', alert: 'Victor is the next box on it.', hits: 12 },
+        chaser: 'Every unit in the city', chaserCars: ['ruiz-car', 'ruiz-car', 'mercer-sedan'], chaserCount: 3, heat: 4, lose: false, why: 'The hostage was rescued.',
+        talk: TALK(lines('M13.truckrun')), objective: '**Hunt** the cold truck to the pier', checkpoint: true, sting: 'siren',
+        during: [{ ...callStep('M13.stitch', 'w3'), at: 52, pickup: true }] },
       // (BRIEF 4c: the rescue. Jake goes in alone, with what he knows: the truck's cold, the robotaxis, Doug's knock, a game player's map)
       clock('19:20', 'golden-hard', 0),
       ...streetScene('dock', 'M13.dock', { people: [HERO, 'ruiz'] }),
-      { type: 'search', at: '@cold-storage', label: 'book four robotaxis to the gate', secs: 3, prop: false, objective: '**Block** the gate: four robotaxis', checkpoint: true },
+      { type: 'search', id: 'taxis13', at: '@cold-storage', label: 'book four robotaxis to the gate', secs: 3, prop: false, objective: '**Block** the gate: four robotaxis', checkpoint: true },
+      // (Kessler finishes his count)
+      ...streetScene('one', 'M13.one', { people: [HERO, 'mayor', 'gary', 'kessler'] }),
+      { type: 'ridealong', id: 'onerun', driver: HERO, car: 'jensen-car', from: '@cold-storage', route: ['@third_16', '@mission_rock', '@cold-storage'], driveOff: false,
+        quarry: { car: 'kastell', name: 'The Mayor', flee: 48, hits: 4, crew: [{ who: 'mayor', seat: 'driver' }], out: lines('M13.onerun')[11] },
+        chaser: 'Everybody', chaserCars: ['goon-blue', 'ruiz-car', 'mercer-sedan'], chaserCount: 3, heat: 5, lose: false, why: 'Everything hit you.',
+        talk: turn(lines('M13.onerun', 0, 11), 8, 'flee'), objective: '**Drag all three crews** off the dock', checkpoint: true, sting: 'crash', shake: 1, slowmo: 1.8,
+        during: [{ type: 'roadblock', at: '@mission_rock', kind: 'police', cars: 3, crew: 0, ram: true, ramSpeed: 11, text: 'Pier **closed**. Go through it' }] },
+      clock('19:38', 'golden-hard', 0),
       // (Goonstown C3: Mandi's Act III: the dock, Duke's round two and Rocky, her match; she sends Jake to the door)
       ...streetScene('rocky', 'M13.rocky', { people: [HERO, 'mandi', 'duke', 'w2'], sting: 'hit' }),
-      ...streetScene('door', 'M13.door', { people: [HERO, 'ruiz'], to: 7 }),
-      ...streetScene('door2', 'M13.door', { people: [HERO], from: 7, at: 'cold-side-door' }),
+      ...streetScene('knock', 'M13.door', { people: [HERO, 'ruiz'], first: false }),
+      { type: 'fight', id: 'count', enemies: ['kessler'], arena: '@cold-storage', win: 'survive', timer: 13, rules: 'full', hp: 80, barks: lines('M13.count').map((l, i) => ({ ...l, at: [0.8, 4.2, 7.6, 10.2][i] })),
+        objective: '**Get past** Kessler. He has lost count', why: 'Kessler counted you out.', sting: 'hit', checkpoint: true },
       ...setScene('floor', 'M13.victor', { interior: 'cold-storage', people: [HERO], to: 1 }),
-      { type: 'search', at: '@cold-storage', label: 'find the office, up by the stairs', secs: 3, prop: false, objective: '**Find** the office over the floor' },
+      { type: 'search', id: 'office13', at: '@cold-storage', label: 'find the office, up by the stairs', secs: 3, prop: false, objective: '**Find** the office over the floor' },
       ...setScene('victor13', 'M13.victor', { interior: 'cold-storage', people: [HERO, 'victor'], from: 1 }),
-      { type: 'search', at: '@cold-storage', label: 'lift Victor', secs: 3, prop: false, objective: '**Lift** Victor' },
+      { type: 'search', id: 'lift13', at: '@cold-storage', label: 'lift Victor', secs: 3, prop: false, objective: '**Lift** Victor' },
       ...setScene('carry', 'M13.carry', { interior: 'cold-storage', people: [HERO, 'victor'], to: 2, first: false }),
-      { type: 'npc', who: 'doug', at: { rel: 'player', right: 0, fwd: 20 } },
+      { type: 'npc', id: 'doug-far', who: 'doug', at: { rel: 'player', right: 0, fwd: 20 } },
       ...streetScene('dock2', 'M13.carry', { people: [HERO, 'mandi', 'ruiz', 'victor'], from: 2, at: 'cold-side-door' }),
-      { type: 'npc', who: 'doug', remove: 'doug' },
-      clock('19:50', 'violent-dusk', 0),
+      { type: 'npc', id: 'doug-gone', who: 'doug', remove: 'doug' },
+      clock('19:54', 'violent-dusk', 0),
+      // (the last chase: one car, one man)
+      { type: 'ridealong', id: 'bookrun', driver: HERO, car: 'jensen-car', from: '@cold-storage', route: ['@third_16', '@mission_rock'],
+        chaser: 'doug', chaserCar: 'doug-black', chaserCount: 1, heat: 5, lose: false, why: 'Doug took the book.',
+        talk: TALK(lines('M13.bookrun')), objective: '**Lead Doug away** from Victor, to the water', checkpoint: true, sting: 'roar' },
       ...streetScene('edge', 'M13.edge', { people: [HERO, 'doug'], keep: true }),
-      { type: 'fight', enemies: ['doug'], arena: '@water-edge', win: 'ko-all', rules: 'full', hp: 70, climax: true, barks: lines('M13.fight').map((l, i) => ({ ...l, at: [0.6, 5, 10, 15, 21, 27][i] ?? 30 + i * 5 })), objective: '**Defeat Doug** without killing him', why: 'Doug was the stronger man. Jake has to last.', checkpoint: true, sting: 'hit' },
+      { type: 'fight', id: 'dougfight', enemies: ['doug'], arena: '@water-edge', win: 'ko-all', rules: 'full', hp: 70, climax: true, barks: lines('M13.fight').map((l, i) => ({ ...l, at: [0.6, 5, 10, 15, 21, 27][i] ?? 30 + i * 5 })), objective: '**Defeat Doug** without killing him', why: 'Doug was the stronger man. Jake has to last.', checkpoint: true, sting: 'hit' },
+      // (Z6: Doug's phone, Stitch's link: Jake is let in, and it goes out to every screen in the city)
+      goonZoom('zoom6', 'M13.waiting', [['mayor', 'backstage', 'The Mayor', 'Goonstown'], ['w3', 'boardroom', 'Stitch (minutes)', 'holding cell two'], ['price', 'greenroom', 'Nolan Price', 'signing in one minute'], ['che', 'exec', 'FIFTH FLOOR', 'camera: ceiling', { blur: true }], ['gary', 'startup', 'Gary (Parking)', 'sideways'], ['player', 'lot', 'Hotel Guy', 'waiting to be let in', { late: true }]],
+        { as: { 'che-voice': 'che', [HERO]: 'player' }, title: 'HOTEL GUY IS WAITING TO BE LET IN', ev: {
+          3: [{ do: 'join', who: 'player' }], 7: [{ do: 'share', who: 'w3', slide: { title: 'LIVE ON EVERY SCREEN IN THE CITY', lines: ['Recorded', 'Minuted', 'Four million watching'], big: 'LIVE' } }], 9: [{ do: 'unshare', who: 'w3' }],
+          10: [{ do: 'unblur', who: 'che' }], 14: [{ do: 'share', who: 'w3', slide: { title: 'LET HIM COOK', lines: ['Kill him: 3%'], big: '97%' } }], 15: [{ do: 'unshare', who: 'w3' }], end: [{ do: 'drop', who: 'mayor' }, { do: 'wait', secs: 0.6 }] } }),
       ...streetScene('knees', 'M13.knees', { people: [HERO, 'doug', 'park', 'ruiz', 'dana'], first: false }),
       rel({ dana: 2 }),
     ] });
-  // (Goonstown: no walk left in it, the owner 2 Dec; the dock2 scene is played at the side door, the edge at the water)
 }
 
 // ── M14 · Hotel Week ──
@@ -993,9 +1033,12 @@ function kastellDebut(steps) {
       // (the owner, 2 Dec: whoever beats Goonstown knows there is more coming: after the last scene a beat of black, then
       // TO BE CONTINUED... in the title's violet chrome (Mog City cinegrade.js styles the cards), held, then the credits)
       { type: 'wait', secs: 1.2 },
+      // (the Mayor cut: House Cleaning, after the laugh: the tiles go black one by one; Hotel Guy was never the target)
+      goonZoom('rollcall', 'N7.roll', [['mayor', 'backstage', 'The Mayor', 'Goonstown'], ['price', 'boardroom', 'Nolan Price', 'in custody'], ['che', 'exec', 'FIFTH FLOOR', 'in custody'], ['doug', 'car', 'Detective', 'in custody'], ['kessler', 'lot', 'Kessler', 'in custody'], ['gary', 'startup', 'Gary (Parking)', 'sideways']],
+        { title: 'GOON ZOOM · Leadership weekly', ev: { 1: [{ do: 'drop', who: 'price' }], 2: [{ do: 'drop', who: 'che' }], 3: [{ do: 'drop', who: 'doug' }], 4: [{ do: 'drop', who: 'kessler' }, { do: 'wait', secs: 0.8 }] } }),
       { type: 'transition', text: 'TO BE CONTINUED...', secs: 4, sting: 'whoosh' },
       { type: 'actEnd', title: 'GOONSTOWN', heading: words('He waited 13 years to play {GTA}. He spent a week living it.'),
-        story: ['Doug is in custody. Price was detained at his own signing. Victor reopens on Saturday, and his book is in evidence.', 'The case will run for years. The countdown reached zero with Jake in Room 1412, laughing.'],
+        story: ['Doug, Price and the Chief are in custody. Victor reopens on Saturday, and his book is in evidence.', 'The man in the pink mask was a stunt double. The countdown reached zero with Jake in Room 1412, laughing.'],
         stats: [{ label: 'Nights', value: '7' }, { label: 'Favors filmed', value: String(FAVORS.length) }, { label: 'Made it with', value: '4 minutes' }, { label: 'Waited', value: '13 years' }] },
     ] });
 }
