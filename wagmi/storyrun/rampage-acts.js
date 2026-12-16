@@ -52,7 +52,13 @@ const MASKED = new Set(['Duke', 'Kessler', 'Mercer']);
 const WOMEN = new Set(['Whiteout', 'Rocky', 'Stitch']);
 const GOON_KIT = ['balaclava-black', 'goggles', 'gloves', 'all-black'];
 
+// (the Mayor cut: left half way (a restart, a quit, a fail) the crew's cars are put away with it: with hunters on him they
+// went on after him through whatever came next)
 export async function runActRampage(R, d0, t) {
+  const X = { done: false, undo: null };
+  try { return await actRampage(R, d0, t, X); } finally { if (!X.done) try { X.undo?.(); } catch (e) { console.warn('[rampage] undo', e); } }
+}
+async function actRampage(R, d0, t, X) {
   const d = normRampage(d0);
   const site = ACT_SITES[d.anchor];
   if (!site) { console.warn('[rampage] no act site', d.anchor); return { outcome: null }; }
@@ -78,6 +84,7 @@ export async function runActRampage(R, d0, t) {
   // (the Mayor cut: `wear`, the car he has for this one when it is not the mission's own: M07's market and Polk in the MEGA 7,
   // R4 before them in Doug's coupe)
   if (d0.wear) try { const id = String(R.carModels?.[d0.wear] || `hotel/${d0.wear}`).replace(/^hotel\//, ''), RD = await import('./ride.js'), H = await import('./vehicles/hotel-cars.js'), TN = await import('./vehicles/tune.js'); await H.preloadHotelCars([id]); const hc = H.buildHotelCar(THREE, id); if (hc) RD.wearHotel(THREE, car, hc, R.rides?.[d0.wear] || null, TN.driveTune); note('wear', id); } catch (e) { console.warn('[rampage] wear', e); }
+  const figs = {};
   const passenger = d.passenger ? await seatPassenger(R, R.castName(d.passenger) || d.passenger) : null;
   if (passenger) noGaze(passenger);
   // (played as Doug (R4): Doug at the wheel of his coupe, Jake beside him in the passenger seat)
@@ -93,6 +100,7 @@ export async function runActRampage(R, d0, t) {
   const chase = pu.start({ heat: 1, kind: 'suits', count: models.length, lose: false, plain: true, press: true, models, from: { x: a0.x, z: a0.z }, calm: 1e6, reinforce: false });
   if (!chase) { console.warn('[rampage] pursuit did not start'); return { outcome: null }; }
   W.rampage.chase = chase;
+  X.undo = () => { for (const f of Object.values(figs)) try { unseatFrom(R, f); } catch {} if (passenger) try { unseatFrom(R, passenger); } catch {} try { asDoug?.undo(); } catch {} try { chase.stop(); } catch {} for (const c of cleanups) try { c(); } catch {} document.body.classList.remove('rampage-on'); cutOn(W, false); if (W.rampage) W.rampage.state = 'done'; };
   const cars = models.map((_, i) => chase.car(i)).filter(Boolean);
   if (!cars.length) { chase.stop(); return { outcome: null }; }
   const hold = (P) => { P.farT = -1e6; };
@@ -106,7 +114,7 @@ export async function runActRampage(R, d0, t) {
   W.rampage.kastell = K;
   const place = (P, s, lat, h = null, speed = 0) => { const p = offsetAt(route, s, lat); Object.assign(P, { x: p.x, z: p.z, h: h ?? p.h, s, y: ground(p.x, p.z), speed, pitch: 0, roll: 0, vx: 0, vz: 0 }); };
   // ---------------------------------------------------------------- the crew, seated
-  const figs = {}, carOf = {};
+  const carOf = {};
   const seatsOf = (i) => { const P = cars[i]; if (Ks[i]?.marks) return Ks[i].marks; const cs = {}; try { P.group.updateMatrixWorld(true); for (const [k, o] of Object.entries(P.seats || {})) if (o) { const v = o.getWorldPosition(V()); P.group.worldToLocal(v); cs[k] = [v.x, v.y, v.z]; } } catch {} return cs; };
   for (const [who0, seat, ci = 0] of (d0.seats || cast.seats)) {
     const who = R.castName(who0) || who0, P = cars[ci]; if (!P) continue;
@@ -226,6 +234,8 @@ export async function runActRampage(R, d0, t) {
       while (ti < timed.length && el >= timed[ti].at) speak(timed[ti++]);
       const dist = Math.hypot(lead.x - car.position.x, lead.z - car.position.z);
       W.rampage.dist = Math.round(dist);
+      // (turned on him, it can still be stopped: his blows count on)
+      if (flipT && d.goal === 'intercept' && interceptState(St, { dist, hits: K.hits || 0, stage: K.stage || 0, t: el }) === 'stopped') { if (!stopT) { stopT = nowT; try { chase.wreck(0); } catch {} note('stopped'); } return nowT - stopT > 2600; }
       if (flipT) return el - flipT > (FL.secs || 25) || el > d.cap + (FL.secs || 25);
       // (V2.2: ALONGSIDE: his car level with the crew's, side by side, a lens from beside the pair once (and again after
       // 15 s): the crash director's side dolly on the two of them, at the game's own pace)
@@ -279,7 +289,7 @@ export async function runActRampage(R, d0, t) {
   try { asDoug?.undo(); } catch {}
   try { chase.stop(); } catch {}
   for (const u of unmovers) try { u(); } catch {}
-  document.body.classList.remove('rampage-on');
+  document.body.classList.remove('rampage-on'); X.done = true;
   W.rampage.state = 'done';
   setTimeout(() => { for (const c of cleanups) try { c(); } catch {} }, d.keepSet ? 1e9 : 25000);
   if (d.then && typeof d.then === 'object' && d.then.type === 'pursuit' && R.run) { note('then', 'pursuit'); await R.run(d.then, t); }

@@ -387,8 +387,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(isHero || !/milo/i.test(raw) ? 0.9 : 0.6, isHero || !/milo/i.test(raw) ? 0.9 : 0.6), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false }));
     blob.rotation.x = -PI / 2; blob.renderOrder = 1; S.scene.add(blob); P.blob = blob;
     P.isHero = isHero; S.people.set(raw, P);
-    // (their arms after their clip, every frame: a hug, a hand held)
-    fig.post = () => { if (active === S || S.inGrid) arms(S, P); };
+    // (their arms after their clip, every frame: a hug, a hand held. Not while they sit in a car: the wheel's own hold is kept)
+    if (!(fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat)) fig.post = () => { if (active === S || S.inGrid) arms(S, P); };
   }
   function act(S, list) {
     for (const a of list || []) {
@@ -1376,7 +1376,10 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       if (S && !S.shown) { S.shown = true; S.clock = 0; S.last = now(); for (const P of S.people.values()) if (P.walk) P.walk.t0 = null; }
       if (S && active !== S) S.last = now();
       // (a person in two sets stands in the one being drawn)
-      if (S && active !== S) for (const P of S.people.values()) if (P.fig.root.parent !== S.scene) { S.scene.add(P.fig.root); place(S, P); pose(S, P); }
+      if (S && active !== S) for (const P of S.people.values()) if (P.fig.root.parent !== S.scene) {
+        // (the Mayor cut: taken here out of a car, or off the street: given back after, as stand() has the others given back)
+        const f = P.fig; if (!moved.has(f)) moved.set(f, { parent: app.scene, pos: f.root.position.clone(), rot: f.root.rotation.y, h: f.heading, vis: false });
+        delete f.root.userData.inSeat; S.scene.add(f.root); f.post = () => { if (active === S || S.inGrid) arms(S, P); }; place(S, P); pose(S, P); }
       active = S; if (!S) frameCam = null;
       for (const P of S ? S.people.values() : []) if (P.fig) P.fig.root.visible = !P.hidden;
     },

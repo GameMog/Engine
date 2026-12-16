@@ -76,7 +76,7 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   const wallAt = (x, z, nx, nz, half = 5) => { let kerb = null; for (let r = 2; r < 24; r += 0.5) { const px = x + nx * r, pz = z + nz * r; if (kerb == null) { if (walk(px, pz)) kerb = r; else continue; } if (solid(px, pz, ground(px, pz))) { let q = r; for (let k = 0; k < 4; k++) { const t = q - 0.125; if (solid(x + nx * t, z + nz * t, ground(px, pz))) q = t; else break; } return q - kerb > 1.2 ? { r: q + 0.3, kerb } : null; } } const e = kerb ?? Math.max(4, half + 1); return { r: e + 0.9, kerb: e, post: true }; }; // (open ground, the water's side, a yard: a post at the road's edge)
   const basis = (mesh, i, cx, cy, cz, sx, sy) => { M.makeBasis(X.clone().multiplyScalar(sx), Y.clone().multiplyScalar(sy), Z); M.setPosition(cx, cy, cz); mesh.setMatrixAt(i, M); };
   function build(s) {
-    const w = wallAt(s.x, s.z, s.nx, s.nz, s.half); if (!w || !free.length) return; const h = s.h, wx = s.x + s.nx * w.r, wz = s.z + s.nz * w.r; for (const o of made.values()) if (Math.hypot(o.x - wx, o.z - wz) < (w.post ? 24 : 9)) return; // (a corner's two streets: one sign)
+    const w = wallAt(s.x, s.z, s.nx, s.nz, s.half); if (!w) return; if (!free.length) { done.delete(s.id); return; } const h = s.h, wx = s.x + s.nx * w.r, wz = s.z + s.nz * w.r; for (const o of made.values()) if (Math.hypot(o.x - wx, o.z - wz) < (w.post ? 24 : 9)) return; // (a corner's two streets: one sign)
     const i = free.pop(), y = ground(wx - s.nx, wz - s.nz), blade = !!w.post || h % 10 < 3, tall = (h >> 5) % 3;
     const b = (h >> 8) % (blade ? BLADES.length : SIGNS.length), c = blade ? BLADES[b][1] : SIGNS[b][2], up = w.post ? 4.3 + tall * 0.3 : blade ? 5.6 + tall * 0.5 : 4.1 + tall * 0.25;
     if (blade) { uvA.setXYZW(i, b / 8, 0, 1 / 8, 0.5); X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(signs, i, wx - s.nx * (w.post ? -0.62 : 0.85), y + up, wz - s.nz * (w.post ? -0.62 : 0.85), 1.25, w.post ? 2.6 : 3.1); }
@@ -103,7 +103,7 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   let dirty = false, stopped = false, lastScan = 0, sx = 1e9, sz = 1e9, frames = 0;
   function scan(x, z) {
     const a1 = actOf(), all = a1 !== act; act = a1; // (a new act: every front hung again)
-    for (const [id, o] of made) if (all || Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts, boards]) m.setMatrixAt(o.i, zero); if (o.b != null) { boards.setMatrixAt(o.b, zero); freeB.push(o.b); } free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
+    for (const [id, o] of made) if (all || Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts]) m.setMatrixAt(o.i, zero); if (o.b != null) { boards.setMatrixAt(o.b, zero); freeB.push(o.b); } free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
     for (let i = todo.length - 1; i >= 0; i--) if (Math.hypot(todo[i].x - x, todo[i].z - z) > R_OUT) { done.delete(todo[i].id); todo.splice(i, 1); }
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), links = new Set(); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const l of cells.get(key(cx + a, cz + b)) || []) links.add(l);
     for (const l of links) { const [a, b, n] = G.links[l], A = N(a), B = N(b), dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz); if (len < 22) continue; const ux = dx / len, uz = dz / len, main = MAIN.test(String(G.names?.[n] || ''));
@@ -115,7 +115,7 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
     const night = Math.max(0, Math.min(1, ((window.NYC?.cityUniforms?.uInteriorGlow?.value ?? 0) - 0.85) / 0.35)), inSet = !!W.hwInSet?.(), on = night > 0.02 && !inSet;
     uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
     const p = app.cameraSystem.camera.position, now = performance.now(); if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
-    const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
+    const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length && free.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
     if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts, boards]) { m.count = m === boards ? BCAP : CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; uvB.needsUpdate = true; }
   }
   for (const m of [signs, glows, spills, posts, boards]) for (let i = 0; i < (m === boards ? BCAP : CAP); i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
