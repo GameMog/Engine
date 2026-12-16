@@ -283,7 +283,7 @@ const actEndCard = O({
 // (Hotel Week: a line said on a ride, in turn as it drives: its pause is the silence before it, its favor goes in the log)
 const TALK_LINE = O({ who: R('castRef'), text: R('speech'), secs: N(0.5, 20), ...DLV, pause: N(0, 6), favor: O({ id: R('slug'), label: S(60), verb: E(['carry', 'hold', 'honk', 'drive', 'wait']) }, ['id']),
   shoot: { ...B, description: 'Goonstown: the passenger gunner fires once as the line ends (a ride with a gunner)' },
-  after: E(['crest', 'jump', 'landed', 'wreck', 'gate'], { description: "Goonstown C2: the line waits for its ride's set-piece moment" }),
+  after: E(['crest', 'jump', 'landed', 'wreck', 'gate', 'flip', 'flee', 'out'], { description: "Goonstown C2: the line waits for its ride's set-piece moment" }),
   screen: S(48, { description: "Goonstown C2: the car's screen changes to these words as the line ends (a close insert on it)" }) }, ['who', 'text']);
 // (Goonstown V2.2 Act II: a taunt's fields, its lines, the goose chase's stop; the nested rampage and fight are the
 // steps' own fields, checked by Mog City's pack check (act2-rules.js gooseErrors))
@@ -560,6 +560,11 @@ const STEPS = fx(['drive', 'stops', 'pursuit', 'tail', 'tow', 'timer', 'fight', 
       barks: A(O({ who: R('castRef'), text: R('speech'), ...DLV, on: E(['hit', 'wreck']) }, ['who', 'text']), 12, 0, { description: 'Goonstown C2: her lines on a hit or a wreck, never over the talk' }) }),
     // (Goonstown C2: a set piece the engine stages on this ride (its geometry is the engine's, by city): the Hyde Street Jump)
     lose: { ...B, description: 'false: the chasing crew cannot be lost (a set piece that ends at its place)' },
+    // (the Mayor cut, 16 Dec: quarry.js: one of theirs out in front that he hunts, while chaserCars hunt him. flip: s until it turns
+    // on him (backup: who joins it then); flee: the other way about, they hunt him that long, then break off and it runs)
+    quarry: O({ car: S(48, { pattern: '^[a-z0-9-]{1,48}$' }), name: S(40), alert: S(60), flip: N(8, 240), backup: A(S(48, { pattern: '^[a-z0-9-]{1,48}$' }), 3), flee: N(8, 240), hits: N(1, 12), flag: R('flag'),
+      crew: A(O({ who: R('castRef'), seat: E(['driver', 'passenger', 'rear', 'rear2']) }, ['who', 'seat']), 3), flipLine: R('tauntLine'), fleeLine: R('tauntLine'), out: R('tauntLine') }, ['car']),
+    press: { ...B, description: 'false: this chase may fall behind him' },
     setpiece: E(['hyde-jump'], { description: "Goonstown C2: the Hyde Street Jump: the van leads up Hyde, the crest at Filbert over a cable car, the Goon car's crash, the Pier 45 gate" }),
     insert: { ...B, description: 'false: no close insert on the car screen as its words wake' }, why: R('line'), nav: B, rain: B, drink: O({ prompt: S(80), dosed: B, flag: R('flag') }, ['prompt']), objective: R('objective'), flag: R('flag') }, ['driver', 'route']),
   // a favor for the driver: carry this (to a place), hold that, honk (after cue s), drive round the block (to), wait here.
@@ -599,7 +604,7 @@ const STEPS = fx(['drive', 'stops', 'pursuit', 'tail', 'tow', 'timer', 'fight', 
   // while Mandi films; flag set on success (polkClip), the success and fail lines); a line's `at` may be the cut-in's
   // shot by its id (glass, hi, fog, ram, market, chain, rip, train, wash ...))
   rampage: step('rampage', { anchor: S(64), act: E(RAMPAGE_ACTS), car: E(RAMPAGE_CARS), cars: A(E(RAMPAGE_CARS), 3, 1), switchTo: ONE(E(['kastell', 'goon-blue']), { const: false }),
-    crew: A(R('castRef'), 4, 1), playAs: E(['jake', 'doug']), passenger: R('castRef'), gunner: R('castRef'), goal: E(RAMPAGE_GOALS), cap: N(20, 240), objective: R('objective'),
+    crew: A(R('castRef'), 4, 1), playAs: E(['jake', 'doug']), passenger: R('castRef'), gunner: R('castRef'), hunters: A(E(RAMPAGE_CARS), 3), huntHeat: N(1, 5), flip: O({ at: N(8, 240), secs: N(8, 60), line: R('tauntLine') }, ['at']), goal: E(RAMPAGE_GOALS), cap: N(20, 240), objective: R('objective'),
     profile: E(['jay', 'women']), heat: B, keepHeat: B, keepSet: B, pace: N(4, 20),
     lines: A(O({ who: R('castRef'), text: S(300), at: ONE(N(0, 240), S(24, { pattern: '^[a-z][a-z0-9-]{0,23}$' })), radio: B }, ['who', 'text']), 40),
     barks: O({}, [], { additionalProperties: A(O({ who: R('castRef'), text: S(300), radio: B }, ['who', 'text']), 8), description: 'the event\'s bark pools by name: far, near, heat (COVER and HEAT), recHold, recBreak (the record meter)' }),

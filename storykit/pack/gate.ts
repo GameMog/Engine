@@ -1116,6 +1116,9 @@ export function toRunnerPack(pack: PackV2, opts: { cast?: Record<string, string>
     if (s.type === 'wallchime') { if (o.lines) o.lines = lns(o.lines); if (o.after) o.after = lns(o.after); if (o.who) o.who = name(o.who); if (o.jake) o.jake = name(o.jake); }
     if (s.type === 'rampage') { if (o.gunner) o.gunner = name(o.gunner); if (o.barks) o.barks = ramp({ barks: o.barks }).barks; if (o.record) o.record = ramp({ record: o.record }).record; }
     if (s.type === 'rampage') { if (o.crew) o.crew = o.crew.map(name); if (o.passenger) o.passenger = name(o.passenger); if (o.lines) o.lines = o.lines.map((l: Json) => ({ ...l, who: name(l.who) })); if (o.outcomes) o.outcomes = Object.fromEntries(Object.entries(o.outcomes as Record<string, Json>).map(([k, v]) => [k, v?.line ? { ...v, line: { ...v.line, who: name(v.line.who) } } : v])); if (o.then) o.then = step(o.then); }
+    // (the Mayor cut: a ride's quarry: its people and its lines by display name; the engine seats [who, seat])
+    if (o.quarry) { const q = { ...o.quarry }; if (q.crew) q.crew = q.crew.map((c: Json) => [name(c.who), c.seat]); for (const k of ['flipLine', 'fleeLine', 'out']) if (q[k]) q[k] = ln(q[k]); o.quarry = q; }
+    if (s.type === 'rampage' && o.flip?.line) o.flip = { ...o.flip, line: ln(o.flip.line) };
     if (s.type === 'actEnd' && o.quote?.by) o.quote = { ...o.quote, by: name(o.quote.by) };
     // (a video call: people and speakers by display name, the hero as 'player'; lines as the runner reads them)
     if (s.type === 'vcall') {

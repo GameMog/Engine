@@ -12185,7 +12185,10 @@
            "jump",
            "landed",
            "wreck",
-           "gate"
+           "gate",
+           "flip",
+           "flee",
+           "out"
           ],
           "description": "Goonstown C2: the line waits for its ride's set-piece moment"
          },
@@ -12435,7 +12438,10 @@
            "jump",
            "landed",
            "wreck",
-           "gate"
+           "gate",
+           "flip",
+           "flee",
+           "out"
           ],
           "description": "Goonstown C2: the line waits for its ride's set-piece moment"
          },
@@ -12617,6 +12623,95 @@
       "lose": {
        "type": "boolean",
        "description": "false: the chasing crew cannot be lost (a set piece that ends at its place)"
+      },
+      "quarry": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "car"
+       ],
+       "properties": {
+        "car": {
+         "type": "string",
+         "maxLength": 48,
+         "pattern": "^[a-z0-9-]{1,48}$"
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 40
+        },
+        "alert": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "flip": {
+         "type": "number",
+         "minimum": 8,
+         "maximum": 240
+        },
+        "backup": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 48,
+          "pattern": "^[a-z0-9-]{1,48}$"
+         },
+         "minItems": 0,
+         "maxItems": 3
+        },
+        "flee": {
+         "type": "number",
+         "minimum": 8,
+         "maximum": 240
+        },
+        "hits": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 12
+        },
+        "flag": {
+         "$ref": "#/$defs/flag"
+        },
+        "crew": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "who",
+           "seat"
+          ],
+          "properties": {
+           "who": {
+            "$ref": "#/$defs/castRef"
+           },
+           "seat": {
+            "enum": [
+             "driver",
+             "passenger",
+             "rear",
+             "rear2"
+            ]
+           }
+          }
+         },
+         "minItems": 0,
+         "maxItems": 3
+        },
+        "flipLine": {
+         "$ref": "#/$defs/tauntLine"
+        },
+        "fleeLine": {
+         "$ref": "#/$defs/tauntLine"
+        },
+        "out": {
+         "$ref": "#/$defs/tauntLine"
+        }
+       }
+      },
+      "press": {
+       "type": "boolean",
+       "description": "false: this chase may fall behind him"
       },
       "setpiece": {
        "enum": [
@@ -13565,6 +13660,47 @@
       },
       "gunner": {
        "$ref": "#/$defs/castRef"
+      },
+      "hunters": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "kastell",
+         "goon-blue",
+         "ironbay",
+         "white-car",
+         "gray-van"
+        ]
+       },
+       "minItems": 0,
+       "maxItems": 3
+      },
+      "huntHeat": {
+       "type": "number",
+       "minimum": 1,
+       "maximum": 5
+      },
+      "flip": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "at"
+       ],
+       "properties": {
+        "at": {
+         "type": "number",
+         "minimum": 8,
+         "maximum": 240
+        },
+        "secs": {
+         "type": "number",
+         "minimum": 8,
+         "maximum": 60
+        },
+        "line": {
+         "$ref": "#/$defs/tauntLine"
+        }
+       }
       },
       "goal": {
        "enum": [

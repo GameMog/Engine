@@ -6758,104 +6758,71 @@
        "remove": true
       },
       {
-       "type": "tail",
-       "id": "runner",
-       "name": "the runner",
-       "car": "sedan",
-       "color": "#2E3136",
-       "route": [
-        "@leavenworth_eddy",
-        "@larkin_eddy",
-        "@goldengate_ave"
-       ],
-       "ahead": 45,
-       "speed": 22,
-       "ring": 30,
-       "spotTime": 12,
-       "lostDist": 280,
-       "lostTime": 15,
-       "objective": "**Chase** the runner through the Tenderloin",
-       "checkpoint": true,
-       "cam": "low",
-       "sting": "siren",
-       "during": [
-        {
-         "type": "say",
-         "at": 1.5,
-         "who": "doug",
-         "text": "There he is. That's our runner, Jake. Hold on to your broccoli.",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 5.9,
-         "who": "jake",
-         "text": "We're chasing him? I thought we were looking at him!",
-         "how": "scared",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 10.3,
-         "who": "doug",
-         "text": "This is how you look at them. You want some water? There's water in the door.",
-         "how": "warm",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 14.700000000000001,
-         "who": "jake",
-         "text": "Watch the road!",
-         "how": "shout",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 19.1,
-         "who": "doug",
-         "text": "Where do you work, Jake? When you're not hiding from work.",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 23.5,
-         "who": "jake",
-         "text": "Mega Corp! Software! Why are you asking me that NOW?",
-         "how": "urgent",
-         "wait": false
-        }
-       ]
-      },
-      {
-       "type": "say",
-       "who": "doug",
-       "text": "Helps people relax. What floor they got you on, up at that hotel?",
-       "how": "warm",
-       "wait": false
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "Fourteen! BUS! There's a bus!",
-       "how": "shout",
-       "wait": false
-      },
-      {
        "type": "ridealong",
-       "id": "flip",
+       "id": "circle",
        "driver": "doug",
        "car": "doug-car",
-       "passenger": "jake",
-       "from": "@goldengate_ave",
        "route": [
+        "@goldengate_ave",
         "@jake-house"
        ],
+       "driveOff": false,
+       "quarry": {
+        "car": "goon-car",
+        "name": "The runner",
+        "alert": "Run it down.",
+        "flip": 34,
+        "backup": [
+         "gray-van"
+        ],
+        "hits": 6
+       },
+       "heat": 3,
+       "why": "The runner caught you.",
        "talk": [
+        {
+         "who": "doug",
+         "text": "There he is. That's our runner, Jake. Hold on to your broccoli."
+        },
+        {
+         "who": "jake",
+         "text": "We're chasing him? I thought we were looking at him!",
+         "how": "scared"
+        },
+        {
+         "who": "doug",
+         "text": "This is how you look at them. You want some water? There's water in the door.",
+         "how": "warm"
+        },
+        {
+         "who": "jake",
+         "text": "Watch the road!",
+         "how": "shout"
+        },
+        {
+         "who": "doug",
+         "text": "Where do you work, Jake? When you're not hiding from work."
+        },
+        {
+         "who": "jake",
+         "text": "Mega Corp! Software! Why are you asking me that NOW?",
+         "how": "urgent"
+        },
+        {
+         "who": "doug",
+         "text": "Helps people relax. What floor they got you on, up at that hotel?",
+         "how": "warm"
+        },
+        {
+         "who": "jake",
+         "text": "Fourteen! BUS! There's a bus!",
+         "how": "shout"
+        },
         {
          "who": "jake",
          "text": "He stopped. Why did he stop? Why is he turning around?",
-         "how": "urgent"
+         "how": "urgent",
+         "after": "flip"
         },
         {
          "who": "doug",
@@ -6910,20 +6877,9 @@
          "pause": 0.6
         }
        ],
-       "driveOff": false,
-       "chaser": "The Goon Squad",
-       "chaserCar": "goon-car",
-       "chaserCars": [
-        "goon-car",
-        "gray-van"
-       ],
-       "chaserCount": 2,
-       "heat": 3,
-       "lose": false,
-       "why": "The runner caught you.",
-       "objective": "**Outrun** the runner to Guerrero Street",
+       "objective": "**Chase** the runner through the Tenderloin",
        "checkpoint": true,
-       "sting": "screech"
+       "sting": "siren"
       },
       {
        "type": "set",
@@ -7828,8 +7784,35 @@
        "passenger": "doug",
        "from": "@cold-storage",
        "route": [
-        "@emb_bryant"
+        "@emb_bryant",
+        "@tenth_harrison"
        ],
+       "driveOff": false,
+       "quarry": {
+        "car": "kastell",
+        "name": "The Kastell",
+        "flee": 48,
+        "hits": 5,
+        "crew": [
+         {
+          "who": "boyd",
+          "seat": "driver"
+         },
+         {
+          "who": "mayor",
+          "seat": "passenger"
+         }
+        ]
+       },
+       "chaser": "The Goon Squad",
+       "chaserCars": [
+        "gray-van",
+        "goon-blue"
+       ],
+       "chaserCount": 2,
+       "heat": 3,
+       "lose": false,
+       "why": "The whole dock caught you.",
        "talk": [
         {
          "who": "jake",
@@ -7890,106 +7873,49 @@
         {
          "who": "doug",
          "text": "Never take the left."
+        },
+        {
+         "who": "jake",
+         "text": "They're turning off. They're running. Why are they running from us?",
+         "after": "flee"
+        },
+        {
+         "who": "doug",
+         "text": "Look at your face. You want to go get them, don't you.",
+         "how": "warm"
+        },
+        {
+         "who": "jake",
+         "text": "No. Yes. A little bit."
+        },
+        {
+         "who": "doug",
+         "text": "Thirteen years of video games. Go on.",
+         "how": "tease"
+        },
+        {
+         "who": "duke",
+         "text": "He's chasing US! Jay! The champ is chasing US! This is the best day of my life!",
+         "how": "shout"
+        },
+        {
+         "who": "boyd",
+         "text": "Stop cheering for him.",
+         "how": "deadpan"
+        },
+        {
+         "who": "jake",
+         "text": "I've got him! I've got him, I've got him, I do NOT have him!",
+         "how": "shout"
+        },
+        {
+         "who": "doug",
+         "text": "That's the job."
         }
        ],
-       "driveOff": false,
-       "chaser": "The Goon Squad",
-       "chaserCar": "kastell",
-       "chaserCars": [
-        "kastell",
-        "goon-car",
-        "gray-van"
-       ],
-       "chaserCount": 3,
-       "heat": 3,
-       "lose": false,
-       "why": "The whole dock caught you.",
        "objective": "**Get away** from the dock, along the water",
        "checkpoint": true,
        "sting": "roar"
-      },
-      {
-       "type": "tail",
-       "id": "dockflip",
-       "name": "the grey van",
-       "car": "suv",
-       "color": "#6A6E74",
-       "route": [
-        "@emb_bryant",
-        "@harrison_8th",
-        "@tenth_harrison"
-       ],
-       "ahead": 40,
-       "speed": 23,
-       "ring": 30,
-       "spotTime": 12,
-       "lostDist": 280,
-       "lostTime": 15,
-       "objective": "**Chase** them back through SoMa",
-       "checkpoint": true,
-       "cam": "low",
-       "sting": "screech",
-       "during": [
-        {
-         "type": "say",
-         "at": 1.5,
-         "who": "jake",
-         "text": "They're turning off. They're running. Why are they running from us?",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 6.1,
-         "who": "doug",
-         "text": "Look at your face. You want to go get them, don't you.",
-         "how": "warm",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 10.7,
-         "who": "jake",
-         "text": "No. Yes. A little bit.",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 15.299999999999999,
-         "who": "doug",
-         "text": "Thirteen years of video games. Go on.",
-         "how": "tease",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 19.9,
-         "who": "duke",
-         "text": "He's chasing US! Jay! The champ is chasing US! This is the best day of my life!",
-         "how": "shout",
-         "wait": false
-        },
-        {
-         "type": "say",
-         "at": 24.5,
-         "who": "boyd",
-         "text": "Stop cheering for him.",
-         "how": "deadpan",
-         "wait": false
-        }
-       ]
-      },
-      {
-       "type": "say",
-       "who": "jake",
-       "text": "I've got him! I've got him, I've got him, I do NOT have him!",
-       "how": "shout",
-       "wait": false
-      },
-      {
-       "type": "say",
-       "who": "doug",
-       "text": "That's the job.",
-       "wait": false
       },
       {
        "type": "time",
