@@ -52,7 +52,7 @@ const LAMP_H = 7.6, luma = (c) => dot(c, vec3(0.3, 0.55, 0.15));
 // the light at P on a face whose own normal is Ng: its colour (for a face square to it) into `col`, the way to it into `way`
 function streetAt(P, Ng, above, col, way) {
   Fn(() => {
-    If(U.k.greaterThan(0.001).and(above.lessThan(13.0)), () => {
+    If(U.k.greaterThan(0.001).and(above.lessThan(13.0)).and(above.greaterThan(-2.5)), () => { // (not in a tunnel under the street)
       // (read a stride out from a wall, where the light on it passes, not under its own foot)
       const q = P.xz.add(Ng.xz.mul(1.15)).sub(U.org).div(SPAN).toVar();
       const e = min(min(q.x, q.y), min(float(1).sub(q.x), float(1).sub(q.y))), edge = smoothstep(0.0, 0.07, e).toVar();

@@ -103,10 +103,18 @@ const MODEL_FLEETS = {
   suburbs: { gt95: 14, turbo81: 13, sport99: 17, gt83: 15, roadster00: 12, muscle69: 17,
     suv10: 9, suv20: 6, sedan10: 13, minivan20: 7, pickup89: 4, pickup20: 4, offroad20: 1, hatch11: 6, city07: 3, sedan80: 5, van92: 3, box95: 2, taxi75: 1, mailvan: 1, utility: 1, tow: 0.5 }
 };
+// (Goonstown, 16 Dec 2026: San Francisco's own traffic was the four lofted bodies, toys beside the story's cars on a street
+// that now mirrors them. A story world that lights its streets, on a computer with a strong card, drives the ready-made
+// cars here as a town does, and parks them along the kerbs; its robotaxis (the lofted 'taxi') and its Muni buses stay its
+// own. Every other San Francisco as it was)
+// (asked as the traffic is made, not as this file loads: the machine is known only then)
+let SF_STREET = null;
+const sfStreet = () => (!window.NYC.PKG && FMD && window.NYC.StreetMirror?.wanted?.() && window.NYC.quality?.probe?.cls === 'strong' ? { id: 'sf-streets', name: 'San Francisco, CA', density: 1, frame: { lat0: 37.77 }, places: {} } : null);
+const SF_MIX = { taxi: 15, sedan10: 17, suv10: 12, suv20: 7, hatch11: 9, minivan20: 6, sport99: 8, gt83: 6, muscle69: 5, sedan80: 6, van92: 7, box95: 4, pickup20: 5 };
 // (the sports cars' paint: bright and dark show colours)
 const SPORTS_PAINTS = [0xb3121a, 0xf2c230, 0xf08a1c, 0x2f63b8, 0x111214, 0xe4e4e0, 0xd8dade, 0x1c8a8c, 0x1f6b3a, 0x7a1e22, 0x6a2fb8, 0x1d3b6c];
-const FLEET = (() => {
-  const P = window.NYC.PKG;
+const makeFleet = () => {
+  const P = window.NYC.PKG || SF_STREET;
   if (!P) return null;
   const name = String(P.name || ''), state = (name.match(/,\s*([A-Z]{2})\s*$/) || [])[1] || '';
   const lat = Number(P.frame?.lat0), d = Number(P.density ?? DENSITY);
@@ -117,7 +125,7 @@ const FLEET = (() => {
   const region = resort ? 'resort' : d >= 0.7 ? 'city' : d < 0.3 ? 'rural' : 'suburbs';
   // (the models' mix when their numbers are here, each model's procedural body standing in; else the bodies' own)
   const models = !!FMD;
-  const F = FLEETS[region], mix = models ? Object.fromEntries(Object.entries(MODEL_FLEETS[region]).filter(([k]) => FMD[k])) : { ...F.mix };
+  const F = FLEETS[region], mix = models ? Object.fromEntries(Object.entries(SF_STREET ? SF_MIX : MODEL_FLEETS[region]).filter(([k]) => FMD[k] || (SF_STREET && BODY_SPECS[k]))) : { ...F.mix };
   const K = models ? { conv: 'roadster00', suv: FMD.suv20 ? 'suv20' : 'suv10', pickup: FMD.pickup20 ? 'pickup20' : 'pickup89' } : { conv: 'convertible', suv: 'suv', pickup: 'pickup' };
   if (snow) {
     // (the models' open car's share goes to the other sports cars, so they still lead)
@@ -159,8 +167,9 @@ const FLEET = (() => {
     const list = own && (proc(kind) === 'van' || rnd() < 0.8) ? own : F.paints;
     return list[Math.floor(rnd() * list.length)];
   };
-  return { id: P.id || name, region, mix, parked: Math.round(F.parked * (0.6 + 0.4 * Math.min(1, d + 0.4))), pick, paint, random, pace: PACE, proc, group, models, sportsShare, spread };
-})();
+  return { id: P.id || name, region, mix, parked: SF_STREET ? 76 : Math.round(F.parked * (0.6 + 0.4 * Math.min(1, d + 0.4))), pick, paint, random, pace: PACE, proc, group, models, sportsShare, spread };
+};
+let FLEET = makeFleet();
 
 // Intelligent Driver Model: max acceleration, comfortable braking, time headway, standstill gap; and the sideways
 // acceleration drivers accept in bends, which sets how fast they take each turn or lane shift
@@ -213,6 +222,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // opts.headless: simulate only (no rendering, lights or sparks), for tests/traffic-sim.test.cjs; opts.network: the road
 // network already built (main.js shares it with the street details), else built here
 function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
+  if (!FLEET && (SF_STREET = sfStreet())) FLEET = makeFleet();
   const headless = !!opts.headless;
   const group = new THREE.Group();
   group.name = 'ManhattanTrafficAndPedestrians';
@@ -565,7 +575,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
   const buses = [];
   // (a town: the ready-made city bus, every third one a school bus outside the cities; its own size)
   for (let i = 0; i < NUM_BUSES; i++) {
-    const id = FLEET && FLEET.models ? (FLEET.region !== 'city' && i % 3 === 2 && FMD.schoolbus ? 'schoolbus' : FMD.bus ? 'bus' : null) : null;
+    const id = FLEET && FLEET.models && !SF_STREET ? (FLEET.region !== 'city' && i % 3 === 2 && FMD.schoolbus ? 'schoolbus' : FMD.bus ? 'bus' : null) : null;
     const M = id ? FMD[id] : null, d = M ? modelDims(M) : null;
     const b = createVehicle(true, d ? d.half : 6.0, d ? d.hw : 1.3, d ? d.axle : 3.6, BUS_DRIVER, 8 + (i % 3));
     if (M) { Object.assign(b, { model: id, bodyW: d.hw, bodyL: d.half, roof: d.roof, paint: [1, 1, 1] }); modelCounts[id] = (modelCounts[id] || 0) + 1; }

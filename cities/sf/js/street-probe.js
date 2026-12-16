@@ -46,7 +46,7 @@ function render(renderer, app) {
 const done = new WeakSet();
 function dress(root) {
   if (!wanted() || !root) return 0; if (!env) build(); let n = 0;
-  root.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of [].concat(o.material || [])) { if (!m || done.has(m) || !m.isMeshStandardNodeMaterial || m.isSkinMaterial || /skin|eyes|teeth|hair|lashes|clothes/i.test(m.name || '')) continue; done.add(m); m.envNode = env; m.needsUpdate = true; n++; } });
+  root.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh) return; for (let m of [].concat(o.material || [])) { if (!m || done.has(m) || !m.isMeshStandardNodeMaterial || m.isSkinMaterial || /skin|eyes|teeth|hair|lashes|clothes/i.test(m.name || '')) continue; if (o.userData.shared && o.name !== 'fleet-body' && !Array.isArray(o.material)) { m = o.material = m.clone(); } /* (a wheel's or a window's is every car's: one of its own, or the cube would be read by a car drawn into it) */ done.add(m); m.envNode = env; m.needsUpdate = true; n++; } });
   S.dressed += n; return n;
 }
 function set(o = {}) { if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); const was = S.on; S.on = U.k.value > 0; if (S.on && !was) S.full = false; } if (Number.isFinite(o.gain)) U.gain.value = o.gain; if (Number.isFinite(o.floor)) U.floor.value = o.floor; if (o.per >= 1) S.per = o.per | 0; if (window.NYC.HQL) window.NYC.HQL.heroOff = S.on; return stats(); }

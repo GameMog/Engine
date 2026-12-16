@@ -2098,6 +2098,8 @@ function createRoadSurfaceMaterial() {
   // World size of a pixel: fine texture settles to its mean before it can alias at grazing angles or from the air
   const pixelSize = length(fwidth(positionWorld.xz));
   const viewDir = normalize(cameraPosition.sub(positionWorld));
+  // (a world's soaked night streets: the stones, the cracks and the old repairs, street-mirror.js; null elsewhere)
+  const grain = STREET_MIRROR() ? window.NYC.StreetMirror.grainAt(positionWorld) : null;
   const waterFresnel = pow(float(1.0).sub(clamp(viewDir.y, 0.0, 1.0)), 5.0).mul(0.98).add(0.02);
 
   skyAO(mat);
@@ -2132,7 +2134,8 @@ function createRoadSurfaceMaterial() {
 
     // Water filling the pores darkens the surface: damp stains & pools most, the overall wet film a little
     const wetDarkening = mix(mix(float(1.0), float(0.72), damp), float(0.6), puddle).mul(mix(float(1.0), float(0.8), film));
-    return mix(baseAsphalt, cManhole.mul(mhRings), isManhole).mul(wetDarkening);
+    const worn = grain ? mix(baseAsphalt.mul(grain.tone.mul(1.5).add(0.32)), vec3(0.014, 0.014, 0.016), grain.patch.mul(0.5).add(max(grain.crack.mul(0.85), grain.tar.mul(0.9))).clamp(0, 0.95)) : baseAsphalt;
+    return mix(worn, cManhole.mul(mhRings), isManhole).mul(wetDarkening);
   })();
 
   mat.roughnessNode = Fn(() => {
@@ -2172,7 +2175,10 @@ function createRoadSurfaceMaterial() {
 
     const lit = reflectCol.mul(max(puddle, film.mul(0.35))).mul(roadFresnel).mul(cityUniforms.uInteriorGlow).mul(0.07);
     // (a world's soaked night streets, street-mirror.js: what stands over the road, in its water)
-    return STREET_MIRROR() ? lit.add(window.NYC.StreetMirror.shade(positionWorld, { pool: puddle, film: film.mul(mix(float(0.62), float(1.0), puddleField)), fresnel: waterFresnel })) : lit;
+    // (the film: thinner on a stone's crown, deeper between, none in a crack; a repair is smoother and holds more of it)
+    if (!grain) return lit;
+    const thin = grain.tone.mul(0.75).add(0.42).mul(float(1.0).sub(max(grain.crack, grain.tar.mul(0.6)).mul(0.8))).mul(grain.patch.mul(0.35).add(1.0));
+    return lit.add(window.NYC.StreetMirror.shade(positionWorld, { pool: puddle, film: film.mul(mix(float(0.62), float(1.0), puddleField)).mul(thin), fresnel: waterFresnel, grit: grain.slope.mul(float(1.0).sub(grain.patch.mul(0.6))) }));
   })();
 
   return mat;
@@ -2403,7 +2409,9 @@ function createRoadPaintMaterial() {
   const xz = positionWorld.xz;
   const detail = smoothstep(70.0, 15.0, length(positionWorld.sub(cameraPosition)));
   const wear = mix(float(0.5), noise2D(xz.mul(0.8)).mul(0.6).add(noise2D(xz.mul(2.3)).mul(0.4)), detail);
-  mat.opacityNode = dashes.mul(varying(float(1.0).div(widen))).mul(smoothstep(0.1, 0.6, wear).mul(0.4).add(0.55));
+  const grain = STREET_MIRROR() ? window.NYC.StreetMirror.grainAt(positionWorld) : null;
+  const chips = grain ? smoothstep(0.16, 0.5, grain.tone.mul(0.55).add(noise2D(xz.mul(1.7)).mul(0.6)).sub(grain.crack.mul(0.9))).mul(noise2D(xz.mul(0.33)).mul(0.5).add(0.5)) : null;
+  mat.opacityNode = dashes.mul(varying(float(1.0).div(widen))).mul(smoothstep(0.1, 0.6, wear).mul(0.4).add(0.55)).mul(grain ? mix(float(1), chips, 0.82) : float(1));
 
   const wet = roadWetMasks(roadPuddleField(positionWorld.x, positionWorld.z)); // same pools & film as the asphalt
   mat.colorNode = vec3(mix(float(1.0), float(0.72), wet.y).mul(mix(float(1.0), float(0.86), wet.z)));

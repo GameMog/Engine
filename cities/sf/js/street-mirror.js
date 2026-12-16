@@ -49,16 +49,45 @@ const U = {
   ripple: uniform(1),   // the water's own movement
   rain: uniform(0),     // 0..1: rings of falling rain in the pools
   fade: uniform(new THREE.Vector2(1.2, 4.5)), // m off the plane: whole .. gone
+  open: uniform(1),     // 0 with him in a tunnel: the road there is dry, and the street over it is not in it
 };
 // (a stand-in for each picture until there is one: one each, or three binds the two reads as one texture, and filtered, as
 // the targets are: three writes the sampling into the shader by what is there when it is built)
 const standIn = () => { const t = new THREE.DataTexture(new Uint16Array([0, 0, 0, 0x3c00]), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const tSharp = texture(standIn()), tSoft = texture(standIn());
 
+const hash = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+// ---------------------------------------------------------------- the road's grain
+// One small tiling picture of a worn road, made here as the city loads: the stones in the asphalt (r, g: the slope of the
+// surface; b: its tone) and the cracks through it (a). What a wet road does to a light comes of it: each stone tips the
+// light its own way, so a streak is made of glints and not of paint
+const GRAIN = 512;
+let grain = null;
+function grainTexture() {
+  if (grain) return grain;
+  const S = GRAIN, H = new Float32Array(S * S), B = new Float32Array(S * S).fill(0.42), A = new Float32Array(S * S); let sd = 20261216; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 5200; k++) { const cx = rnd() * S, cy = rnd() * S, r = 2.2 + rnd() * rnd() * 6.5, h = 0.35 + rnd() * 0.65, tone = 0.3 + rnd() * 0.6, q = 0.65 + rnd() * 0.7, R = Math.ceil(r * 1.4);
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i * q, j / q) / r; if (d >= 1) continue; const n = ((Math.floor(cy + j) % S + S) % S) * S + (Math.floor(cx + i) % S + S) % S, v = h * Math.sqrt(1 - d * d); if (v > H[n]) { H[n] = v; B[n] = tone; } } }
+  // (the cracks: long wandering ones, branching)
+  const crack = (x, y, a, len, w) => { for (let k = 0; k < len; k++) { a += (rnd() - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); const W = w * (0.6 + 0.8 * rnd()), R = Math.ceil(W + 1); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, j), v = Math.max(0, Math.min(1, W + 0.8 - d)), n = ((Math.floor(y + j) % S + S) % S) * S + (Math.floor(x + i) % S + S) % S; if (v > A[n]) A[n] = v; } if (w > 0.7 && rnd() < 0.012) crack(x, y, a + (rnd() < 0.5 ? 1 : -1) * (0.6 + rnd() * 0.7), len * 0.3 * rnd(), w * 0.6); } };
+  for (let k = 0; k < 7; k++) crack(rnd() * S, rnd() * S, rnd() * 6.283, 200 + rnd() * 300, 0.45 + rnd() * 0.55);
+  const D = new Uint8Array(S * S * 4), at = (i, j) => H[((j + S) % S) * S + (i + S) % S] - A[((j + S) % S) * S + (i + S) % S] * 0.8;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const n = j * S + i, gx = (at(i + 1, j) - at(i - 1, j)) * 0.5, gy = (at(i, j + 1) - at(i, j - 1)) * 0.5; D[n * 4] = Math.max(0, Math.min(255, 128 + gx * 190)); D[n * 4 + 1] = Math.max(0, Math.min(255, 128 + gy * 190)); D[n * 4 + 2] = Math.max(0, Math.min(255, (B[n] * 0.6 + H[n] * 0.4) * 255)); D[n * 4 + 3] = A[n] * 255; }
+  grain = new THREE.DataTexture(D, S, S, THREE.RGBAFormat); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.magFilter = THREE.LinearFilter; grain.generateMipmaps = true; grain.anisotropy = 8; grain.needsUpdate = true;
+  return grain;
+}
+// the grain at P: fine (2.1 m a tile) for its slope and its tone, and drawn large and turned (11 m) for the cracks, with the
+// road's old repairs: { slope: vec2, tone, crack, patch } (nodes; each the material's own .toVar() to share)
+const grainAt = (P) => {
+  const t = grainTexture(), a = texture(t, P.xz.div(2.1)).toVar(), r = vec2(P.x.mul(0.80).add(P.z.mul(0.60)), P.z.mul(0.80).sub(P.x.mul(0.60))).div(11.0).toVar(), b = texture(t, r).toVar();
+  // (a repair: a slab of newer, darker, smoother asphalt in one cell of nine, its edge sealed with tar)
+  const g = vec2(P.x.mul(0.94).add(P.z.mul(0.34)).div(7.5), P.z.mul(0.94).sub(P.x.mul(0.34)).div(4.6)), c = floor(g), f = fract(g), h = hash(c.add(3.7)), w = hash(c.add(11.1)).mul(0.22).add(0.1), l = min(min(f.x.sub(w), float(1).sub(w).sub(f.x)).mul(7.5), min(f.y.sub(w), float(1).sub(w).sub(f.y)).mul(4.6)).toVar(), is = smoothstep(0.885, 0.89, h);
+  return { slope: a.rg.sub(0.502).mul(2), tone: a.b, crack: max(b.a, a.a.mul(0.35)).mul(float(1).sub(is.mul(smoothstep(0.0, 0.05, l)))), patch: is.mul(smoothstep(-0.01, 0.03, l)), tar: is.mul(smoothstep(0.09, 0.03, abs(l))) };
+};
+
 // ---------------------------------------------------------------- the materials' side
 // a smooth cheap noise of its own (two octaves of value noise would cost the road more than the mirror's own samples)
 const wave = (p, t) => sin(p.x.mul(1.9).add(p.y.mul(0.7)).add(t.mul(1.3))).add(sin(p.x.mul(-1.1).add(p.y.mul(2.3)).sub(t.mul(1.7)))).add(sin(p.x.mul(3.7).sub(p.y.mul(2.9)).add(t.mul(2.3))).mul(0.5)).mul(0.4);
-const hash = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 // a ring of falling rain in each 0.55 m cell, one at a time, its own clock: its slope across (x, z)
 const rings = (p, t) => {
   const g = p.div(0.55), c = floor(g), f = fract(g).sub(0.5), h = hash(c), k = fract(t.mul(0.9).add(h.mul(7.13)));
@@ -66,13 +95,14 @@ const rings = (p, t) => {
   const w = sin(r.sub(R).mul(60)).mul(exp(abs(r.sub(R)).mul(-22))).mul(float(1).sub(k));
   return d.div(r).mul(w);
 };
-const shade = (P, { pool, film, fresnel }) => Fn(() => {
+// (grit: the slope of the stones under the film, vec2: each tips the light its own way)
+const shade = (P, { pool, film, fresnel, grit = null }) => Fn(() => {
   const out = vec3(0).toVar();
   If(U.k.greaterThan(0.001), () => {
     const wet = max(pool, film).toVar();
     If(wet.greaterThan(0.01), () => {
       const off = abs(dot(U.plane.xyz, P).add(U.plane.w));
-      const near = float(1).sub(smoothstep(U.fade.x, U.fade.y, off).mul(0.8)).mul(U.k).toVar(), clear = float(1).sub(smoothstep(0.35, 1.6, off));
+      const near = float(1).sub(smoothstep(U.fade.x, U.fade.y, off).mul(0.8)).mul(U.k).mul(U.open).toVar(), clear = float(1).sub(smoothstep(0.35, 1.6, off));
       If(near.greaterThan(0.002), () => {
         const V = cameraPosition.sub(P).toVar(), D = length(V).toVar(), sinE = clamp(V.y.div(D), 0.02, 1), n = U.plane.xyz;
         // (off the plane a little, at a kerb or where the street bends away from it: where the reflected ray goes, not
@@ -87,7 +117,8 @@ const shade = (P, { pool, film, fresnel }) => Fn(() => {
         // (a slope tips the reflected ray twice as far: up and down by all of it, across by its share at a low angle)
         const jog = vec2(slope.x.mul(sinE).mul(1.2), slope.y.mul(2));
         const edge = smoothstep(0, 0.03, at.x).mul(smoothstep(1, 0.97, at.x));
-        const soft = tSoft.sample(clamp(at.add(jog.mul(1.6)), 0.004, 0.996)).rgb.toVar();
+        const rough = grit ? vec2(grit.x.mul(0.016), grit.y.mul(0.075)).mul(smoothstep(46, 5, D)) : vec2(0);
+        const soft = tSoft.sample(clamp(at.add(jog.mul(1.6)).add(rough), 0.004, 0.996)).rgb.toVar();
         const sharp = mix(soft, tSharp.sample(clamp(at.add(jog), 0.002, 0.998)).rgb, clear);
         const F = clamp(fresnel, 0, 1);
         out.assign(sharp.mul(pool).mul(U.pool).mul(F.mul(0.94).add(0.06))
@@ -211,6 +242,8 @@ function render(renderer, app) {
   const t0 = performance.now(), dt = Math.min(0.1, (t0 - last) / 1000); last = t0;
   if (!cam) build(); target(src);
   if (listAt < 0 || t0 - listAt > 450) { listAt = t0; gather(app); }
+  const lens = (sp.camera || app.cameraSystem.camera).position, roof = window.NYC.GradeSeparation?.roofAt?.(lens.x, lens.z, lens.y), under = Number.isFinite(roof);
+  U.open.value += ((under ? 0 : 1) - U.open.value) * Math.min(1, dt * 4); if (under && U.open.value < 0.02) { U.open.value = 0; return false; }
   size(renderer); fitPlane(app, dt); placeCamera(sp.camera || app.cameraSystem.camera);
   // (the same lights as the city's frame, all of them: with one missing the two would each rebuild what the other built)
   const sc = app.scene, ln = renderer.lighting?.getNode?.(sc); for (const l of ln?.materialLights || ln?.getLights?.() || []) l.layers.enable(LAYER);
@@ -238,5 +271,5 @@ function set(o = {}) {
 }
 const stats = () => ({ on: S.on, k: U.k.value, scale: S.scale, size: [S.w, S.h], list: S.list, draws: S.draws, tris: S.tris, ms: +S.ms.toFixed(2), frames: S.n });
 
-window.NYC.StreetMirror = { wanted, shade, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, LAYER, list, regather: () => { listAt = -1; } };
+window.NYC.StreetMirror = { wanted, shade, grainAt, grainTexture, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, LAYER, list, regather: () => { listAt = -1; } };
 })();
