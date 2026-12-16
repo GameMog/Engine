@@ -436,11 +436,12 @@ const mission = (id, o) => {
       countdown(u),
       ...setScene('lunch', 'M04.lunch', { interior: 'restaurant', people: [HERO, 'doug', 'price'] }),
       clock('22:40', 'night', 0),
-      { type: 'ridealong', id: 'to-soma', driver: 'doug', car: 'doug-car', route: ['@soma-building'], talk: TALK(lines('M04.tosoma')), objective: '**Drive** to the building in SoMa' },
+      { type: 'ridealong', id: 'to-soma', driver: 'doug', car: 'doug-car', from: '@market-st', route: ['@soma-building'], talk: TALK(lines('M04.tosoma')), objective: '**Drive** to the building in SoMa' },
       ...streetScene('van', 'M04.call', { people: [HERO, 'doug'] }),
-      { type: 'tail', name: 'the white van', car: 'suv', color: '#F2F2F0', route: ['@soma-building', '@harrison_8th', '@tenth_harrison', '@ramp101'], ahead: 40, speed: 20, ring: 30, spotTime: 10, lostDist: 260, lostTime: 15,
-        objective: '**Stay on** the white van', checkpoint: true, cam: 'low', sting: 'screech',
-        during: C.map((l, i) => SAYAT(4 + i * 9, l)).slice(0, 6) },
+      // (the Mayor cut: the polite follow is a chase: the van itself, run down through SoMa, nobody to be spotted by)
+      { type: 'ridealong', id: 'whitevan', driver: HERO, car: 'doug-car', passenger: 'doug', from: '@soma-building', route: ['@harrison_8th', '@ramp101'], driveOff: false,
+        quarry: { car: 'white-van', name: 'The white van', alert: 'Stay on him.', hits: 9 }, heat: 3, why: 'You lost the van.', talk: TALK(C),
+        objective: '**Run down** the white van', checkpoint: true, sting: 'screech' },
       favor('pursuit', { to: '@ramp101' }),
       ...streetScene('bag', 'M04.bag', { people: [HERO, 'doug'], at: 'ramp101' }),
       // (Story v2: Jenna's entrance in the paper (S1), then R1, the Kastell's debut on Market (D3); C4.3, the owner 5 Dec

@@ -8494,6 +8494,7 @@
        "id": "to-soma",
        "driver": "doug",
        "car": "doug-car",
+       "from": "@market-st",
        "route": [
         "@soma-building"
        ],
@@ -8569,73 +8570,57 @@
        "remove": "doug"
       },
       {
-       "type": "tail",
-       "name": "the white van",
-       "car": "suv",
-       "color": "#F2F2F0",
+       "type": "ridealong",
+       "id": "whitevan",
+       "driver": "jake",
+       "car": "doug-car",
+       "passenger": "doug",
+       "from": "@soma-building",
        "route": [
-        "@soma-building",
         "@harrison_8th",
-        "@tenth_harrison",
         "@ramp101"
        ],
-       "ahead": 40,
-       "speed": 20,
-       "ring": 30,
-       "spotTime": 10,
-       "lostDist": 260,
-       "lostTime": 15,
-       "objective": "**Stay on** the white van",
-       "checkpoint": true,
-       "cam": "low",
-       "sting": "screech",
-       "during": [
+       "driveOff": false,
+       "quarry": {
+        "car": "white-van",
+        "name": "The white van",
+        "alert": "Stay on him.",
+        "hits": 9
+       },
+       "heat": 3,
+       "why": "You lost the van.",
+       "talk": [
         {
-         "type": "say",
-         "at": 4,
          "who": "doug",
-         "text": "Easy. Easy on the brakes, he's not going anywhere, it's Folsom, it's all lights.",
-         "wait": false
+         "text": "Easy. Easy on the brakes, he's not going anywhere, it's Folsom, it's all lights."
         },
         {
-         "type": "say",
-         "at": 13,
          "who": "doug",
          "text": "He's going right. He's going right, watch him!",
-         "how": "tease",
-         "wait": false
+         "how": "tease"
         },
         {
-         "type": "say",
-         "at": 22,
          "who": "doug",
-         "text": "Left, left, left... there he is! Thirteen years of video games, ladies and gentlemen!",
-         "wait": false
+         "text": "Left, left, left... there he is! Thirteen years of video games, ladies and gentlemen!"
         },
         {
-         "type": "say",
-         "at": 31,
          "who": "jake",
-         "text": "I'm going to be sick.",
-         "wait": false
+         "text": "I'm going to be sick."
         },
         {
-         "type": "say",
-         "at": 40,
          "who": "doug",
          "text": "Be sick after. Stay on him.",
-         "how": "warm",
-         "wait": false
+         "how": "warm"
         },
         {
-         "type": "say",
-         "at": 49,
          "who": "doug",
          "text": "Look at that. Look at you. You're smiling. Don't tell your wife.",
-         "how": "warm",
-         "wait": false
+         "how": "warm"
         }
-       ]
+       ],
+       "objective": "**Run down** the white van",
+       "checkpoint": true,
+       "sting": "screech"
       },
       {
        "type": "favor",
