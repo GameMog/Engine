@@ -7404,7 +7404,6 @@
        "driver": "doug",
        "car": "doug-car",
        "route": [
-        "@civiccenter",
         "@noodle-counter"
        ],
        "talk": [
@@ -7702,7 +7701,7 @@
        "id": "to-dock",
        "driver": "doug",
        "car": "doug-car",
-       "from": "@emb_bryant",
+       "from": "@channel_4th",
        "route": [
         "@cold-storage"
        ],
@@ -7784,14 +7783,13 @@
        "passenger": "doug",
        "from": "@cold-storage",
        "route": [
-        "@emb_bryant",
-        "@tenth_harrison"
+        "@emb_bryant"
        ],
        "driveOff": false,
        "quarry": {
         "car": "kastell",
         "name": "The Kastell",
-        "flee": 48,
+        "flee": 44,
         "hits": 5,
         "crew": [
          {
@@ -7936,7 +7934,7 @@
        "verb": "drive",
        "filmedBy": "a woman walking a dog",
        "where": "Polk St",
-       "to": "@polk-block",
+       "to": "@emb_bryant",
        "objective": "**Pull it around the block** for Doug"
       },
       {
