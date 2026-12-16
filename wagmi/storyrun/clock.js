@@ -346,7 +346,10 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     // hour, not moved on by goonHour: moved, D7 19:51 was lit as 21:15, after the dusk, and the pier's climax went to
     // black. Eased by the evening's own weight, so the light does not jump as it comes in)
     const eve0 = W.cineGrade ? eveningAt(hour0, day, C.evenings, C.sky) : null;
-    const hour = W.cineGrade ? goonHour(hour0) + (hour0 - goonHour(hour0)) * (eve0 ? eve0.w : 0) : hour0;
+    // (the Mayor cut: in the neon world the hours either side of the night belong to it: 05:30 to 08:00 is lit as before dawn,
+    // 16:30 to 18:45 as the blue hour after the sunset; only the small middle of a day is a day)
+    const nh = C.neon && hour0 >= 5.5 && hour0 < 8 ? 4.7 + (hour0 - 5.5) * 0.3 : C.neon && hour0 >= 16.5 && hour0 < 18.75 ? 21.3 + (hour0 - 16.5) * 0.12 : null;
+    const hour = nh != null && !eve0 ? nh : W.cineGrade ? goonHour(hour0) + (hour0 - goonHour(hour0)) * (eve0 ? eve0.w : 0) : hour0;
     if (W.cineGrade) at.evenHour = hour0;
     if (C.neon && window.NYC) window.NYC.neonNight = true; // (weather.js: the mist does not dry its road)
     const p = lookAt(hour, at), V = window.NYC?.THREE?.Vector3;

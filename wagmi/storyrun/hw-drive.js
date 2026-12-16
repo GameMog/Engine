@@ -629,12 +629,12 @@ export function createHwDrive(R) {
         if (skipRest) { end = { dest }; break; }
         const L = legs[k], next = legs[k + 1]?.p || null; legK = k;
         if (L.via) {
-          await R.goTo(L.p, { type: d.type, id: d.id, radius: 40, stop: false, card: false }, t, { objective, needsCar: true, name: L.p.name,
-            until: () => { if (caught) throw new R.Fail(R.tokens(d.why || `${d.chaser} caught you.`), 'caught'); return skipRest || (k < (d.strictVias || 0) ? Math.hypot(R.me().x - L.p.x, R.me().z - L.p.z) < 26 : viaDone(R.me(), L.p, next)); } }); // (the Mayor cut: strictVias, the first so many points are really driven to: Lombard's foot, the other way from where the drive ends)
+          await R.goTo(L.p, { type: d.type, id: d.id, radius: 40, stop: false, card: false }, t, { objective: quarry?.objective || objective, needsCar: true, name: L.p.name,
+            until: () => { if (caught) throw new R.Fail(R.tokens(d.why || `${d.chaser} caught you.`), 'caught'); return skipRest || (k < (d.strictVias || 0) ? Math.hypot(R.me().x - L.p.x, R.me().z - L.p.z) < 40 : viaDone(R.me(), L.p, next)); } }); // (the Mayor cut: strictVias, the first so many points are really driven to: Lombard's foot, the other way from where the drive ends)
           continue;
         }
         const last = !!L.last;
-        await R.goTo(L.p, { type: d.type, id: d.id, radius: d.radius || (last ? 12 : 10), stopSpeed: 4, card: false }, t, { objective, needsCar: true, name: L.stop ? L.stop.name : (d.toName || L.p.name),
+        await R.goTo(L.p, { type: d.type, id: d.id, radius: d.radius || (last ? 12 : 10), stopSpeed: 4, card: false }, t, { objective: quarry?.objective || objective, needsCar: true, name: L.stop ? L.stop.name : (d.toName || L.p.name),
           until: () => { if (caught) throw new R.Fail(R.tokens(d.why || `${d.chaser} caught you.`), 'caught'); if (skipRest) return true; if (last) nearEnd = Math.hypot(R.me().x - L.p.x, R.me().z - L.p.z) < 70; return false; } });
         if (L.stop) {
           say('stop'); audio.cue('chime'); R.ui.place?.(L.stop.name, taxi ? BRAND : '', 2.5); if (L.stop.set) R.applySet(L.stop.set);
