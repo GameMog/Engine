@@ -47,6 +47,8 @@ export const BODY_OF: Record<string, string> = {
   mandi: 'mandi', duke: 'duke',
   // (Goonstown C2: Lucy Navarro forged on the standard human (HotelWeek/cast/standard/sheets/lucy.json))
   lucy: 'lucy',
+  // (the Mayor cut, 16 Dec: the Mayor's own body (MayorCut/char); Gary Plum of Parking on an extra's)
+  mayor: 'mayor', gary: 'gary',
 };
 // (Goonstown C3 faces, 3 Dec, opt-in --t2-faces: the t2 heads (HotelWeek/cast/t2: an invented Tripo portrait -> a head-only
 // scan wrapped onto the forge head, its photo baked on; the forge rig still talks and blinks) as cast/bodies/<file>-t2.glb
