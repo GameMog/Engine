@@ -90,7 +90,7 @@ function applySkyShare(ls) {
   ls._weatherK = k;
   ls.sky.cloudCoverage.value = k > 0 ? mix1(b.cloud, Math.max(b.cloud, s.cloud), k) : b.cloud;
   ls.sky.cloudDensity.value = k > 0 ? mix1(b.density, Math.max(b.density, s.density), k) : b.density;
-  cityUniforms.uRoadWetness.value = k > 0 ? mix1(b.wet, Math.min(DAMP, s.wet), k) : b.wet;
+  cityUniforms.uRoadWetness.value = k > 0 ? mix1(b.wet, window.NYC.neonNight ? Math.max(b.wet, s.wet) : Math.min(DAMP, s.wet), k) : b.wet;
   if (ls.uFogDensity && b.fog !== null) ls.uFogDensity.value = b.fog * (k > 0 ? mix1(1, s.fog, k) : 1);
   if (ls.scene.fog && b.sceneFog !== null) ls.scene.fog.density = b.sceneFog * (k > 0 ? mix1(1, s.fog, k) : 1);
 }

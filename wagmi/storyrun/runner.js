@@ -167,6 +167,8 @@ export function createRunner(ctx) {
   const hwClock = usesHw ? (W.hwClock || (W.hwClock = createClock(W, { unlock: unlockOf(def0.clock?.unlock) }))) : null;
   // (a world's own evenings by its id, clock.js EVENINGS: Hotel Week's Mission 07 golden hour and Day Seven dusk)
   if (hwClock) hwClock.evenings = EVENINGS[def0.id] || null;
+  // (the Mayor cut: the neon city, neon.js, and the night that goes with it: clock.js NEON)
+  if (hwClock && def0.cine?.neon && !/[?&]neon=0\b/.test(location.search)) { hwClock.neon = true; import('./neon.js').then((m) => { W.neon = m.createNeon(W, { phone: !!window.NYC?.quality?.phone }); }).catch((e) => console.warn('[neon]', e)); }
   if (hwClock && def0.clock?.start && ctx.save?.campaign?.T == null) hwClock.T = hwClock.unlock - (parseCountdown(def0.clock.start) ?? 160);
   if (hwClock && typeof ctx.save?.campaign?.T === 'number') hwClock.T = ctx.save.campaign.T;
   const hwPhone = usesHw ? (W.hwPhone || (W.hwPhone = createPhoneHud(W, { clock: hwClock }))) : null;

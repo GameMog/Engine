@@ -530,8 +530,8 @@ export function createHwDrive(R) {
         const hunters = d.chaser ? (d.chaserCount || 1) : 0, hm = chaserModels || (chaserModel ? [chaserModel] : []);
         chase = W.pursuit.start({ heat: d.heat || 2, kind: d.chaserKind === 'police' ? 'police' : 'suits', count: hunters + (quarryModel ? 1 : 0), lose: quarryModel ? false : d.lose !== false, plain: true, press: d.press ?? !!W.pack?.def?.cine?.press, ...(chaserModel && !quarryModel ? { model: chaserModel } : {}), ...(quarryModel ? { models: [quarryModel, ...Array.from({ length: Math.max(1, hunters) }, (_, i) => hm[i % Math.max(1, hm.length)] || quarryModel)], reinforce: false } : chaserModels ? { models: chaserModels } : {}), lostLine: `Lost ${String(R.tokens ? R.tokens(String(d.chaser || 'them')) : d.chaser).replace(/^The /, "the ")}`, behind: { h: car.heading, min: d.chaseBehind ?? 25 }, calm: 3 });
         // (Goonstown Phase C: every one of them wrecked (the gunner's tyres, his rams) is a chase shaken off)
-        chase?.on?.('wrecked', ({ left }) => { if (left === 0 && chase && quarry?.state !== 'run') { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
-        if (quarryModel && chase) quarry = createQuarry(R, { q: d.quarry, chase, car, phone: !!R.isPhone?.(), t });
+        chase?.on?.('wrecked', ({ left }) => { if (quarry?.state === 'run') return; if (left === 0 && chase) { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
+        if (quarryModel && chase) quarry = createQuarry(R, { q: d.quarry, chase, car, dest, phone: !!R.isPhone?.(), t });
         // (the passenger gunner: her arm out of the window at them, on her own and on her lines' `shoot`)
         if (d.gunner && S.passengerFig && !gunner) gunner = createGunner(R, { fig: S.passengerFig, car, chase: () => chase, side: 'R', auto: d.gunner.auto !== false, every: d.gunner.every || 2.4, max: d.gunner.max || 12, hp: d.gunner.hp || 34, phone: !!R.isPhone?.(), barks });
         // (Goonstown C2: the ride's set piece (the Hyde Street Jump): its crew, the crest, the gate)
@@ -637,6 +637,8 @@ export function createHwDrive(R) {
       if (chase) { try { chase.stop?.(); } catch {} if (R.M()?.chase === chase) R.M().chase = null; chase = null; }
       // ---- there: stopped at the kerb; the talk finishes (45 s at most), his foot on the brake
       S.state = 'arrived';
+      // (the Mayor cut: a turn that never came (he was too quick) holds none of its lines back)
+      if (d.quarry && W.storyEvents) W.storyEvents.flip = W.storyEvents.flee = W.storyEvents.out = true;
       const t1 = R.now();
       // (C2: a set piece's call on the car phone after the screen wakes (a side step `on: 'screen'`): the ride holds, him at
       // the wheel, until it is over (90 s at most), so the call is taken in the car and never on foot)
@@ -646,6 +648,8 @@ export function createHwDrive(R) {
       // (45 s without, as before))
       let callSeen = false, callGone = 0, screenAt = 0;
       const callPending = () => {
+        // (and any ride's own car-phone call still being said at the kerb is heard out)
+        if (!d.setpiece && (d.during || []).some((x) => x && x.type === 'call') && (W.calls?.talking || W.calls?.live)) return true;
         if (!(d.setpiece && W.storyEvents?.screen && (d.during || []).some((x) => x && x.on === 'screen') && !W.storyEvents['screen:done'])) return false;
         if (!screenAt) screenAt = R.now();
         const on = !!(W.calls?.live || W.calls?.talking || W.calls?.state?.()?.id);

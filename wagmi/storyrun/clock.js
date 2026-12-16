@@ -207,7 +207,11 @@ function evening(p, E) {
   return o;
 }
 const DUSK_K = 0.85;
-export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null } = {}) {
+// (Goonstown, the Mayor cut, 16 Dec: a world's neon nights (cine.neon), measured against the owner's Polk St frame: the dark
+// violet and not navy, the air holding the signs' magenta, the road wet enough to carry it; by the night's own share)
+const NEON = { look: { sunColor: 0xc8a2ec, sunIntensity: 1.5, hemiSky: 0x6a4aa8, hemiGround: 0x82386c, hemiIntensity: 1.45, skyTop: 0x0b0a26, skyHorizon: 0x55265e, fogColor: 0x381850, fogDensity: 0.0009, interiorGlow: 1.6, roadWetness: 0.95, envIntensity: 0.42, canyonBounce: 0.3 }, grade: { exposure: 1.14, contrast: 1.14, saturation: 1.2, bloom: 0.42, threshold: 0.95, balance: [1.04, 0.97, 1.06] } };
+export const neonK = (night) => smooth(Math.max(0, Math.min(1, (night - 0.2) / 0.45)));
+export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false } = {}) {
   const { a, b, k } = span(hour);
   const p = blend(a[1], b[1], k);
   const s = a[2].map((v, j) => v + (b[2][j] - v) * k), L = Math.hypot(...s) || 1;
@@ -233,16 +237,18 @@ export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour
   if (dk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, BASE.midnight, DUSK_K * dk)); p.sunDir = dir; }
   // (evenHour: the story's own hour, for a world whose light runs at another (goonHour): its evening by the story's clock)
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
+  if (neon && !E) { const nk = neonK(p.nightFactor); if (nk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, { ...p, ...NEON.look }, nk)); p.sunDir = dir; } }
   const q = skyOf(E ? evening(p, E) : p, sky);
   // (hwsr cinema-s5: under the storm the streetlights and windows come on from 17:50, not at the clear sky's dusk)
   if (sky === 'storm') { const hh = ((hour % 24) + 24) % 24; if (hh >= 17.8 && hh < 23.5) q.nightFactor = Math.max(q.nightFactor, Math.min(0.75, 0.45 + (hh - 17.8) * 0.3)); }
   return q;
 }
-export function gradeAt(hour, { sky = null, day = null, evenings = null, evenHour = null } = {}) {
+export function gradeAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false } = {}) {
   const { a, b, k } = span(hour), A = GRADE[a[3]], B = GRADE[b[3]];
   const g = {}; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] = A[n] + (B[n] - A[n]) * k;
   g.balance = A.balance.map((v, j) => v + (B.balance[j] - v) * k);
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
+  if (neon && !E) { const nk = neonK(span(hour).a[1].nightFactor * (1 - k) + span(hour).b[1].nightFactor * k), G = NEON.grade; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (G[n] - g[n]) * nk; g.balance = g.balance.map((v, j) => v + (G.balance[j] - v) * nk); }
   if (E) { for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (E.grade[n] - g[n]) * E.w; g.balance = g.balance.map((v, j) => v + (E.grade.balance[j] - v) * E.w); }
   if (sky === 'overcast' || sky === 'storm') { g.saturation *= 0.88; g.contrast *= 0.96; g.balance = [g.balance[0] * 0.985, g.balance[1], g.balance[2] * 1.02]; }
   // (fog: lifted, soft and nearly neutral: the evening grade's warmth taken out, its contrast down)
@@ -335,13 +341,14 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
   function apply(force = false) {
     const ls = L(), P = PRE();
     if (!ls || !P) return false;
-    const { day, hour: hour0 } = dayHour(C.T), at = { sky: C.sky, day, evenings: C.evenings };
+    const { day, hour: hour0 } = dayHour(C.T), at = { sky: C.sky, day, evenings: C.evenings, neon: !!C.neon };
     // (r59: a world's own evening (EVENINGS: M07's golden hour, Day Seven's violent dusk on the pier) is lit at its own
     // hour, not moved on by goonHour: moved, D7 19:51 was lit as 21:15, after the dusk, and the pier's climax went to
     // black. Eased by the evening's own weight, so the light does not jump as it comes in)
     const eve0 = W.cineGrade ? eveningAt(hour0, day, C.evenings, C.sky) : null;
     const hour = W.cineGrade ? goonHour(hour0) + (hour0 - goonHour(hour0)) * (eve0 ? eve0.w : 0) : hour0;
     if (W.cineGrade) at.evenHour = hour0;
+    if (C.neon && window.NYC) window.NYC.neonNight = true; // (weather.js: the mist does not dry its road)
     const p = lookAt(hour, at), V = window.NYC?.THREE?.Vector3;
     const pre = P.clock || (P.clock = { id: 'clock', name: 'Clock' });
     // (the sky's tint and horizon glow white and none unless a world's evening is on: the preset's keys outlive a frame)
@@ -365,7 +372,7 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     const fog = W.hwInSet?.() ? 'clear' : fogAt(hour, C.fog);
     if (fog !== lastFog || force) { lastFog = fog; try { ls.setFogPreset(fog); } catch {} }
     if (ls.uMarineInland) ls.uMarineInland.value = marineInland(hour);
-    const k = trafficAt(hour0), TS = W.app.trafficSystem;
+    const k = C.neon ? Math.max(0.85, trafficAt(hour0)) : trafficAt(hour0), TS = W.app.trafficSystem;
     if (TS?.setDensity && (force || Math.abs(k - lastTraffic) >= TRAFFIC_STEP) && !TS.abandoned) { lastTraffic = k; try { TS.setDensity(k); if (TS.setPeds && TS.peds) TS.setPeds(TS.peds.length * Math.min(1, 0.25 + k)); } catch {} }
     return true;
   }
