@@ -191,7 +191,9 @@ export async function hwExport(worldDir: string, artDir: string, privateOut: str
     keep[clip] = { secs: c.secs, ...(typeof who === 'string' ? { who } : {}) };
   }
   for (const f of readdirSync(`${HW_DIR}/voice`)) if (!keep[f.replace(/\.ogg$/, '')]) unlinkSync(`${HW_DIR}/voice/${f}`);
-  world.voice = { model: V.model, cast: V.cast, lines: V.lines, clips };
+  // (the Mayor cut: the quick hand-overs, the paced world and the lines said in context were dropped here at every release, so
+  // the players' pauses were the slow defaults: kept)
+  world.voice = { model: V.model, cast: V.cast, lines: V.lines, clips, ...Object.fromEntries(['cadence', 'pace', 'context'].filter((k) => (V as any)[k] != null).map((k) => [k, (V as any)[k]])) };
   const left = JSON.stringify(world).match(/"(bodies|title|voice)\/[^"]*"/);
   if (left) throw new Error(`the world still names a local file: ${left[0]}`);
   // (the purchased models Mog City draws for this world, Det. Doug's interceptor and Room 1412 (Fab Standard License: use in
