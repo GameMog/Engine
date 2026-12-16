@@ -1,0 +1,30 @@
+// Mog City story runner: STREETS (Goonstown, the Mayor cut, the owner 16 Dec, on a report that set the game's night streets
+// beside a driving game's: "spare no expense let's go"). A soaked street at night is the world's picture, and it drew as a
+// flat black one under an even violet sky. This turns on, with the night, the engine's parts that make it one:
+//   the road as a mirror                (cities/sf/js/street-mirror.js)
+//   the lamps' and the signs' own light (cities/sf/js/street-light.js)
+//   the car's reflections of it all     (cities/sf/js/street-probe.js)
+// and takes the night's even light down to let them read (clock.js STREETS). cine.streets in the pack asks for it; ?streets=1
+// tries it on any world, ?streets=0 is without. Nothing of it is there on a phone, on WebGL 2 or in another world: those
+// parts are never built (StreetMirror.wanted). Gone by day and in a set room, eased with the city's own night.
+//   createStreets(W) -> { night, k, set({ level }), stats() } | null
+export function streetsWanted(def) {
+  let q = null; try { q = new URLSearchParams(location.search).get('streets'); } catch { /* no page */ }
+  return q === '0' ? false : q != null || !!def?.cine?.streets;
+}
+const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+export function createStreets(W) {
+  const N = window.NYC, M = N?.StreetMirror, L = N?.StreetLight, P = N?.StreetProbe; if (!M?.wanted?.() || !L || !P) return null;
+  const S = { night: 0, k: 0, level: 1, stopped: false };
+  const tick = () => {
+    if (S.stopped) return; requestAnimationFrame(tick); if (W.paused) return;
+    const glow = N.cityUniforms?.uInteriorGlow?.value ?? 0, inSet = !!W.hwInSet?.();
+    S.night = smooth((glow - 0.8) / 0.4); const want = inSet ? 0 : S.night * S.level;
+    S.k += (want - S.k) * (want > S.k ? 0.06 : 0.12); if (Math.abs(want - S.k) < 0.004) S.k = want;
+    if (W.hwClock) W.hwClock.streets = S.k;
+    const rain = N.weather?.mode === 'rain' || W.app?.weather?.mode === 'rain' ? 1 : 0;
+    M.set({ k: S.k, film: 2.2, pool: 1, rain }); L.set({ k: S.k, lamp: 2 }); P.set({ k: S.k, gain: 1.6 });
+  };
+  requestAnimationFrame(tick);
+  return { get night() { return S.night; }, get k() { return S.k; }, set: (o = {}) => { if (Number.isFinite(o.level)) S.level = o.level; }, stats: () => ({ ...S, mirror: M.stats(), light: L.stats(), probe: P.stats() }), stop() { S.stopped = true; M.set({ k: 0 }); L.set({ k: 0 }); P.set({ k: 0 }); } };
+}

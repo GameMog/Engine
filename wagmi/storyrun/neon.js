@@ -49,14 +49,14 @@ export const boardFor = (day, h) => (day >= 6 ? [2, 2, 0, 2, 1, 2][h % 6] : day 
 
 export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   const app = W.app, cm = app.controllerManager, scene = app.scene, G = window.NYC?.GEO?.roadGraph; if (!G?.nodes || !G?.links) return null;
-  const CAP = phone ? 110 : 260, uK = uniform(0);
+  const CAP = phone ? 110 : 260, uK = uniform(0), uCard = uniform(1);
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: true };
   const pool = (geo, mat, cap, name) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.name = name; m.visible = false; scene.add(m); return m; };
   const tAt = atlas(), tR = radial(), tS = spillTex();
   const signGeo = new THREE.PlaneGeometry(1, 1), uvA = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); uvA.setUsage(THREE.DynamicDrawUsage); signGeo.setAttribute('aUv', uvA);
   const signMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); { const a = attribute('aUv', 'vec4'), u = frontFacing.select(uv().x, float(1).sub(uv().x)), q = vec2(a.x.add(u.mul(a.z)), a.y.add(uv().y.mul(a.w))); signMat.colorNode = texture(tAt, q).rgb.mul(uK.mul(2.6).add(0.12)); }
   const glowMat = new THREE.MeshBasicNodeMaterial({ ...add, side: THREE.DoubleSide }); glowMat.colorNode = texture(tR, uv()).rgb.mul(uK).mul(float(0.62));
-  const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6));
+  const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6)).mul(uCard);
   const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill'), posts = pool(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardNodeMaterial({ color: '#15121A', roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), CAP, 'neon-posts');
   const BCAP = phone ? 14 : 34, boardGeo = new THREE.PlaneGeometry(1, 1), uvB = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4); boardGeo.setAttribute('aUv', uvB);
   const tB = new THREE.TextureLoader().load(new URL('../../assets/storyrun/mayor-boards.jpg', import.meta.url).href); tB.colorSpace = THREE.SRGBColorSpace; tB.anisotropy = 8;
@@ -88,7 +88,8 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
     const N0 = pt(a0, 0), N1 = pt(a1, 0), L = pt((a0 + a1) / 2, -5), Q = pt((a0 + a1) / 2, 5), C = pt((a0 + a1) / 2, 0);
     X.set(Q[0] - L[0], Q[1] - L[1], Q[2] - L[2]).normalize(); Y.set(N1[0] - N0[0], N1[1] - N0[1], N1[2] - N0[2]); const len = Y.length(); Y.normalize(); Z.crossVectors(X, Y); if (Z.y < 0) { X.negate(); Z.negate(); }
     basis(spills, i, (N0[0] + N1[0]) / 2, Math.max((N0[1] + N1[1]) / 2, C[1]) + 0.06, (N0[2] + N1[2]) / 2, w.post ? 19 : 15, len); spills.setColorAt(i, col.set(c));
-    made.set(s.id, { i, x: wx, z: wz, b: s.h % 3 === 0 ? board(s, w, wx, wz, y) : null }); dirty = true;
+    // (its light on the street itself, street-light.js: from the wall out toward the road, its colour as the tube's)
+    col.set(c); made.set(s.id, { i, x: wx, z: wz, b: s.h % 3 === 0 ? board(s, w, wx, wz, y) : null, nx: s.nx, nz: s.nz, y: y + up, r: col.r, g: col.g, bl: col.b, h: s.h, blade, post: !!w.post }); dirty = true;
   }
   // (a board: high on a front tall enough for it, or on two posts over open ground; never two within 46 m. Square to the road, over the
   // pavement, so whoever drives at it reads it: flat on the wall nobody saw one)
@@ -113,12 +114,17 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   function tick() {
     if (stopped) return; requestAnimationFrame(tick); if (W.paused) return;
     const night = Math.max(0, Math.min(1, ((window.NYC?.cityUniforms?.uInteriorGlow?.value ?? 0) - 0.85) / 0.35)), inSet = !!W.hwInSet?.(), on = night > 0.02 && !inSet;
-    uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
+    uK.value += (night - uK.value) * 0.05; uCard.value += ((soft() ? 0.12 : 1) - uCard.value) * 0.1; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
     const p = app.cameraSystem.camera.position, now = performance.now(); if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
     const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length && free.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
     if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts, boards]) { m.count = m === boards ? BCAP : CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; uvB.needsUpdate = true; }
   }
   for (const m of [signs, glows, spills, posts, boards]) for (let i = 0; i < (m === boards ? BCAP : CAP); i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
+  // (the signs as lights: each throws its colour on the pavement, the road, and whoever passes; the flat spill cards and the
+  // glow on the wall, made when nothing else lit the street, step back to a share of what they were)
+  const SL = window.NYC?.StreetLight;
+  const dropLight = SL?.wanted?.() ? SL.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) { const hz = o.post ? 9 : 10, q = (o.blade ? 1.25 : 1.6) * k; put({ x: o.x - o.nx * (o.post ? 0 : hz), z: o.z - o.nz * (o.post ? 0 : hz), kind: o.post ? 0 : 1, hx: o.post ? 11 : 10, hz: o.post ? 11 : hz, a: Math.atan2(-o.nx, -o.nz), h: 4.4, r: (o.r * 0.82 + 0.18) * q, g: (o.g * 0.82 + 0.1) * q, b: (o.bl * 0.82 + 0.16) * q }); } }) : null;
+  const soft = () => (SL?.U?.k.value > 0.5 ? 1 : 0);
   requestAnimationFrame(tick);
-  return { made, stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };
+  return { made, uK, signs: () => made.values(), stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; dropLight?.(); for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };
 }

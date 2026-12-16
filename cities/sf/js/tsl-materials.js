@@ -252,6 +252,7 @@ const skyAO = (mat, factor = null) => {
   mat.aoNode = factor ? canyonSkyAONode().mul(factor) : canyonSkyAONode();
   return mat;
 };
+window.NYC.groundHeightNode = groundHeightNode;
 
 // Material caches to prevent duplicate WebGPU WGSL shader compilation across blocks & landmarks
 const _curtainWallCache = new Map();
@@ -2041,6 +2042,10 @@ function createTreeGrateMaterial() {
   return mat;
 }
 
+// (a world's soaked night streets: the mirror's nodes go into the road, its paint and the pavement only where a world
+// asked for them, street-mirror.js; every other world's materials are the nodes they were)
+const STREET_MIRROR = () => !!(window.NYC.StreetMirror && window.NYC.StreetMirror.wanted());
+
 // Post-rain puddle field (organic standing rainwater pools) shared by every road surface channel
 function roadPuddleField(wx, wz) {
   const nMacro = noise2D(vec2(wx.mul(0.095), wz.mul(0.075)));
@@ -2164,7 +2169,9 @@ function createRoadSurfaceMaterial() {
     const neonCol = mix(color(0xff2a85), color(0x2ad4ff), neonPatch).mul(0.32);
     const reflectCol = mix(skyMirror, neonCol, tsDist.mul(0.65));
 
-    return reflectCol.mul(max(puddle, film.mul(0.35))).mul(roadFresnel).mul(cityUniforms.uInteriorGlow).mul(0.07);
+    const lit = reflectCol.mul(max(puddle, film.mul(0.35))).mul(roadFresnel).mul(cityUniforms.uInteriorGlow).mul(0.07);
+    // (a world's soaked night streets, street-mirror.js: what stands over the road, in its water)
+    return STREET_MIRROR() ? lit.add(window.NYC.StreetMirror.shade(positionWorld, { pool: puddle, film: film.mul(mix(float(0.62), float(1.0), puddleField)), fresnel: waterFresnel })) : lit;
   })();
 
   return mat;
@@ -2401,6 +2408,10 @@ function createRoadPaintMaterial() {
   mat.colorNode = vec3(mix(float(1.0), float(0.72), wet.y).mul(mix(float(1.0), float(0.86), wet.z)));
   mat.roughnessNode = mix(mix(float(0.62), float(0.42), wet.z), float(0.2), wet.y);
   skyAO(mat);
+  if (STREET_MIRROR()) {
+    const look = pow(float(1.0).sub(clamp(normalize(cameraPosition.sub(positionWorld)).y, 0.0, 1.0)), 5.0).mul(0.98).add(0.02);
+    mat.emissiveNode = window.NYC.StreetMirror.shade(positionWorld, { pool: wet.y, film: wet.z.mul(0.8), fresnel: look });
+  }
 
   return mat;
 }
@@ -2462,6 +2473,8 @@ function createSidewalkMaterial() {
 
   // Water's Fresnel (F0 = 0.02) on pools & the wet film, as for the roadway
   mat.metalnessNode = clamp(swFresnel.mul(1.6), 0.0, 0.85).mul(max(swPuddle, swWet.z.mul(0.3)));
+
+  if (STREET_MIRROR()) mat.emissiveNode = window.NYC.StreetMirror.shade(positionWorld, { pool: swPuddle, film: swWet.z.mul(0.42), fresnel: swFresnel });
 
   // Physical -12mm scored expansion joints + +3mm concrete aggregate grain via bumpNormal
   mat.normalNode = Fn(() => {

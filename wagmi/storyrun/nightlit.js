@@ -44,6 +44,8 @@ export function createNightLit(W, dressing = {}) {
       g0(id);
       try {
         const n = night(); if (!(n > 0)) return;
+        // (a world whose streets light themselves, streets.js: its grade is its own, clock.js STREETS)
+        if (W.streets && W.streets.k > 0.5) { cg.bloomPass.threshold.value = Math.max(cg.bloomPass.threshold.value, 1.0); return; }
         cg.exposure.value *= 1 + 0.28 * n;
         cg.bloomPass.strength.value = Math.min(cg.bloomPass.strength.value, 0.34 - 0.14 * n);
         cg.bloomPass.threshold.value = Math.max(cg.bloomPass.threshold.value, 1.0 + 0.6 * n);

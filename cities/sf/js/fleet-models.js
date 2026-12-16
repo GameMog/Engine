@@ -99,6 +99,9 @@ function ownTextures(id) {
 
 // ---- the materials ---------------------------------------------------------------------------------------------------
 const mats = new Map();
+const clampTo = (x) => T.clamp(x, 0, 1);
+// (the tail lamps' own panels, by model: x from the middle in .. out, y, and the z they are behind, in the model's frame)
+const TAIL_LENS = { muscle69: [0.122, 0.776, 0.712, 0.795, -2.6] };
 // (the city's night and the lamps' power, as the lofted cars read them; a page without the city: day, lamps on)
 const glow = () => (N.cityUniforms && N.cityUniforms.uInteriorGlow) || (N.__fleetGlow || (N.__fleetGlow = T.uniform(0.3)));
 const power = () => N.carLampPower || T.float(1);
@@ -183,6 +186,7 @@ function material(kind, o = {}) {
   mat.metalnessNode = metal;
   mat.aoNode = mix(orm.r, float(1), paintMask);
   if (o.hero || HQ) mat.clearcoatNode = paintMask.mul(liv ? 0.4 : 1).mul(coatK);
+  if (o.hero && U && U.coatRough) mat.clearcoatRoughnessNode = U.coatRough;
   if (HQ) window.NYC.HQL.applyOpen(mat, mix(orm.r, float(1), paintMask), { bounce: false });
   if (state) {
     // the lamps: state x brake, y left (+x) indicator, z right, w livery (1 police: its bar flashing; 2 parked: dark)
@@ -204,6 +208,25 @@ function material(kind, o = {}) {
       .add(mix(vec3(1.0, 0.08, 0.1), vec3(0.15, 0.35, 1.0), side).mul(beacon))
       .add(vec3(1.0, 0.86, 0.45).mul(sign));
     mat.emissiveNode = em.mul(lampTint).mul(lampsOn).mul(power());
+    // (the Mayor cut: the coupe's two long tail lamps were pale blank panels with a thread of red behind them. The panel
+    // itself is the lens now: dark red glass, fluted, the light behind it standing a hand deep (it slides under the
+    // flutes as he looks across it), three bulbs a side; running lights by night, all of it on the brake, and the
+    // indicator's side flashing with them)
+    const lens = o.hero && o.tail;
+    if (lens) {
+      const p = positionLocal, ax = abs(p.x), px = T.fwidth(ax).mul(0.75).add(0.0005), py = T.fwidth(p.y).mul(0.75).add(0.0005), [x0, x1, y0, y1, zMax] = lens;
+      const inside = smoothstep(px.negate(), px, ax.sub(x0)).mul(smoothstep(px.negate(), px, float(x1).sub(ax))).mul(smoothstep(py.negate(), py, p.y.sub(y0))).mul(smoothstep(py.negate(), py, float(y1).sub(p.y))).mul(step(p.z, zMax)).mul(float(1).sub(paintMask)).toVar();
+      const V = T.cameraPosition.sub(T.positionWorld).normalize(), deep = 0.035; // (the eye's way, roughly in the car's frame: behind it)
+      const u = ax.sub(x0).div(x1 - x0), w = p.y.sub(y0).div(y1 - y0), wIn = w.add(V.y.mul(deep / (y1 - y0)));
+      const flute = abs(T.fract(ax.mul(64)).sub(0.5)).mul(2), bulbs = T.cos(u.mul(Math.PI * 6)).mul(-0.5).add(0.5);
+      const row = T.exp(wIn.sub(0.5).mul(wIn.sub(0.5)).mul(-9)), edge = smoothstep(0.0, 0.07, u).mul(smoothstep(1.0, 0.93, u)).mul(smoothstep(0.0, 0.16, w)).mul(smoothstep(1.0, 0.84, w));
+      const on = night.mul(0.85).add(state.x.mul(2.6)).add(blinkOn.mul(1.8)).mul(lampsOn);
+      const glowIn = row.mul(bulbs.mul(0.75).add(0.35)).mul(flute.mul(0.45).add(0.65)).mul(edge).mul(on);
+      const red = mix(vec3(1.0, 0.012, 0.01), vec3(1.0, 0.07, 0.035), clampTo(glowIn.mul(0.22))).mul(glowIn).mul(1.25);
+      mat.emissiveNode = mix(mat.emissiveNode, red.mul(power()), inside);
+      mat.colorNode = mix(col, vec3(0.085, 0.004, 0.006).mul(flute.mul(0.5).add(0.6)), inside);
+      mat.roughnessNode = mix(rough, float(0.12), inside); mat.metalnessNode = mix(metal, float(0), inside); mat.clearcoatNode = max(paintMask.mul(liv ? 0.4 : 1).mul(coatK), inside);
+    }
   }
   if (!o.uniforms) mats.set(key, mat);
   return mat;
@@ -214,8 +237,10 @@ function uniforms(paintHex = '#888888') {
   const U = { id: 'u' + uid++, paint: T.uniform(new THREE.Color(paintHex)), state: T.uniform(new THREE.Vector4(0, 0, 0, 0)),
     second: T.uniform(new THREE.Color(paintHex)), split: T.uniform(new THREE.Vector4(0, 0, 0, 0)),
     // (C4.3: the paint's coat, 1 the showroom clear coat every car had; lower for a satin or matte finish: Goonstown's cars)
-    coat: T.uniform(1) };
-  U.setCoat = (k) => { U.coat.value = Math.max(0, Math.min(1, +k)); };
+    coat: T.uniform(1),
+    // (the Mayor cut: how rough that coat is: 0.06 a showroom's; a satin black's 0.3, the street's light drawn soft along it)
+    coatRough: T.uniform(0.06) };
+  U.setCoat = (k, rough) => { U.coat.value = Math.max(0, Math.min(1, +k)); if (Number.isFinite(rough)) U.coatRough.value = Math.max(0.02, Math.min(1, rough)); };
   U.setPaint = (hex) => U.paint.value.set(hex);
   // (a second colour: kind 'roof' | 'lower' | 'beltline' | 'none', the line's height in the model's frame, the band's half-width)
   U.setSplit = (kind, hex, y = 0, half = 0.05) => { const k = { roof: 1, lower: 2, beltline: 3 }[kind] || 0; U.split.value.set(k, y, half, 0); if (hex) U.second.value.set(hex); };
@@ -242,7 +267,7 @@ function buildCar(model, o = {}) {
   const U = o.uniforms || uniforms(o.paint || m.paint || '#ffffff');
   const livery = o.livery !== undefined ? o.livery : m.livery;
   const group = new THREE.Group(); group.name = 'fleet-' + model.id;
-  const body = new THREE.Mesh(plain(g.body), material('body', { livery, uniforms: U, hero: !!o.hero, own })); body.name = 'fleet-body';
+  const body = new THREE.Mesh(plain(g.body), material('body', { livery, uniforms: U, hero: !!o.hero, own, tail: o.hero && window.NYC.StreetMirror?.wanted?.() ? TAIL_LENS[model.id] : null })); body.name = 'fleet-body';
   const glass = new THREE.Mesh(plain(g.glass), material('glass', { hero: !!o.hero })); glass.name = 'fleet-glass'; glass.renderOrder = 2;
   group.add(body, glass);
   if (g.optics) { const op = new THREE.Mesh(plain(g.optics), material('optics', { uniforms: U, own })); op.name = 'fleet-lamps'; group.add(op); }

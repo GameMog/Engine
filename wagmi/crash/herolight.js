@@ -82,6 +82,9 @@ export function installHeroLight(W) {
   const L = { lift: uniform(0), sheen: uniform(0) };
   const lifted = new WeakSet();
   function liftPaint(root) {
+    // (the Mayor cut: the car's own reflection of the street, street-probe.js: its paint, chrome and glass given it in the
+    // same change of shader)
+    try { window.NYC?.StreetProbe?.dress?.(root); } catch (e) { console.warn('[hero light] probe', e); }
     root?.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of [].concat(o.material || [])) {
@@ -146,7 +149,9 @@ export function installHeroLight(W) {
     const off = /[?&]herolift=0\b/.test(location.search);
     // (C3.3: the street at 0.85 of the cutscene grade now (cinegrade.js play), so the lift up with it: the owner, the police
     // car must not read too dark at night)
-    L.lift.value = hero && !off ? U.night.value * (bars.length ? 0.34 : 0.16) : 0; L.sheen.value = hero && !off ? U.night.value * (bars.length ? 0.3 : 0.2) : 0;
+    L.lift.value = hero && !off ? U.night.value * (bars.length ? 0.34 : 0.16) : 0; L.sheen.value = hero && !off ? U.night.value * (bars.length ? 0.3 : 0.2) * (window.NYC?.StreetProbe?.U?.k.value > 0.5 ? 0.15 : 1) : 0;
+    // (with the road a mirror the lamps themselves stand in it: the painted halos, streaks and pools are put away)
+    if (window.NYC?.StreetMirror?.U?.k.value > 0.5) { for (const [h] of parts.halos) h.visible = false; for (const [t] of parts.streaks) t.visible = false; }
     U2.bar.value = hero && lit ? 1 : 0; for (const [q] of spills) q.visible = hero && lit > 0 && !car.siren;
     // (the road cards at the road: the car's body rides on its springs, the ground does not)
     if (hero && base) ground.position.y = (car.groundY ?? base.position.y) - base.position.y;

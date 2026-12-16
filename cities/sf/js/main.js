@@ -339,6 +339,8 @@ async function initApp() {
     };
   }
 
+  // (a story world's street lamps and signs as one light over the whole city, street-light.js; none elsewhere)
+  { const G = window.NYC.StreetLight?.object?.(); if (G) { window.NYC.streetGlowRegister?.(renderer); scene.add(G); } }
   await loadCityData(setLoadingProgress);
   markInit('data');
 
@@ -523,6 +525,17 @@ async function initApp() {
     ssrPass.quality.value = 0.35;
     ssrPass.intensity.value = 0.50;
     ssrPass.screenEdgeFadeBlack = true;
+  }
+
+  // (a story world's soaked streets, street-mirror.js: the street drawn upside down for the road's water, just before the
+  // city itself, through whatever lens the frame has by then; not for a story's set or any other scene put in this pass)
+  // (and the street's own light, street-light.js, first: the mirror's buildings stand in it too)
+  if (window.NYC.StreetMirror?.wanted()) {
+    const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean);
+    scenePass.updateBefore = (frame) => {
+      if (scenePass.scene === scene && scene.visible && window.__NYC_APP) for (const M of before) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } }
+      return draw(frame);
+    };
   }
 
   let colorGrade = createPostProcessing(renderer, scenePassColor, ssrPass || vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);

@@ -210,8 +210,11 @@ const DUSK_K = 0.85;
 // (Goonstown, the Mayor cut, 16 Dec: a world's neon nights (cine.neon), measured against the owner's Polk St frame: the dark
 // violet and not navy, the air holding the signs' magenta, the road wet enough to carry it; by the night's own share)
 const NEON = { look: { sunColor: 0xcfa6ee, sunIntensity: 2.0, hemiSky: 0x6a4aa8, hemiGround: 0x82386c, hemiIntensity: 1.45, skyTop: 0x0b0a26, skyHorizon: 0x55265e, fogColor: 0x381850, fogDensity: 0.0009, interiorGlow: 1.6, roadWetness: 0.95, envIntensity: 0.42, canyonBounce: 0.3 }, grade: { exposure: 1.14, contrast: 1.14, saturation: 1.2, bloom: 0.42, threshold: 0.95, balance: [1.04, 0.97, 1.06] } };
+// (the same nights with the streets lighting themselves, streets.js: the even light over everything taken down, so a lamp's
+// pool and a sign's colour read against a dark that is dark; by its own share, C.streets 0..1)
+const STREETS = { look: { sunIntensity: 0.85, hemiIntensity: 1.3, envIntensity: 0.55, skyHorizon: 0x4a2258, fogDensity: 0.0011 }, grade: { exposure: 1.2, contrast: 1.12, saturation: 1.14, bloom: 0.5, threshold: 0.9, balance: [1.03, 0.98, 1.04] } };
 export const neonK = (night) => smooth(Math.max(0, Math.min(1, (night - 0.2) / 0.45)));
-export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false } = {}) {
+export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false, streets = 0 } = {}) {
   const { a, b, k } = span(hour);
   const p = blend(a[1], b[1], k);
   const s = a[2].map((v, j) => v + (b[2][j] - v) * k), L = Math.hypot(...s) || 1;
@@ -237,18 +240,18 @@ export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour
   if (dk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, BASE.midnight, DUSK_K * dk)); p.sunDir = dir; }
   // (evenHour: the story's own hour, for a world whose light runs at another (goonHour): its evening by the story's clock)
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
-  if (neon && !E) { const nk = neonK(p.nightFactor); if (nk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, { ...p, ...NEON.look }, nk)); p.sunDir = dir; } }
+  if (neon && !E) { const nk = neonK(p.nightFactor); if (nk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, { ...p, ...NEON.look, ...(streets > 0 ? blend({ ...p, ...NEON.look }, { ...p, ...NEON.look, ...STREETS.look }, streets) : null) }, nk)); p.sunDir = dir; } }
   const q = skyOf(E ? evening(p, E) : p, sky);
   // (hwsr cinema-s5: under the storm the streetlights and windows come on from 17:50, not at the clear sky's dusk)
   if (sky === 'storm') { const hh = ((hour % 24) + 24) % 24; if (hh >= 17.8 && hh < 23.5) q.nightFactor = Math.max(q.nightFactor, Math.min(0.75, 0.45 + (hh - 17.8) * 0.3)); }
   return q;
 }
-export function gradeAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false } = {}) {
+export function gradeAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false, streets = 0 } = {}) {
   const { a, b, k } = span(hour), A = GRADE[a[3]], B = GRADE[b[3]];
   const g = {}; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] = A[n] + (B[n] - A[n]) * k;
   g.balance = A.balance.map((v, j) => v + (B.balance[j] - v) * k);
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
-  if (neon && !E) { const nk = neonK(span(hour).a[1].nightFactor * (1 - k) + span(hour).b[1].nightFactor * k), G = NEON.grade; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (G[n] - g[n]) * nk; g.balance = g.balance.map((v, j) => v + (G.balance[j] - v) * nk); }
+  if (neon && !E) { const nk = neonK(span(hour).a[1].nightFactor * (1 - k) + span(hour).b[1].nightFactor * k), G = streets > 0 ? Object.fromEntries(Object.entries(NEON.grade).map(([n, v]) => [n, Array.isArray(v) ? v.map((x, j) => x + (STREETS.grade[n][j] - x) * streets) : v + (STREETS.grade[n] - v) * streets])) : NEON.grade; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (G[n] - g[n]) * nk; g.balance = g.balance.map((v, j) => v + (G.balance[j] - v) * nk); }
   if (E) { for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (E.grade[n] - g[n]) * E.w; g.balance = g.balance.map((v, j) => v + (E.grade.balance[j] - v) * E.w); }
   if (sky === 'overcast' || sky === 'storm') { g.saturation *= 0.88; g.contrast *= 0.96; g.balance = [g.balance[0] * 0.985, g.balance[1], g.balance[2] * 1.02]; }
   // (fog: lifted, soft and nearly neutral: the evening grade's warmth taken out, its contrast down)
@@ -341,7 +344,7 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
   function apply(force = false) {
     const ls = L(), P = PRE();
     if (!ls || !P) return false;
-    const { day, hour: hour0 } = dayHour(C.T), at = { sky: C.sky, day, evenings: C.evenings, neon: !!C.neon };
+    const { day, hour: hour0 } = dayHour(C.T), at = { sky: C.sky, day, evenings: C.evenings, neon: !!C.neon, streets: C.neon ? C.streets || 0 : 0 };
     // (r59: a world's own evening (EVENINGS: M07's golden hour, Day Seven's violent dusk on the pier) is lit at its own
     // hour, not moved on by goonHour: moved, D7 19:51 was lit as 21:15, after the dusk, and the pier's climax went to
     // black. Eased by the evening's own weight, so the light does not jump as it comes in)
@@ -369,7 +372,9 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     if (ls.activePresetId !== 'clock') return false;
     const t = performance.now();
     if (force || t - bakeAt > REBAKE_MS) { bakeAt = t; ls.applyPreset('clock', true); W.app.postFX?.colorGrade?.applyPreset?.('clock'); }
-    else live(ls, pre);
+    // (in the neon world the live values after a bake too: nightlit.js lifts the sky's light x3.4 inside applyPreset, which the
+    // next frame put back, so every wall flashed for one frame a second; now the night is one night)
+    if (C.neon || !(bakeAt === t)) live(ls, pre);
     // (a set room or a call's tiles on screen: the marine layer is the street's, not theirs (it washed Mission 01's
     // morning video call out white, 30 Nov))
     const fog = W.hwInSet?.() ? 'clear' : fogAt(hour, C.fog);

@@ -482,6 +482,10 @@
         sf('drape.js'),
         // (the high quality lighting tier's sky occlusion, shared: js/sky-occlusion.js)
         shared('sky-occlusion.js'),
+        // (a story world's soaked night streets: the road as a mirror, the lamps' and signs' own light; off unless it asks)
+        sf('street-mirror.js'),
+        sf('street-light.js'),
+        sf('street-probe.js'),
         sf('tsl-materials.js'),
         sf('trees.js'),
         sf('actor-models.js'),
@@ -1502,6 +1506,9 @@
     // (San Francisco's data is fetched from its own folder: cities/sf/js/data-loader.js, region.js)
     window.NYC.CITY = MC_CITY;
     if (MC_CITY === 'sf') Object.assign(window.NYC, { BASE: new URL('./cities/sf/', document.baseURI).href });
+    // (street-mirror.js: its nodes go into the road's materials for a story world, ?pack=, which turns it on itself
+    // (cine.streets) once its pack is in; the city is built before that)
+    window.NYC.streetMirrorWanted = MC_CITY === 'sf' && OQ.has('pack');
     // (a Hometown package's data/*.bin.gz from its own folder)
     if (MC_PKG) Object.assign(window.NYC, { BASE: new URL(`./cities/pkg/packages/${MC_PKG}/`, document.baseURI).href });
 
