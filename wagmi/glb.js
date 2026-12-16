@@ -90,3 +90,7 @@ export function loadGLB(url, bytes = null) {
 export function releaseGLB(url) { return cache.delete(url); }
 // (the models cached now: their urls)
 export const cachedGLBs = () => [...cache.keys()];
+// (the Mayor cut, 16 Dec: two talking heads in one scene tore each other's faces: three.js lists each morph target's
+// attribute.id in its program key, and an InterleavedBufferAttribute (a quantized target) has none, so two heads with as
+// many targets shared one's morph texture. Each has an id of its own now)
+{ let n = 0; const I = THREE.InterleavedBufferAttribute.prototype; if (!('id' in I)) Object.defineProperty(I, 'id', { get() { return (this._mcId ??= --n); }, configurable: true }); }

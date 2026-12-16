@@ -37,6 +37,7 @@ import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTextu
 import { wear, thing, grip, inHand, onHead, turnOnce, thisFrame, orientHand, handFrame } from './wardrobe.js';
 import { avocadoGeo, avocadoMaterial } from './goods.js';
 import { bonesOf } from './framing.js';
+import { buildMoon } from '../moon.js';
 
 const PI = Math.PI;
 const MH_ARM = ['upperarm01_', 'lowerarm01_', 'wrist_'];
@@ -380,6 +381,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   }
   function act(S, list) {
     for (const a of list || []) {
+      if (a.pet) { if (S.dog && a.walk) S.dog.walk = { ...a.walk, t0: null }; continue; }
       const P = S.people.get(a.who === 'player' ? heroName : castName(a.who) || a.who); if (!P) continue;
       if (a.at) { P.x = a.at[0]; P.z = a.at[1]; }
       if (a.y != null) P.y = P.y0 = a.y;
@@ -395,6 +397,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       if ('wear' in a) { for (const k of P.wear || []) if (!P.fig?.alwaysWear?.includes(k)) wear(P.fig, k, false); P.wear = [].concat(a.wear || []); for (const k of P.wear) wear(P.fig, k, true); }
       if (a.pose === 'phone' && !('look' in a)) { P.look = 'prop'; P.autoLook = true; }
       if ('hug' in a && a.hug) P.hugT0 = null;
+      if (a.play) { const f = P.fig, cl = f.clip?.(a.play); if (cl && f.mixer) { const ac = f.mixer.clipAction(cl); f.mixer.stopAllAction(); ac.reset(); ac.setLoop(THREE.LoopOnce, 1); ac.clampWhenFinished = true; ac.time = a.from || 0; ac.setEffectiveTimeScale(a.speed ?? 1); ac.setEffectiveWeight(1); ac.play(); P.action = ac; P.clipName = a.play; P.noTalk = true; } }
       if (a.walk) { P.walk = { ...a.walk }; P.walk.t0 = null; }
       place(S, P);
       if ('pose' in a || 'seat' in a) { P.pose = a.pose ?? P.pose; P.seat = a.seat ?? P.seat; pose(S, P); }
@@ -977,7 +980,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       if (w.going && P.action) P.action.setEffectiveTimeScale(gaitPace(w.clip || 'walk', Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]) / (w.secs || 3), P.fig.legRatio));
       const x = w.from[0] + (w.to[0] - w.from[0]) * k, z = w.from[1] + (w.to[1] - w.from[1]) * k;
       P.fig.root.position.x = x; P.fig.root.position.z = z; if (P.blob) { P.blob.position.x = x; P.blob.position.z = z; }
-      if (w.going) { const h = Math.atan2(w.to[0] - w.from[0], w.to[1] - w.from[1]); P.fig.root.rotation.y = h; P.fig.heading = h; }
+      if (w.going) { const h = Math.atan2(w.to[0] - w.from[0], w.to[1] - w.from[1]) + (w.back ? Math.PI : 0); P.fig.root.rotation.y = h; P.fig.heading = h; }
       if (k >= 1 && w.going) { w.going = false; P.x = w.to[0]; P.z = w.to[1]; P.walk = null; P.hugT0 = t; if (w.then) { P.pose = w.then; } if (typeof P.face === 'number') { P.h = heading(S, P); P.fig.root.rotation.y = P.h; P.fig.heading = P.h; } pose(S, P, 0.35); for (const Q of S.people.values()) if (typeof Q.face === 'string' && !Q.walk) { Q.h = heading(S, Q); Q.fig.root.rotation.y = Q.h; Q.fig.heading = Q.h; } }
     }
     // (round 3, contact shadows (08: Victor on his back and Jake on his knees floated on the bright tile): each person's
@@ -1145,6 +1148,11 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   async function raise(id, def) {
     const S = build(id, def); if (!S) return null;
     S.id = id;
+    // (a dog in the room: Moon's build, moon.js, out of sight until an act { pet: true, walk } sends it across)
+    if (def.pet) { const q = def.pet, dog = buildMoon(THREE, { scale: q.scale || 1.3, ...(q.fur ? { fur: q.fur } : {}) }), D = S.dog = { x: q.at[0], z: q.at[1], h: 0, walk: null }; dog.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+      dog.group.position.set(D.x, q.y || 0, D.z); S.scene.add(dog.group); const t0 = S.room.tick;
+      S.room.tick = (dt, t, S1) => { t0?.(dt, t, S1); const w = D.walk; let sp = 0; if (w) { if (w.t0 == null) { w.t0 = t; w.x = D.x; w.z = D.z; } const k = Math.min(1, (t - w.t0) / (w.secs || 2)); D.x = w.x + (w.to[0] - w.x) * k; D.z = w.z + (w.to[1] - w.z) * k; D.h = Math.atan2(w.to[0] - w.x, w.to[1] - w.z); sp = k < 1 ? Math.hypot(w.to[0] - w.x, w.to[1] - w.z) / (w.secs || 2) : 0; if (k >= 1) D.walk = null; }
+        dog.group.position.x = D.x; dog.group.position.z = D.z; dog.group.rotation.y = D.h; dog.update(dt, { mode: sp ? 'trot' : 'sit', speed: sp, mouth: 0.6, calm: 1 }); }; }
     try { await Promise.race([S.K.ready(), new Promise((r) => setTimeout(r, 12000))]); } catch {}
     try { S.baked = S.K.bake(); } catch (e) { console.warn('[storyrun] set bake', e); }
     // (one person's body failing to stand (a lost body, a wardrobe piece) costs that person, never the whole set: a set
@@ -1287,10 +1295,11 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     // people go back where they were once compiled (a caller seen in the street before their call is not stood in an
     // office meanwhile): the pipelines stay, held by the office's own meshes and the bodies' (a pipeline is let go only
     // when nothing uses it). Offices pooled for another mission are let go
-    async pool(defs, { hold = false } = {}) {
+    poolDefs() { return Object.fromEntries([...sets].filter(([, S]) => S.pooled).map(([k, S]) => [k, S.def])); },
+    async pool(defs, { hold = false, cap = 8 } = {}) {
       const want = new Set(Object.keys(defs || {}));
       for (const [id, S] of [...sets]) if (S.pooled && !want.has(id)) { sets.delete(id); unpin(S); dropSet(S); }
-      let n = 0, room = Math.max(0, 8 - (cast.live?.length || 0)); // (never past the cast's room: cast.js keeps 8)
+      let n = 0, room = Math.max(0, cap - (cast.live?.length || 0)); // (never past the cast's room: cast.js keeps 8)
       for (const [id, def] of Object.entries(defs || {})) {
         if (!def || sets.has(id) || pooling.has(id)) continue;
         const names = (def.people || []).map((p) => castName(p.who) || p.who), fresh = names.filter((n) => !cast.get?.(n));
@@ -1359,6 +1368,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       for (const P of S ? S.people.values() : []) if (P.fig) P.fig.root.visible = !P.hidden;
     },
     act(list) { if (active) act(active, list); },
+    // (a call's tile: an act in its own office, sets.js act, whatever set is drawn)
+    actIn(id, list) { const S = sets.get(id); if (S) act(S, list); },
     // who stands in the drawn set by that name (the hero's double for the hero)
     // (the set's people as [name, figure]: framing.js)
     get activeSet() { return active; },

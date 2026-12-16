@@ -75,6 +75,9 @@ export async function runActRampage(R, d0, t) {
     if (Math.hypot(car.position.x - p.x, car.position.z - p.z) > 40 || cm.activeMode !== 'car') R.putPlayer({ x: p.x, z: p.z, heading: p.h, name: R.streetAt?.(p.x, p.z) || 'here' }, 'car');
     car.speed = 0; app.cameraSystem.resetForTeleport?.();
   }
+  // (the Mayor cut: `wear`, the car he has for this one when it is not the mission's own: M07's market and Polk in the MEGA 7,
+  // R4 before them in Doug's coupe)
+  if (d0.wear) try { const id = String(R.carModels?.[d0.wear] || `hotel/${d0.wear}`).replace(/^hotel\//, ''), RD = await import('./ride.js'), H = await import('./vehicles/hotel-cars.js'), TN = await import('./vehicles/tune.js'); await H.preloadHotelCars([id]); const hc = H.buildHotelCar(THREE, id); if (hc) RD.wearHotel(THREE, car, hc, R.rides?.[d0.wear] || null, TN.driveTune); note('wear', id); } catch (e) { console.warn('[rampage] wear', e); }
   const passenger = d.passenger ? await seatPassenger(R, R.castName(d.passenger) || d.passenger) : null;
   if (passenger) noGaze(passenger);
   // (played as Doug (R4): Doug at the wheel of his coupe, Jake beside him in the passenger seat)

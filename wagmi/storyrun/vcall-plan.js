@@ -16,12 +16,16 @@
 export const OFFICE_LOOKS = ['exec', 'startup', 'backstage', 'boardroom', 'kitchen', 'study', 'van', 'greenroom', 'truck', 'diner', 'lot', 'green', 'car', 'house', 'hideout'];
 // (a story's own rooms that a call can be taken in, built by its rooms (rooms-hw.js 'office-room1412': Hotel Week's Room 1412))
 export const ROOM_OFFICES = ['room1412'];
-export const CALL_EVENTS = ['mute', 'unmute', 'join', 'drop', 'freeze', 'unfreeze', 'share', 'unshare', 'blur', 'unblur', 'hand', 'wait'];
-export const CAMS = ['close', 'wide', 'low'];
-export const LIMITS = { people: [2, 6], items: 40, events: 24 };
+export const CALL_EVENTS = ['mute', 'unmute', 'join', 'drop', 'freeze', 'unfreeze', 'share', 'unshare', 'blur', 'unblur', 'hand', 'wait', 'act', 'cam', 'bang', 'chat', 'react', 'rename'];
+export const CAMS = ['close', 'wide', 'low', 'ceiling', 'forehead', 'off'];
+export const LIMITS = { people: [2, 9], items: 60, events: 40 };
 const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : undefined);
 
+// (a person's own extras in their tile: a thing in hand, worn, a pose; others in the same room, hidden until an act)
+function extraOf(p, who) { const o = {}; if (typeof p.prop === 'string') o.prop = p.prop; if (Array.isArray(p.wear)) o.wear = p.wear.filter((k) => typeof k === 'string'); if (typeof p.pose === 'string') o.pose = p.pose;
+  if (p.pet && Array.isArray(p.pet.at)) o.pet = { at: p.pet.at, y: +p.pet.y || 0, scale: +p.pet.scale || 1.3, fur: p.pet.fur };
+  if (Array.isArray(p.extras)) o.extras = p.extras.slice(0, 2).filter((x) => x && who(x.who)).map((x) => ({ ...x, who: who(x.who) })); return o; }
 export function planCall(d, { name = (x) => x, hero = 'player' } = {}) {
   if (!d || typeof d !== 'object') return { error: 'no call' };
   const who = (w) => (w === 'player' ? hero : typeof w === 'string' ? name(w) : null);
@@ -30,11 +34,11 @@ export function planCall(d, { name = (x) => x, hero = 'player' } = {}) {
     const w = who(p && p.who); if (!w || seen.has(w)) { warn.push(`person ${p && p.who}`); continue; }
     seen.add(w);
     people.push({ who: w, office: OFFICE_LOOKS.includes(p.office) || ROOM_OFFICES.includes(p.office) ? p.office : 'exec', label: str(p.label, 24) || w, sub: str(p.sub, 32),
-      blur: !!p.blur, muted: !!p.muted, late: !!p.late, light: ['day', 'golden', 'night'].includes(p.light) ? p.light : null, cam: CAMS.includes(p.cam) ? p.cam : 'close', isHero: w === hero });
+      blur: !!p.blur, muted: !!p.muted, late: !!p.late, light: ['day', 'golden', 'night'].includes(p.light) ? p.light : null, cam: CAMS.includes(p.cam) ? p.cam : 'close', isHero: w === hero, hidden: !!p.hidden, ...extraOf(p, who) });
     if (people.length >= LIMITS.people[1]) break;
   }
   if (people.length < LIMITS.people[0]) return { error: 'a call needs 2 people', warn };
-  const state = new Map(people.map((p) => [p.who, { in: !p.late, muted: p.muted }]));
+  const state = new Map(people.map((p) => [p.who, { in: !p.late && !p.hidden, muted: p.muted }]));
   const items = []; let events = 0;
   for (const it of (Array.isArray(d.lines) ? d.lines : []).slice(0, LIMITS.items)) {
     if (!it || typeof it !== 'object') continue;
@@ -45,6 +49,10 @@ export function planCall(d, { name = (x) => x, hero = 'player' } = {}) {
       if (it.do === 'mute') S.muted = true; if (it.do === 'unmute') S.muted = false;
       if (it.do === 'join') S.in = true; if (it.do === 'drop') S.in = false;
       const ev = { do: it.do, who: w };
+      if (it.do === 'act') ev.act = (Array.isArray(it.act) ? it.act : []).slice(0, 4).map((a) => (a.pet ? a : { ...a, who: who(a.who) }));
+      if (it.do === 'cam') ev.cam = CAMS.includes(it.cam) ? it.cam : 'close';
+      if (it.do === 'chat') ev.text = str(it.text, 90); if (it.do === 'rename') ev.label = str(it.label, 24); if (it.do === 'react') ev.emoji = str(it.emoji, 4);
+      if (num(it.secs, 0, 4) != null) ev.secs = num(it.secs, 0, 4);
       if (it.do === 'share') {
         const s = it.slide && typeof it.slide === 'object' ? it.slide : {};
         ev.slide = { title: str(s.title, 48) || '', lines: (Array.isArray(s.lines) ? s.lines : []).map((l) => str(l, 64)).filter(Boolean).slice(0, 4), big: str(s.big, 12) };
@@ -63,7 +71,7 @@ export function planCall(d, { name = (x) => x, hero = 'player' } = {}) {
     items.push({ line: L });
   }
   if (!items.some((i) => i.line)) return { error: 'a call with no line', warn };
-  return { title: str(d.title, 40) || 'Meeting', layout: d.layout === 'speaker' ? 'speaker' : 'grid', end: d.end === 'drop' ? 'drop' : 'leave',
+  return { title: str(d.title, 40) || 'Meeting', accent: /^#[0-9A-Fa-f]{6}$/.test(d.accent || '') ? d.accent : null, layout: d.layout === 'speaker' ? 'speaker' : 'grid', end: d.end === 'drop' ? 'drop' : 'leave',
     time: ['day', 'golden', 'night'].includes(d.time) ? d.time : null, people, items, warn };
 }
 
@@ -97,6 +105,13 @@ export function layout(n, w, h, { mode = 'grid', stage = null, top = 56, bottom 
   if (fill && mode !== 'speaker') return { tiles: fillGrid(n, aw, ah, gap).map((r) => [r[0] + ax, r[1] + ay, r[2], r[3]].map((v) => Math.round(v))), stage: null };
   if (mode === 'speaker' && (stage === 'share' || (Number.isInteger(stage) && stage >= 0 && stage < n))) {
     const rest = [...Array(n).keys()].filter((i) => i !== stage), m = rest.length;
+    // (an upright screen: the stage across the top, the others a filled grid under it, not a one-row strip of 49 x 28 px tiles)
+    if (ah > aw * 0.8 && m > 2) {
+      const sh2 = Math.min(aw * (9 / 16), ah * 0.5), st2 = [ax, ay, aw, sh2], g2 = fillGrid(m, aw, ah - sh2 - gap, gap);
+      rest.forEach((i, k) => { const r = g2[k]; tiles[i] = [r[0] + ax, r[1] + ay + sh2 + gap, r[2], r[3]]; });
+      if (stage !== 'share') tiles[stage] = st2;
+      return { tiles: tiles.map((r) => r.map((v) => Math.round(v))), stage: st2.map((v) => Math.round(v)) };
+    }
     const stripH = m ? Math.min(ah * 0.24, 170) : 0, sh = ah - stripH - (m ? gap : 0);
     const sw = Math.min(aw, sh * (16 / 9)), sx = ax + (aw - sw) / 2, shh = sw * (9 / 16);
     const st = [sx, ay + (sh - shh) / 2, sw, shh];
@@ -141,6 +156,9 @@ export const PORTRAIT = { close: { fov: 26, drop: 0.0, up: 0.165 }, low: { fov: 
 // (the hair's headroom), 1 Dec, round 2: faces tiny, Jake's and Priya's hair touching the tile's top)
 export const STRIP = { frac: 0.5, fov: 40, drop: 0.02 }, STRIP_PORTRAIT = { fov: 26, drop: 0, up: 0.5 - 0.15 - CROWN * 0.5 };
 export function camOf(head, kind = 'close', { face = FACE, portrait = false } = {}) {
+  // (a phone put down on the desk: its lens on the ceiling, the caller's crown at the frame's foot at most)
+  if (kind === 'ceiling') return { pos: [head[0] + 0.22, 0.84, head[2] + 0.62], look: [head[0] - 0.1, 2.9, head[2] - 0.35], fov: 58 };
+  if (kind === 'forehead') { const c = camOf(head, 'close', { face, portrait }); return { pos: c.pos, look: [c.look[0], c.look[1] + face * 2.1, c.look[2]], fov: c.fov }; }
   const [x, y, z] = head, F = kind === 'strip' ? (portrait ? { ...STRIP, ...STRIP_PORTRAIT } : STRIP) : portrait ? { ...(FRAME[kind] || FRAME.close), ...(PORTRAIT[kind] || PORTRAIT.close) } : FRAME[kind] || FRAME.close;
   const fc = Number.isFinite(face) ? Math.max(0.16, Math.min(0.32, face)) : FACE;
   const H = fc / F.frac, d = H / (2 * Math.tan((F.fov * Math.PI) / 360));

@@ -18,6 +18,7 @@ import { feedKey } from './prewarm.js';
 import { playTurns } from '../radio/turns.js';
 import { createDirector } from '../mission/cine.js';
 import { charLook } from './charlight.js';
+import { gunshot } from './gunner.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const ACCENT = '#B6FF3B', RED = '#EF4444';
@@ -34,13 +35,17 @@ body.wg-vcall #wg .wg-sub.vc-muted .t::before { content: '(muted) '; color: ${RE
 #wg .wg-vc.on { opacity: 1; }
 #wg .wg-vc .cover { position: absolute; inset: 0; z-index: 3; background: #0E1014; transition: opacity .5s; display: flex; align-items: center; justify-content: center; font: 600 20px/1 'Barlow Condensed'; letter-spacing: 3px; color: rgba(255,255,255,.6); }
 #wg .wg-vc .cover.off { opacity: 0; }
+body.wg-vcall.wg-fold-style #wg .wg-vc.laptop .top { display: flex; } body.wg-vcall.wg-fold-style #wg .wg-vc.laptop .tile .nm { font-size: 15px; }
+#wg .wg-vc .tile.shot { animation: vcshot .5s; } @keyframes vcshot { 0% { background: #fff; } 8% { background: rgba(255,255,255,.95); transform: translate(6px,-5px) rotate(.8deg); } 30% { background: rgba(255,60,40,.35); transform: translate(-5px,4px); } 100% { background: transparent; transform: none; } }
+#wg .wg-vc .tile .rx { position: absolute; left: 50%; bottom: 44px; font-size: 44px; animation: vcrx 1.8s ease-out forwards; } @keyframes vcrx { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.5); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1); } }
+#wg .wg-vc .chat { position: absolute; right: 16px; bottom: 120px; width: 250px; display: flex; flex-direction: column; gap: 6px; z-index: 2; } #wg .wg-vc .chat div { padding: 7px 11px 8px; background: rgba(8,10,14,.82); border-radius: 10px; font: 600 16px/1.2 'Barlow Condensed'; animation: vcrxin .25s both; } #wg .wg-vc .chat b { color: var(--vc, ${ACCENT}); margin-right: 6px; } @keyframes vcrxin { from { opacity: 0; transform: translateY(8px); } }
 #wg .wg-vc .top { position: absolute; left: 16px; right: 16px; top: 10px; height: 36px; display: flex; align-items: center; gap: 12px; }
 #wg .wg-vc .top .ttl { padding: 6px 12px 7px; background: rgba(8,10,14,0.62); border-radius: 10px; font: 700 18px/1 'Barlow Condensed'; letter-spacing: 1.5px; }
-#wg .wg-vc .top .ttl i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${ACCENT}; margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 8px ${ACCENT}; }
+#wg .wg-vc .top .ttl i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--vc, ${ACCENT}); margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 8px var(--vc, ${ACCENT}); }
 #wg .wg-vc .top .clk { font: 600 16px/1 'Barlow Condensed'; letter-spacing: 1px; color: rgba(255,255,255,.7); }
 #wg .wg-vc .top .ppl { margin-left: auto; padding: 6px 10px 7px; background: rgba(8,10,14,0.62); border-radius: 10px; font: 600 15px/1 'Barlow Condensed'; color: rgba(255,255,255,.8); }
 #wg .wg-vc .tile { position: absolute; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); transition: box-shadow .18s; }
-#wg .wg-vc .tile.live { box-shadow: inset 0 0 0 3px ${ACCENT}, 0 0 18px rgba(182,255,59,.25); }
+#wg .wg-vc .tile.live { box-shadow: inset 0 0 0 3px var(--vc, ${ACCENT}), 0 0 18px rgba(182,255,59,.25); }
 #wg .wg-vc .tile .nm { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 4px 9px 5px; background: rgba(8,10,14,0.66); border-radius: 7px; font: 700 15px/1.05 'Barlow Condensed'; letter-spacing: .4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
 #wg .wg-vc .tile .nm small { font-weight: 500; color: rgba(255,255,255,.62); letter-spacing: .3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #wg .wg-vc .tile .nm > span:not(.mic) { flex: none; }
@@ -54,11 +59,11 @@ body.wg-vcall #wg .wg-sub.vc-muted .t::before { content: '(muted) '; color: ${RE
 #wg .wg-vc .tile.frozen .st b { font-weight: 600; font-size: 15px; padding: 3px 8px; border-radius: 6px; background: rgba(8,10,14,0.6); }
 #wg .wg-vc .tile .hand { position: absolute; right: 8px; top: 8px; padding: 4px 8px; border-radius: 7px; background: #FFC93C; color: #111; font: 700 14px/1 'Barlow Condensed'; display: none; }
 #wg .wg-vc .tile.hand .hand { display: block; }
-#wg .wg-vc .tile .pres { position: absolute; right: 8px; top: 8px; padding: 4px 8px; border-radius: 7px; background: rgba(8,10,14,0.66); color: ${ACCENT}; font: 700 13px/1 'Barlow Condensed'; letter-spacing: 1px; display: none; }
+#wg .wg-vc .tile .pres { position: absolute; right: 8px; top: 8px; padding: 4px 8px; border-radius: 7px; background: rgba(8,10,14,0.66); color: var(--vc, ${ACCENT}); font: 700 13px/1 'Barlow Condensed'; letter-spacing: 1px; display: none; }
 #wg .wg-vc .tile.presenting .pres { display: block; }
-#wg .wg-vc .share { position: absolute; display: none; border-radius: 10px; background: #F4F2EC; color: #15181D; box-shadow: inset 0 0 0 3px ${ACCENT}; overflow: hidden; }
+#wg .wg-vc .share { position: absolute; display: none; border-radius: 10px; background: #F4F2EC; color: #15181D; box-shadow: inset 0 0 0 3px var(--vc, ${ACCENT}); overflow: hidden; }
 #wg .wg-vc .share.on { display: block; }
-#wg .wg-vc .share .bar { position: absolute; left: 0; right: 0; top: 0; padding: 7px 14px; background: #15181D; color: ${ACCENT}; font: 700 14px/1 'Barlow Condensed'; letter-spacing: 1.5px; }
+#wg .wg-vc .share .bar { position: absolute; left: 0; right: 0; top: 0; padding: 7px 14px; background: #15181D; color: var(--vc, ${ACCENT}); font: 700 14px/1 'Barlow Condensed'; letter-spacing: 1.5px; }
 #wg .wg-vc .share .sl { position: absolute; left: 7%; right: 7%; top: 16%; bottom: 8%; display: flex; flex-direction: column; gap: 2.2vh; }
 #wg .wg-vc .share h3 { margin: 0; font: 800 clamp(22px, 3.6vw, 52px)/1.02 'Barlow Condensed'; letter-spacing: .5px; }
 #wg .wg-vc .share .big { font: 800 clamp(34px, 7vw, 110px)/1 'Barlow Condensed'; color: #1F6FD0; }
@@ -71,11 +76,11 @@ body.wg-vcall #wg .wg-sub.vc-muted .t::before { content: '(muted) '; color: ${RE
 #wg .wg-vc .toast.on { opacity: 1; transform: translate(-50%, 0); }
 #wg .wg-vfeed { position: absolute; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); opacity: 0; transition: opacity .3s, box-shadow .18s; pointer-events: none; z-index: 2; }
 #wg .wg-vfeed.on { opacity: 1; }
-#wg .wg-vfeed.live { box-shadow: inset 0 0 0 3px ${ACCENT}; }
+#wg .wg-vfeed.live { box-shadow: inset 0 0 0 3px var(--vc, ${ACCENT}); }
 #wg .wg-vfeed .nm { position: absolute; left: 7px; bottom: 7px; padding: 3px 8px 4px; background: rgba(8,10,14,0.66); border-radius: 7px; font: 700 14px/1 'Barlow Condensed'; letter-spacing: .4px; display: flex; align-items: center; gap: 6px; }
 #wg .wg-vfeed .nm small { font-weight: 500; color: rgba(255,255,255,.62); letter-spacing: .5px; }
 body.wg-vfeed-on #wg .wg-caller { opacity: 0 !important; pointer-events: none; }
-#wg .wg-vfeed .nm i { width: 7px; height: 7px; border-radius: 50%; background: ${ACCENT}; box-shadow: 0 0 6px ${ACCENT}; }
+#wg .wg-vfeed .nm i { width: 7px; height: 7px; border-radius: 50%; background: var(--vc, ${ACCENT}); box-shadow: 0 0 6px var(--vc, ${ACCENT}); }
 @keyframes vcspin { to { transform: rotate(360deg); } }
 #wg .wg-vlive { position: absolute; z-index: 5; pointer-events: none; display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; opacity: 0; transition: opacity .3s; font-family: 'Barlow Condensed', system-ui, sans-serif; }
 #wg .wg-vlive.on { opacity: 1; }
@@ -84,18 +89,24 @@ body.wg-vfeed-on #wg .wg-caller { opacity: 0 !important; pointer-events: none; }
 body.wg-vlive-on #wg .wg-sub:not(.hide) { display: table; margin: 0 auto; padding: 6px 16px 8px; border-radius: 8px; background: rgba(8,10,14,0.78); }
 #wg .wg-vlive span { padding: 3px 7px 4px; border-radius: 7px; background: rgba(8,10,14,0.7); font: 600 13px/1 'Barlow Condensed'; letter-spacing: .4px; color: rgba(255,255,255,.78); display: inline-flex; align-items: center; gap: 5px; }
 #wg .wg-vlive span i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.35); }
-#wg .wg-vlive span.live { color: #fff; box-shadow: inset 0 0 0 2px ${ACCENT}; } #wg .wg-vlive span.live i { background: ${ACCENT}; box-shadow: 0 0 6px ${ACCENT}; }
+#wg .wg-vlive span.live { color: #fff; box-shadow: inset 0 0 0 2px var(--vc, ${ACCENT}); } #wg .wg-vlive span.live i { background: var(--vc, ${ACCENT}); box-shadow: 0 0 6px var(--vc, ${ACCENT}); }
 #wg .wg-vlive span.muted { color: rgba(255,255,255,.45); } #wg .wg-vlive span.muted i { background: ${RED}; }
 #wg .wg-vlive span.wait { opacity: .5; font-style: italic; }
-#wg .wg-vlive-share { position: absolute; z-index: 5; pointer-events: none; width: min(300px, 34vw); padding: 30px 14px 12px; border-radius: 10px; background: #F4F2EC; color: #15181D; box-shadow: inset 0 0 0 3px ${ACCENT}, 0 10px 28px rgba(0,0,0,.45); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; font-family: 'Barlow Condensed', system-ui, sans-serif; overflow: hidden; }
+#wg .wg-vlive-share { position: absolute; z-index: 5; pointer-events: none; width: min(300px, 34vw); padding: 30px 14px 12px; border-radius: 10px; background: #F4F2EC; color: #15181D; box-shadow: inset 0 0 0 3px var(--vc, ${ACCENT}), 0 10px 28px rgba(0,0,0,.45); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; font-family: 'Barlow Condensed', system-ui, sans-serif; overflow: hidden; }
 #wg .wg-vlive-share.on { opacity: 1; transform: none; }
-#wg .wg-vlive-share .bar { position: absolute; left: 0; right: 0; top: 0; padding: 6px 12px; background: #15181D; color: ${ACCENT}; font: 700 12px/1 'Barlow Condensed'; letter-spacing: 1.4px; }
+#wg .wg-vlive-share .bar { position: absolute; left: 0; right: 0; top: 0; padding: 6px 12px; background: #15181D; color: var(--vc, ${ACCENT}); font: 700 12px/1 'Barlow Condensed'; letter-spacing: 1.4px; }
 #wg .wg-vlive-share h3 { margin: 0 0 6px; font: 800 22px/1.02 'Barlow Condensed'; }
 #wg .wg-vlive-share .big { font: 800 40px/1 'Barlow Condensed'; color: #1F6FD0; margin-bottom: 4px; }
 #wg .wg-vlive-share ul { margin: 0; padding-left: 1.05em; font: 600 15px/1.22 'Barlow Condensed'; }
 body.touch-enabled #wg .wg-vlive-share { width: min(220px, 46vw); padding: 24px 10px 9px; } body.touch-enabled #wg .wg-vlive-share h3 { font-size: 17px; } body.touch-enabled #wg .wg-vlive-share ul { font-size: 13px; } body.touch-enabled #wg .wg-vlive-share .big { font-size: 28px; }
 body.touch-enabled.wg-vcall #wg .wg-line { bottom: 78px; }
 body.touch-enabled #wg .wg-vc .tools { display: none; }
+
+#wg .wg-vc .share { container-type: size; } #wg .wg-vc .share h3 { font-size: clamp(15px, 8cqw, 52px); } #wg .wg-vc .share .big { font-size: clamp(22px, 15cqw, 110px); } #wg .wg-vc .share ul { font-size: clamp(11px, 4.6cqw, 30px); line-height: 1.2; } #wg .wg-vc .share .sl { gap: 1.6cqh; }
+#wg .wg-vc .tile .off { position: absolute; inset: 0; border-radius: inherit; display: none; place-items: center; background: radial-gradient(circle at 50% 40%, #23262E, #101218); } #wg .wg-vc .tile.camoff .off { display: grid; }
+#wg .wg-vc .tile .off i { width: 34%; max-width: 92px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(16px, 3vw, 40px)/1 'Barlow Condensed'; font-style: normal; color: #0A0C10; } #wg .wg-vc .tile.camoff.live .off i { animation: vcpulse .5s ease-in-out infinite alternate; } @keyframes vcpulse { to { transform: scale(1.1); } }
+#wg .wg-vc .tile .tm { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 5px 12px 6px; border-radius: 8px; background: ${RED}; color: #fff; font: 800 17px/1 'Barlow Condensed'; letter-spacing: 1.5px; white-space: nowrap; display: none; } #wg .wg-vc .tile.talkmute .tm { display: block; animation: vcpulse2 .45s steps(2) infinite; } @keyframes vcpulse2 { 50% { opacity: .35; } } #wg .wg-vc .tile.sm .tm { font-size: 12px; top: 5px; padding: 3px 7px; }
+#wg .wg-vc .tile .hand { font-size: 22px; background: #14161C; box-shadow: 0 0 0 2px #FFC93C; }
 `;
 let styled = false;
 // (the car screen's feeds running: a call waiting's caller shows over the held one's, which comes back after it)
@@ -176,7 +187,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     const plan = planCall(d, { name: (w) => castName(w) || w, hero: heroName });
     if (plan.error) return null;
     const defs = {}, ids = plan.people.map((p, i) => `vc${i}`);
-    plan.people.forEach((p, i) => { defs[ids[i]] = { room: 'office-' + p.office, light: p.light || plan.time || null, people: [{ who: p.isHero ? 'player' : p.who, at: [0, 0], face: 0, ...((c) => (c && typeof c.callPose === 'string' && !p.isHero ? { pose: c.callPose, standCall: true } : { pose: 'sit', seat: SEAT.y }))(W.pack?.def?.cast?.[p.who]), look: 'lens' }] }; });
+    plan.people.forEach((p, i) => { if (p.cam === 'off') return; defs[ids[i]] = { room: 'office-' + p.office, light: p.light || plan.time || null, ...(p.pet ? { pet: p.pet } : {}), people: [{ who: p.isHero ? 'player' : p.who, at: [0, 0], face: 0, ...((c) => (c && typeof c.callPose === 'string' && !p.isHero ? { pose: c.callPose, standCall: true } : { pose: 'sit', seat: SEAT.y }))(W.pack?.def?.cast?.[p.who]), look: 'lens', ...(p.prop ? { prop: p.prop } : {}), ...(p.wear ? { wear: p.wear } : {}), ...(p.pose ? { pose: p.pose, standCall: true } : {}) }, ...(p.extras || [])] }; });
     const heroP = plan.people.find((p) => p.isHero);
     if (heroP) defs.vcbg = { room: 'office-' + heroP.office, light: heroP.light || plan.time || null, people: [] };
     return { defs, hero: plan.people.map((p, i) => (p.isHero ? ids[i] : null)).find(Boolean) || null };
@@ -189,7 +200,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     if (d.live) return playLive(d, t);
     // (a world's foldable phone (calls.style 'fold') holds its vcalls, except one on the hero's laptop (device
     // 'laptop': Mandi's audition): that one is the full-screen call as before, in a laptop's frame)
-    const fold = d.device === 'laptop' ? null : FOLD;
+    const fold = d.device === 'laptop' && innerWidth > innerHeight ? null : FOLD;
     const plan = planCall(d, { name: (w) => castName(w) || w, hero: heroName });
     for (const w of plan.warn || []) console.warn('[storyrun] vcall:', w);
     if (plan.error) { console.warn('[storyrun] vcall:', plan.error); return; }
@@ -197,13 +208,13 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     const S = setsOf();
     // (each person in an office of their own, sat at its desk, their eyes to the lens)
     const defs = {}, ids = plan.people.map((p, i) => `vc${i}`);
-    plan.people.forEach((p, i) => { defs[ids[i]] = { room: 'office-' + p.office, light: p.light || plan.time || null, people: [{ who: p.isHero ? 'player' : p.who, at: [0, 0], face: 0, ...((c) => (c && typeof c.callPose === 'string' && !p.isHero ? { pose: c.callPose, standCall: true } : { pose: 'sit', seat: SEAT.y }))(W.pack?.def?.cast?.[p.who]), look: 'lens' }] }; });
+    plan.people.forEach((p, i) => { if (p.cam === 'off') return; defs[ids[i]] = { room: 'office-' + p.office, light: p.light || plan.time || null, ...(p.pet ? { pet: p.pet } : {}), people: [{ who: p.isHero ? 'player' : p.who, at: [0, 0], face: 0, ...((c) => (c && typeof c.callPose === 'string' && !p.isHero ? { pose: c.callPose, standCall: true } : { pose: 'sit', seat: SEAT.y }))(W.pack?.def?.cast?.[p.who]), look: 'lens', ...(p.prop ? { prop: p.prop } : {}), ...(p.wear ? { wear: p.wear } : {}), ...(p.pose ? { pose: p.pose, standCall: true } : {}) }, ...(p.extras || [])] }; });
     // (the backdrop: the hero's own room, empty, wide and soft, behind the whole call in place of black: where she is
     // as she takes it (Mandi's studio, her car). Drawn once, a still, under the tiles: BACKDROP)
     const heroP = plan.people.find((p) => p.isHero), BACKDROP = 'vcbg';
     if (heroP) defs[BACKDROP] = { room: 'office-' + heroP.office, light: heroP.light || plan.time || null, people: [] };
-    const root = dom(d.device === 'laptop'), tilesEl = root.querySelector('.tiles'), shareEl = root.querySelector('.share'), toastEl = root.querySelector('.toast');
-    root.querySelector('.tt').textContent = plan.title;
+    const root = dom(d.device === 'laptop' && !fold), tilesEl = root.querySelector('.tiles'), shareEl = root.querySelector('.share'), toastEl = root.querySelector('.toast');
+    root.querySelector('.tt').textContent = plan.title; if (plan.accent) root.style.setProperty('--vc', plan.accent);
     // (a world's calls on its foldable phone (fold.js): the call open on it, big, in the middle; its tiles inside its screen)
     if (fold) fold.scene(plan.title, `${plan.people.length} on call`);
     requestAnimationFrame(() => root.classList.add('on'));
@@ -214,7 +225,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     // (each one's call sound before the call, put back after it: undefined is the manifest's own)
     const fx0 = new Map();
     for (const p of plan.people) if (!p.isHero) { fx0.set(p.who, W.voice?.fxOf?.(p.who)); W.voice?.fx?.(p.who, 'video'); }
-    const people = plan.people.map((p, i) => ({ ...p, id: ids[i], i, el: null, state: { in: !p.late, gone: false, muted: p.muted, frozen: false, blur: p.blur, hand: false, leaving: 0 }, cam: null, camK: p.cam }));
+    const people = plan.people.map((p, i) => ({ ...p, id: ids[i], i, el: null, state: { in: !p.late && !p.hidden, gone: !!p.hidden, muted: p.muted, frozen: false, blur: p.blur, hand: false, leaving: 0 }, cam: null, camK: p.cam }));
     let gazed = [], active = null, last = null, sharing = null, raf = 0, t0 = now(), toastT = 0, lastF = now(), follow = null, bgCam = null, bgFrames = 0;
     const toast = (text) => { toastEl.textContent = text; toastEl.classList.add('on'); toastT = now() + 2.2; };
     for (const p of people) {
@@ -222,7 +233,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       // (the tile's line under the name: the role alone where it repeats the call's own company, 'Mega Corp Inc. · finance' on
       // 'Mega Corp Inc. · Leadership weekly' is 'finance' (1 Dec, round 2: 'Ockams · opera...' cut off on a phone))
       const co = String(plan.title || '').split(' · ')[0].trim(), sub = p.sub && co && String(p.sub).startsWith(co + ' · ') ? String(p.sub).slice(co.length + 3) : p.sub;
-      el.innerHTML = `<div class="st"><div class="ring"></div><b></b></div><div class="hand">✋</div><div class="pres">PRESENTING</div><div class="nm"><span class="mic"></span><span>${esc(p.label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+      if (p.camK === 'off') el.classList.add('camoff');
+      el.innerHTML = `<div class="off"><i style="background:${colorOf(p.who) || '#8899AA'}">${esc(String(p.label).trim()[0] || '?')}</i></div><div class="tm">MUTED</div><div class="st"><div class="ring"></div><b></b></div><div class="hand">✋</div><div class="pres">PRESENTING</div><div class="nm"><span class="mic"></span><span>${esc(p.label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
       tilesEl.appendChild(el); p.el = el;
     }
     const paint = (p) => {
@@ -293,9 +305,10 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       const V = new THREE.Vector3();
       // (each one's webcam on their eyes, framed for their own face; then held on their head each frame: follow())
       // (a phone held upright: the phone's screen a column of wide tiles, each face framed bigger in its own, 'strip')
-      const kindOf = (p) => (fold && innerHeight > innerWidth ? 'strip' : p.camK);
-      const aim = () => { for (const p of people) { const st = S.set(p.id), P = st && [...st.people.values()][0]; if (!P?.fig) continue; st.scene.updateMatrixWorld(true); p.fig = P.fig; p.wc = webcam(eyesOf(P.fig, V), kindOf(p), faceH(P.fig)); p.cam = p.wc.base; } };
-      follow = (dt) => { for (const p of people) if (p.wc && p.fig && !p.state.frozen) p.cam = p.wc.at(eyesOf(p.fig, V), dt); };
+      const kindOf = (p) => (fold && innerHeight > innerWidth && !['ceiling', 'forehead'].includes(p.camK) ? 'strip' : p.camK);
+      const aim = (only = null) => { for (const p of people) { if ((only && p !== only) || (!only && p.down)) continue; const st = S.set(p.id), P = st && [...st.people.values()][0]; if (!P?.fig) continue; st.scene.updateMatrixWorld(true); p.fig = P.fig; p.wc = webcam(eyesOf(P.fig, V), kindOf(p), faceH(P.fig)); p.cam = p.wc.base; } };
+      follow = (dt) => { for (const p of people) if (p.down && p.fig) { const u = Math.min(1, (now() - p.down) / 0.42); p.fig.root.position.y = p.y0 - 1.05 * u * u; p.fig.root.rotation.z = 0.55 * u; }
+        for (const p of people) if (p.wc && p.fig && !p.state.frozen && !p.down && !['ceiling', 'forehead'].includes(p.camK) && !p.camHold) p.cam = p.wc.at(eyesOf(p.fig, V), dt); };
       // (their faces up to the lens: an idle that hangs the head is turned over the clip to look into the webcam, as a
       // cutscene turns a head to whoever is talked to, cast.js gazeStep)
       const figs = [];
@@ -330,6 +343,12 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
           else if (e.do === 'unfreeze') s.frozen = false;
           else if (e.do === 'blur') s.blur = true; else if (e.do === 'unblur') s.blur = false;
           else if (e.do === 'hand') s.hand = true;
+          else if (e.do === 'act') { p.camHold = true; S.actIn?.(p.id, e.act); }
+          else if (e.do === 'cam') { p.camK = e.cam; aim(p); sfx?.play?.('thunk', { gain: 0.12, f: 300 }); }
+          else if (e.do === 'bang') { try { gunshot(W, { gain: 1, room: true }); } catch {} p.y0 = p.fig?.root.position.y || 0; p.el.classList.remove('shot'); void p.el.offsetWidth; p.el.classList.add('shot'); s.muted = false; p.down = now() + 0.12; if (p.fig?.face) p.fig.face.hold = true; }
+          else if (e.do === 'chat') { let c = root.querySelector('.chat'); if (!c) { c = document.createElement('div'); c.className = 'chat'; root.appendChild(c); } const d = document.createElement('div'); d.innerHTML = `<b>${esc(p.label)}</b>${esc(tokens(e.text))}`; c.appendChild(d); while (c.children.length > 4) c.firstChild.remove(); sfx?.play?.('ding', { gain: 0.08 }); }
+          else if (e.do === 'react') { const d = document.createElement('div'); d.className = 'rx'; d.textContent = e.emoji || '👍'; p.el.appendChild(d); setTimeout(() => d.remove(), 1900); }
+          else if (e.do === 'rename') { p.label = e.label || p.label; p.el.querySelector('.nm > span:not(.mic)').textContent = p.label; }
           else if (e.do === 'share') {
             sharing = p; const sl = e.slide || {};
             shareEl.querySelector('.bar').textContent = `${p.label.toUpperCase()}'S SCREEN`;
@@ -337,20 +356,20 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
             shareEl.classList.add('on'); toast(`${p.label} is sharing their screen`); sfx?.play?.('whoosh', { gain: 0.1, dur: 0.3 });
           } else if (e.do === 'unshare') { if (sharing === p) { sharing = null; shareEl.classList.remove('on'); toast(`${p.label} stopped sharing`); } }
           for (const q of people) paint(q);
-          await delay(e.do === 'join' || e.do === 'share' ? 0.7 : 0.35, local);
+          await delay(e.secs ?? (e.do === 'join' || e.do === 'share' ? 0.7 : e.do === 'bang' ? 0.9 : ['chat', 'react', 'rename'].includes(e.do) ? 0.1 : 0.35), local);
           continue;
         }
         const run = []; while (i < items.length && items[i].line) run.push(items[i++].line);
         await playTurns(W, run.map((L) => ({ ...L, text: tokens(L.text) })), {
           dead: () => skip || local.dead, sleep: (ms) => delay(ms / 1000, local).catch(() => {}),
           show: (L, k, secs) => {
-            const p = byWho.get(L.who); active = L.who; last = L.who;
+            const p = byWho.get(L.who); active = L.who; last = L.who; p?.el.classList.toggle('talkmute', !!L.muted);
             if (p && p.state.hand) { p.state.hand = false; paint(p); }
             ui.sub(L.who, L.text, colorOf(L.who), false);
             subEl()?.classList.toggle('vc-muted', !!L.muted);
             if (!L.muted) mumble(L.who, L.text, secs);
             log(['say', L.who, L.text]);
-            return () => { if (active === L.who) active = null; };
+            return () => { if (active === L.who) active = null; p?.el.classList.remove('talkmute'); };
           },
           hide: () => { ui.sub(null); subEl()?.classList.remove('vc-muted'); active = null; },
         });
@@ -364,7 +383,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     } catch (e) { if (!skip) throw e; }
     finally {
       cancelAnimationFrame(raf);
-      for (const f of gazed) f.gaze = null;
+      for (const f of gazed) f.gaze = null; for (const p of people) if (p.down && p.fig) { p.fig.root.rotation.z = 0; if (p.fig.face) p.fig.face.hold = false; }
       ui.sub(null); ui.skip?.(null); subEl()?.classList.remove('vc-muted');
       try { await ui.fade?.(1, 0.3); } catch {}
       S.grid(null);

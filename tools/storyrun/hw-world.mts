@@ -1221,6 +1221,20 @@ const S6_DRIVE: Record<string, any> = {
   // (integrate: spreads cinema-s6's zero (Jake at the bed's foot, the TV-side lenses), or the chip flag had dropped it)
   'N7/zero': { ...S6_CINEMA['N7/zero'], chip: false },
 };
+const PINK_RIM = { color: '#FF3DB0', k: 1.2, side: -1 }, TEAL_RIM = { color: '#21E6E0', k: 1.1, side: 1 };
+const ALLEY_PEOPLE = [
+  { who: 'The Mayor', at: [0.12, -1.35], seat: 1.12, face: 78, pose: 'sitTalk', look: 'Det. Doug' },
+  { who: 'Det. Doug', at: [2.35, -1.15], face: 'The Mayor', pose: 'arms', look: 'The Mayor' },
+  { who: 'Gary', at: [1.75, 0.75], face: 'The Mayor', pose: 'idle', look: 'The Mayor' },
+  { who: 'Kessler', at: [3.15, -2.35], face: 'The Mayor', pose: 'idle', look: 'The Mayor' }];
+const onMayor = (o: any = {}) => ({ cam: [1.75, 1.42, 0.05], look: { rel: 'The Mayor', up: -0.1 }, fov: 38, neon: PINK_RIM, port: { cam: [1.9, 1.5, 0.2], look: { rel: 'The Mayor', up: -0.1 }, fov: 46 }, ...o });
+const mayorLow = (o: any = {}) => ({ cam: [2.05, 0.62, -0.55], look: { rel: 'The Mayor', up: -0.12 }, fov: 44, neon: PINK_RIM, port: { cam: [2.2, 0.7, -0.4], look: { rel: 'The Mayor', up: -0.15 }, fov: 54 }, ...o });
+const mayorTight = (o: any = {}) => ({ cam: { rel: 'The Mayor', fwd: 0.95, right: 0.28, up: 0.0 }, look: { rel: 'The Mayor', up: -0.02 }, fov: 34, neon: PINK_RIM, ...o });
+const onDoug = (o: any = {}) => ({ cam: [0.75, 1.72, 0.15], look: { rel: 'Det. Doug', up: -0.04 }, fov: 34, neon: TEAL_RIM, ...o });
+const onGary = (o: any = {}) => ({ cam: [3.05, 1.5, -0.35], look: { rel: 'Gary', up: -0.04 }, fov: 36, neon: TEAL_RIM, ...o });
+const ALLEY_WIDE = { cam: [4.6, 0.95, 4.2], look: [0.3, 1.35, -1.4], fov: 46, dur: 3.2, to: [3.7, 1.05, 3.1], port: { cam: [3.4, 1.3, 4.6], look: [0.8, 1.4, -1.4], fov: 62 } };
+const ALLEY_A: Record<number, any> = { 0: ALLEY_WIDE, 1: onGary(), 2: mayorLow(), 3: onDoug(), 4: onMayor(), 5: mayorTight(), 6: onDoug({ fov: 30 }), 7: onMayor({ fov: 32 }), 8: onGary({ fov: 30 }), 9: mayorLow({ fov: 40 }), 10: onGary(), 11: mayorTight({ fov: 40 }) };
+const ALLEY_B: Record<number, any> = { 0: onDoug(), 1: onMayor(), 2: { cam: [1.55, 1.55, -1.1], look: { rel: 'Kessler', up: -0.03 }, fov: 34, neon: TEAL_RIM }, 3: mayorLow(), 4: onDoug({ fov: 30 }), 5: mayorTight({ fov: 32 }), 6: onMayor(), 7: onGary({ fov: 28 }), 8: { cam: [3.2, 0.6, 1.4], look: { rel: 'The Mayor', up: 0 }, fov: 46, neon: PINK_RIM, port: { cam: [3.0, 0.8, 1.2], look: { rel: 'The Mayor' }, fov: 56 } } };
 const STAGING: Record<string, Record<string, any>> = {
   // (speed run: the slices' cinema blocks first, so an entry below for the same step spreads it, lesson 8)
   ...S4_CINEMA,
@@ -1233,6 +1247,10 @@ const STAGING: Record<string, Record<string, any>> = {
   // (hwsr cinema s6: slice s6's staging, spread first after s2's)
   ...S6_CINEMA,
   'M06/start': { ...PASS_HIDE },
+  // (the Mayor cut: "Casting": the back alley, rooms-goon.js. The Mayor on the Kastell's hood; Doug square to him, collar up; Gary
+  // between them and the way out; Kessler in the dark by the teal)
+  'M01/alley': { set: { room: 'goon-alley', people: ALLEY_PEOPLE }, reshoot: ALLEY_A },
+  'M01/alley-1': { set: { room: 'goon-alley', people: ALLEY_PEOPLE }, reshoot: ALLEY_B },
   // (Goonstown C3, M06: the Goon Squad's tow yard under the freeway. Duke in the puffer and the grin, round one against
   // Mandi on the lines (the fight's own clips as puppets, as M05's kerb plays them); on "She took my mask!" his balaclava
   // is gone (the puffer and the gloves kept): the man under it laughing, the first time anyone has seen his face (T5))
@@ -1876,7 +1894,9 @@ if (!a.includes('--no-video-calls')) world.calls = { ...(world.calls || {}), fac
 // play is Doug's run to the hotel, the player at the wheel as Doug on the Interceptor's engine (a ridealong, as Mission
 // 02's patrol), his car left at the kerb for the drop-off scene. No words added: the objective is the drive's own)
 { const n1 = world.missions.find((m: any) => m.id === 'N1');
-  if (n1 && world.places?.station && !n1.steps.some((s: any) => s.id === 'home-ride')) {
+  // (the Mayor cut: Night One opens on the Goon Zoom: Doug ran him back off screen, so no silent ride; he is at his hotel)
+  if (n1 && n1.steps.some((s: any) => s.id === 'zoom1')) { n1.start = { ...CLIFT_KERB, mode: 'walk' }; n1.between = { ...(n1.between || {}), ride: false }; }
+  else if (n1 && world.places?.station && !n1.steps.some((s: any) => s.id === 'home-ride')) {
     n1.start = { '@': 'station', mode: 'walk' };
     n1.between = { ...(n1.between || {}), ride: false };
     const i = n1.steps.findIndex((s: any) => s.type === 'countdown');

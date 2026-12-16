@@ -8,6 +8,7 @@
 // plaster, brick, concrete, planks), mouldings and panelling, its clutter, real scanned furniture and fittings where the
 // library has them (stools, lounge chairs, drums, tyres, a covered car, a roller door, the fire escape, lamps, ferns),
 // the windows' city in layers, practical lamps that glow, and the corners' soft dark (setkit.js).
+import { goonAlley } from './rooms-goon.js';
 import * as THREE from 'three/webgpu';
 import { SURF, lettering, drawing, photo, painting } from './setkit.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -555,7 +556,7 @@ function alley(K, def) {
 // (Hotel Week's rooms, rooms-hw.js: the hotel's lobby and bar, lift, fourteenth-floor hallway and Room 1412, Reyes
 // Market, the noodle counter, City Hall's rotunda for a hearing, the glass house's reception, a hospital room, the bakery,
 // Jake's kitchen, the body shop's paint booth, the cold-storage office)
-export const ROOMS = { 'bank-office': bankOffice, school, hideout, pizzeria, apartment, garage, steps, park, lobby, plaza, alley, ...HW_ROOMS, stage };
+export const ROOMS = { 'bank-office': bankOffice, school, hideout, pizzeria, apartment, garage, steps, park, lobby, plaza, alley, 'goon-alley': (K, def) => goonAlley(K, def, alley), ...HW_ROOMS, stage };
 
 // (the desk things and the banker's lamp, for the video-call offices: offices.js)
 export { bankersLamp, mug, folders, penPot };

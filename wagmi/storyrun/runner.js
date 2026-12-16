@@ -5752,6 +5752,12 @@ export function createRunner(ctx) {
       // (C3.2, the owner: "BLACK SCREEN for a while just before the public hearing": a set (a room of its own) was built and
       // compiled only once its scene began, ~6 s held behind the dip to black. In a paced world the next scene's set is built
       // while the drive, the time cut or the walk before it runs (no other set or call between), so the dip is only the fade)
+      if (W.cineGrade && d.type !== 'vcall' && !setRun?.active) {
+        const sts = M.def.steps || [];
+        for (let j = M.i + 1; j < Math.min(sts.length, M.i + 5); j++) { const n = sts[j];
+          if (n?.type === 'vcall' && !n.live) { if (!SET_AHEAD.has(n)) { SET_AHEAD.add(n); const S0 = setsOf(); S0.pool({ ...S0.poolDefs(), ...vcallOf().playPool(n) }, { cap: 10 }).then((k) => M?.log.push(['call-ahead', n.id || null, k])).catch((e) => console.warn('[storyrun] call ahead', e)); } break; }
+          if (n?.type === 'cutscene' && n.set) break; }
+      }
       if (W.pack?.def?.voice?.pace && /^(ridealong|robotaxi|drive|ride|time|npc|search|place|walk|favor|say)$/.test(d.type) && !setRun?.active) {
         const sts = M.def.steps || [];
         for (let j = M.i + 1; j < Math.min(sts.length, M.i + 6); j++) { const n = sts[j];
