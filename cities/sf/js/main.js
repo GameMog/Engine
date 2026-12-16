@@ -531,19 +531,19 @@ async function initApp() {
   // city itself, through whatever lens the frame has by then; not for a story's set or any other scene put in this pass)
   // (and the street's own light, street-light.js, first: the mirror's buildings stand in it too)
   if (window.NYC.StreetMirror?.wanted()) {
-    const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean);
+    const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean), after = [window.NYC.StreetMist, window.NYC.StreetBlur].filter(Boolean);
     scenePass.updateBefore = (frame) => {
       if (!(scenePass.scene === scene && scene.visible && window.__NYC_APP)) return draw(frame);
       // (every matrix of the scene worked out once, here, for all of the frame's renders of it)
       const auto = scene.matrixWorldAutoUpdate; if (auto && !window.NYC.ORIGIN) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
-      try {
-        for (const M of before) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } }
-        return draw(frame);
-      } finally { scene.matrixWorldAutoUpdate = auto; }
+      const each = (list) => { for (const M of list) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } } };
+      try { each(before); const r = draw(frame); each(after); return r; } finally { scene.matrixWorldAutoUpdate = auto; }
     };
   }
 
-  let colorGrade = createPostProcessing(renderer, scenePassColor, ssrPass || vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);
+  // (what the grade reads: the city's picture, or that picture with the street's speed in it, street-blur.js)
+  const gradeColor = window.NYC.StreetBlur?.wanted() ? window.NYC.StreetBlur.source(scenePass.renderTarget.textures[0]) : scenePassColor;
+  let colorGrade = createPostProcessing(renderer, gradeColor, ssrPass || vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);
   let { bloomPass } = colorGrade;
   // (phone tier: bloom at a quarter of the resolution, as New York's phone tier)
   const phoneBloom = (b) => { if (window.NYC.quality.phone && b?.setResolutionScale) b.setResolutionScale(PHONE_PROFILE.bloomScale); return b; };
@@ -570,7 +570,7 @@ async function initApp() {
     if (!pipelineCache.has(refl)) {
       // (no SSR pass on a load that started without reflections: the reflection-free grade only, and a tier with
       // reflections is never applied live on such a load)
-      const grade = createPostProcessing(renderer, scenePassColor, vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);
+      const grade = createPostProcessing(renderer, gradeColor, vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);
       phoneBloom(grade.bloomPass);
       pipelineCache.set(false, { colorGrade: grade, bloomPass: grade.bloomPass });
     }

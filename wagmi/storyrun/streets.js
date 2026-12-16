@@ -23,8 +23,11 @@ export function createStreets(W) {
     S.k += (want - S.k) * (want > S.k ? 0.06 : 0.12); if (Math.abs(want - S.k) < 0.004) S.k = want;
     if (W.hwClock) W.hwClock.streets = S.k;
     const rain = N.weather?.mode === 'rain' || W.app?.weather?.mode === 'rain' ? 1 : 0;
-    M.set({ k: S.k, film: 2.2, pool: 1, rain }); L.set({ k: S.k, lamp: 2 }); P.set({ k: S.k, gain: 1.6 });
+    M.set({ k: S.k, film: 2.2, pool: 1, rain }); L.set({ k: S.k, lamp: 2 }); P.set({ k: S.k, gain: 1.6 }); N.StreetMist?.set({ k: S.k, haze: 0.045 + 0.02 * rain }); N.StreetBlur?.set({ k: S.k > 0.5 && !W.cutscene ? 1 : 0 });
   };
+  // (the cars kept sharp while the street streams by: his, and the ones he is after)
+  if (N.StreetBlur) N.StreetBlur.boxes = () => { const out = [], c = W.car, add = (p, h, b) => { const x0 = b?.hx || 1, z0 = b?.z0 ?? -2.5, z1 = b?.z1 ?? 2.5, m = (z0 + z1) / 2, t = b?.top || 1.5; out.push({ x: p.x + Math.sin(h) * m, y: (p.y || 0) + t / 2 + 0.06, z: p.z + Math.cos(h) * m, hx: x0 + 0.12, hy: t / 2 + 0.1, hz: (z1 - z0) / 2 + 0.2, h }); };
+    if (c?.position && W.app?.controllerManager?.activeMode === 'car') add(c.position, c.heading || 0, c.body); for (const q of W.rampage?.chase?.cars || W.pursuit?.chase?.cars || []) { const p = q?.position || q; if (out.length < 4 && p && Number.isFinite(p.x) && Number.isFinite(q.heading ?? q.h)) add({ x: p.x, y: p.y ?? c?.position?.y ?? 0, z: p.z }, q.heading ?? q.h, q.body); } return out; };
   requestAnimationFrame(tick);
   return { get night() { return S.night; }, get k() { return S.k; }, set: (o = {}) => { if (Number.isFinite(o.level)) S.level = o.level; }, stats: () => ({ ...S, mirror: M.stats(), light: L.stats(), probe: P.stats() }), stop() { S.stopped = true; M.set({ k: 0 }); L.set({ k: 0 }); P.set({ k: 0 }); } };
 }

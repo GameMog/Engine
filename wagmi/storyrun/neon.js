@@ -124,7 +124,9 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   // glow on the wall, made when nothing else lit the street, step back to a share of what they were)
   const SL = window.NYC?.StreetLight;
   const dropLight = SL?.wanted?.() ? SL.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) { const hz = o.post ? 9 : 10, q = (o.blade ? 1.25 : 1.6) * k; put({ x: o.x - o.nx * (o.post ? 0 : hz), z: o.z - o.nz * (o.post ? 0 : hz), kind: o.post ? 0 : 1, hx: o.post ? 11 : 10, hz: o.post ? 11 : hz, a: Math.atan2(-o.nx, -o.nz), h: 4.4, r: (o.r * 0.82 + 0.18) * q, g: (o.g * 0.82 + 0.1) * q, b: (o.bl * 0.82 + 0.16) * q }); } }) : null;
+  // (and in the damp air round them, street-mist.js)
+  const SM = window.NYC?.StreetMist, dropMist = SM?.wanted?.() ? SM.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) put(o.x - o.nx * (o.post ? 0 : 0.9), o.y, o.z - o.nz * (o.post ? 0 : 0.9), o.r, o.g, o.bl, 0.55 * k, o.blade ? 0.9 : 1.5); }) : null;
   const soft = () => (SL?.U?.k.value > 0.5 ? 1 : 0);
   requestAnimationFrame(tick);
-  return { made, uK, signs: () => made.values(), stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; dropLight?.(); for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };
+  return { made, uK, signs: () => made.values(), stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; dropLight?.(); dropMist?.(); for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };
 }
