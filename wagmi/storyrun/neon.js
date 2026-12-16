@@ -44,7 +44,10 @@ const spillTex = () => { const S = 256, c = document.createElement('canvas'); c.
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const u = (i - S / 2) / (S / 2), v = j / (S - 1), wide = 0.62 + 0.38 * (1 - v), side = Math.max(0, 1 - Math.pow(Math.abs(u) / wide, 2)), far = Math.pow(1 - v, 1.35) * Math.min(1, v * 9), b = br[Math.floor((i / S) * 12)](v), a = 255 * side * side * far * (0.35 + 0.45 * st(i / S) + 0.35 * st2(i / S)) * (0.82 + 0.18 * b), k = (j * S + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.min(255, a); im.data[k + 3] = 255; }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; return t; };
 
-export function createNeon(W, { phone = false } = {}) {
+// (the Mayor on the buildings: none in Act I (nobody knows him yet), his face from Day Three, the vote from Day Six)
+export const boardFor = (day, h) => (day >= 6 ? [2, 2, 0, 2, 1, 2][h % 6] : day >= 3 ? [0, 1, 3][h % 3] : -1);
+
+export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   const app = W.app, cm = app.controllerManager, scene = app.scene, G = window.NYC?.GEO?.roadGraph; if (!G?.nodes || !G?.links) return null;
   const CAP = phone ? 110 : 260, uK = uniform(0);
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: true };
@@ -55,6 +58,11 @@ export function createNeon(W, { phone = false } = {}) {
   const glowMat = new THREE.MeshBasicNodeMaterial({ ...add, side: THREE.DoubleSide }); glowMat.colorNode = texture(tR, uv()).rgb.mul(uK).mul(float(0.62));
   const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6));
   const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill'), posts = pool(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardNodeMaterial({ color: '#15121A', roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), CAP, 'neon-posts');
+  const BCAP = phone ? 14 : 34, boardGeo = new THREE.PlaneGeometry(1, 1), uvB = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4); boardGeo.setAttribute('aUv', uvB);
+  const tB = new THREE.TextureLoader().load(new URL('../../assets/storyrun/mayor-boards.jpg', import.meta.url).href); tB.colorSpace = THREE.SRGBColorSpace; tB.anisotropy = 8;
+  const boardMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); { const a = attribute('aUv', 'vec4'), u = frontFacing.select(uv().x, float(1).sub(uv().x)); boardMat.colorNode = texture(tB, vec2(a.x.add(u.mul(a.z)), a.y.add(uv().y.mul(a.w)))).rgb.mul(uK.mul(0.95).add(0.1)); }
+  const boards = pool(boardGeo, boardMat, BCAP, 'neon-boards'), freeB = Array.from({ length: BCAP }, (_, i) => BCAP - 1 - i);
+  let act = -1; const actOf = () => { const d = day() || 1; return d >= 6 ? 2 : d >= 3 ? 1 : 0; };
   glows.renderOrder = 2; spills.renderOrder = 3;
   // the streets round him, by cells
   const cells = new Map(), key = (a, b) => `${a},${b}`, N = (i) => [G.nodes[2 * i], G.nodes[2 * i + 1]];
@@ -80,11 +88,22 @@ export function createNeon(W, { phone = false } = {}) {
     const N0 = pt(a0, 0), N1 = pt(a1, 0), L = pt((a0 + a1) / 2, -5), Q = pt((a0 + a1) / 2, 5), C = pt((a0 + a1) / 2, 0);
     X.set(Q[0] - L[0], Q[1] - L[1], Q[2] - L[2]).normalize(); Y.set(N1[0] - N0[0], N1[1] - N0[1], N1[2] - N0[2]); const len = Y.length(); Y.normalize(); Z.crossVectors(X, Y); if (Z.y < 0) { X.negate(); Z.negate(); }
     basis(spills, i, (N0[0] + N1[0]) / 2, Math.max((N0[1] + N1[1]) / 2, C[1]) + 0.06, (N0[2] + N1[2]) / 2, w.post ? 19 : 15, len); spills.setColorAt(i, col.set(c));
-    made.set(s.id, { i, x: wx, z: wz }); dirty = true;
+    made.set(s.id, { i, x: wx, z: wz, b: s.h % 3 === 0 ? board(s, w, wx, wz, y) : null }); dirty = true;
+  }
+  // (a board: high on a front tall enough for it, or on two posts over open ground; never two within 46 m. Square to the road, over the
+  // pavement, so whoever drives at it reads it: flat on the wall nobody saw one)
+  function board(s, w, wx, wz, y) {
+    const k = boardFor(day() || 1, s.h >> 3); if (k < 0 || !freeB.length) return null;
+    for (const o of made.values()) if (o.b != null && Math.hypot(o.x - wx, o.z - wz) < 46) return null;
+    const up = w.post ? 5.6 : 7.8; if (!w.post) { _p.set(wx + s.nx * 0.9, 0, wz + s.nz * 0.9); const bx = _p.x, bz = _p.z; cm.resolveHorizontalCollision(_p, 0.3, y + up + 1.6); if (Math.hypot(_p.x - bx, _p.z - bz) < 0.05) return null; }
+    const b = freeB.pop(), wd = w.post ? 7.6 : 6.4; uvB.setXYZW(b, (k % 2) / 2, k < 2 ? 0.5 : 0, 0.5, 0.5); Y.set(0, 1, 0);
+    X.set(s.nx, 0, s.nz); Z.crossVectors(X, Y); const off = w.post ? -(wd / 2 - 0.4) : wd / 2 + 0.1;
+    basis(boards, b, wx - s.nx * off, y + up, wz - s.nz * off, wd, wd * 0.5625); return b;
   }
   let dirty = false, stopped = false, lastScan = 0, sx = 1e9, sz = 1e9, frames = 0;
   function scan(x, z) {
-    for (const [id, o] of made) if (Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts]) m.setMatrixAt(o.i, zero); free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
+    const a1 = actOf(), all = a1 !== act; act = a1; // (a new act: every front hung again)
+    for (const [id, o] of made) if (all || Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts, boards]) m.setMatrixAt(o.i, zero); if (o.b != null) { boards.setMatrixAt(o.b, zero); freeB.push(o.b); } free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
     for (let i = todo.length - 1; i >= 0; i--) if (Math.hypot(todo[i].x - x, todo[i].z - z) > R_OUT) { done.delete(todo[i].id); todo.splice(i, 1); }
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), links = new Set(); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const l of cells.get(key(cx + a, cz + b)) || []) links.add(l);
     for (const l of links) { const [a, b, n] = G.links[l], A = N(a), B = N(b), dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz); if (len < 22) continue; const ux = dx / len, uz = dz / len, main = MAIN.test(String(G.names?.[n] || ''));
@@ -94,12 +113,12 @@ export function createNeon(W, { phone = false } = {}) {
   function tick() {
     if (stopped) return; requestAnimationFrame(tick); if (W.paused) return;
     const night = Math.max(0, Math.min(1, ((window.NYC?.cityUniforms?.uInteriorGlow?.value ?? 0) - 0.85) / 0.35)), inSet = !!W.hwInSet?.(), on = night > 0.02 && !inSet;
-    uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills, posts]) m.visible = on && m.count > 0; if (!on) return;
+    uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
     const p = app.cameraSystem.camera.position, now = performance.now(); if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
     const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
-    if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts]) { m.count = CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; }
+    if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts, boards]) { m.count = m === boards ? BCAP : CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; uvB.needsUpdate = true; }
   }
-  for (const m of [signs, glows, spills, posts]) for (let i = 0; i < CAP; i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
+  for (const m of [signs, glows, spills, posts, boards]) for (let i = 0; i < (m === boards ? BCAP : CAP); i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
   requestAnimationFrame(tick);
-  return { made, stats: () => ({ signs: made.size, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; for (const m of [signs, glows, spills, posts]) { m.removeFromParent(); m.dispose?.(); } } };
+  return { made, stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };
 }
