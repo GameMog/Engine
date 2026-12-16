@@ -12,8 +12,9 @@
 // cheap passes at a quarter of its size), for the wet film on rough asphalt, which smears a light into the long streak a
 // wet street has.
 //
-// It lists the street's objects in a scene of its own (they keep their parent: a scene's children are only walked), with
-// the hemisphere light and no shadows, so the city's clustered lamps are not sized and filled again for it.
+// It draws the city's own scene again, only what is on its layer (LAYER), with the same lights, into a target laid out as the
+// city's own picture is: so every shader it needs is one the city already has, and nothing is built when it comes on or when
+// a story brings a new car (drawn in a scene of its own with its own lights, it built a second set: 13.8 s the first time).
 //
 // Nothing of it is built unless a world asks (window.NYC.streetMirrorWanted, set from the address before the city's
 // materials are made: index.html) on WebGPU on a computer, and U.k is 0 until the game turns it on (StreetMirror.set):
@@ -99,22 +100,20 @@ const shade = (P, { pool, film, fresnel }) => Fn(() => {
 })();
 
 // ---------------------------------------------------------------- the picture
+const LAYER = 9;
 const S = { on: false, scale: 0.5, every: 1, n: 0, ms: 0, draws: 0, tris: 0, list: 0, w: 0, h: 0 };
-let rt = null, rtA = null, rtB = null, quad = null, mA = null, mB = null, uSrcA = null, uSrcB = null, uPx = null;
-let mscene = null, cam = null, mrt1 = null, listAt = -1, plain = null;
+let rt = null, rtA = null, rtB = null, quad = null, mA = null, mB = null, uSrcA = null, uSrcB = null;
+let cam = null, listAt = -1;
 const _n = new THREE.Vector3(0, 1, 0), _pn = new THREE.Vector3(0, 1, 0), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3(), _size = new THREE.Vector2(), _cc = new THREE.Color();
 let planeY = null, planeW = 0;
 
 function build() {
   const o = { type: THREE.HalfFloatType, depthBuffer: false, samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  rt = new THREE.RenderTarget(2, 2, { ...o, depthBuffer: true }); rt.texture.name = 'output';
   rtA = new THREE.RenderTarget(2, 2, o); rtB = new THREE.RenderTarget(2, 2, o);
-  mscene = new THREE.Scene(); mscene.name = 'StreetMirror'; mscene.matrixWorldAutoUpdate = false; mscene.matrixAutoUpdate = false;
-  cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false;
-  mrt1 = T.mrt({ output: T.output });
+  cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false; cam.layers.set(LAYER);
   // the drawn-out picture: a long smear along the view (a sharp heart and a long tail, as rough wet stone spreads a
   // light), then a short one across it and along it again, at a quarter of the mirror's size
-  uSrcA = texture(standIn()); uSrcB = texture(standIn()); uPx = uniform(new THREE.Vector2(1, 1));
+  uSrcA = texture(standIn()); uSrcB = texture(standIn());
   const smear = (src, along, n, sx, sy) => Fn(() => {
     const c = vec3(0).toVar(), w = float(0).toVar(), at = uv().toVar();
     Loop({ start: int(-n), end: int(n), type: 'int', condition: '<=' }, ({ i }) => {
@@ -128,28 +127,43 @@ function build() {
   mB = new THREE.NodeMaterial(); mB.name = 'StreetMirrorB'; mB.fragmentNode = smear(uSrcB, false, 4, 0.014, 0.02); mB.depthTest = mB.depthWrite = false;
   quad = new THREE.QuadMesh(mA);
 }
+// the target laid out as the city's own picture (its attachments, its samples, its depth), so it takes the city's shaders
+function target(src) {
+  if (rt && rt.textures.length === src.textures.length && rt.samples === src.samples) return;
+  rt?.dispose(); rt = src.clone(); rt.storeMultisampledColorBuffer = src.storeMultisampledColorBuffer; S.w = 0;
+}
 
 // What stands in the mirror: the city's buildings and landmarks, the signs, the lamps and the signals, the sky, and the
-// cars. Gathered again about twice a second, since the game adds its cars as it goes
+// cars. Looked over again about twice a second, since the game adds its cars as it goes
 // (never anything that wears the road's, its paint's or the pavement's material: the target would be read while it is drawn)
 const ROOTS = /^(SFLandmarks|SFTransit|HighwayTraffic|MainStreets|PlayerTaxiCar|neon-signs|neon-glow|neon-boards|neon-posts|lowsun-.*|wagmi-traffic-.*)$/;
 const STREET = /^(LampHeads|SignalLenses|SignalHeads|MuniShelter(Adverts|Frames))$/;
 const FRONTS = /^SF(Stoops|GarageDoors|Spires)$/; // (the fronts' small dressing: not seen in a reflection)
-const NOT = /^(ShadowProxy|SF(Terrain|Ground|Region.*|GradeSeparation|Bridges)|TownFeatures|RoadMarkings.*|People.*|Player(Person|Cyclist|Helicopter)|StreetPeople.*|WeatherParticles|wagmi-(vapor|skids|marker.*|gps.*)|crash-(water|part-.*|key)|fight-.*|neon-spill)$/;
+const NOT = /^(ShadowProxy|SF(Terrain|Ground|Region.*|GradeSeparation|Bridges)|TownFeatures|RoadMarkings.*|People.*|Player(Person|Cyclist|Helicopter)|StreetPeople.*|WeatherParticles|wagmi-(vapor|skids|marker.*|gps.*)|crash-(water|part-.*|key)|fight-.*|neon-spill|hero-light.*)$/;
+const still = new WeakSet(), list = [];
+const reads = (o) => [].concat(o.material || []).some((m) => m && m.userData && m.userData.readsMirror);
+function put(root, live) {
+  list.push(root); if (!live && still.has(root)) return; if (!live) still.add(root);
+  root.traverse((o) => { if (!(o.isLight || NOT.test(o.name) || reads(o))) o.layers.enable(LAYER); });
+}
+// (a chunk of the street far down it is a few pixels of water: its layer put on and off by how far it stands)
+const _s = new THREE.Sphere(), FAR = { lamps: 190, signals: 150, fronts: 420 };
+function within(o, at, far) {
+  let on = true; const g = o.boundingSphere || o.geometry?.boundingSphere; if (g) { _s.copy(g).applyMatrix4(o.matrixWorld); on = _s.center.distanceTo(at) - _s.radius < far; }
+  if (!on) { o.layers.disable(LAYER); still.delete(o); return; } put(o);
+}
 function gather(app) {
-  const out = [], s = app.scene, isCar = (o) => !!(o.userData && (o.userData.car || o.userData.mirror));
+  list.length = 0; const s = app.scene, at = app.cameraSystem.camera.position, isCar = (o) => !!(o.userData && (o.userData.car || o.userData.mirror));
   for (const o of s.children) {
     if (o.isLight || NOT.test(o.name)) continue;
-    if (ROOTS.test(o.name) || isCar(o) || o === app.lightingSystem?.sky) { out.push(o); continue; }
-    if (o.name === 'ManhattanCityBlocks') { for (const c of o.children) if (!FRONTS.test(c.name)) out.push(c); continue; }
-    if (o.name === 'SFStreetDetails') { for (const c of o.children) if (STREET.test(c.name)) out.push(c); continue; }
-    if (o.name === 'ManhattanTrafficAndPedestrians') { for (const c of o.children) if (!/^People/.test(c.name)) out.push(c); }
+    if (isCar(o) || o.name === 'PlayerTaxiCar' || /^(lowsun-|wagmi-traffic-)/.test(o.name)) { put(o, true); continue; }
+    if (ROOTS.test(o.name) || o === app.lightingSystem?.sky) { put(o); continue; }
+    if (o.name === 'ManhattanCityBlocks') { for (const c of o.children) if (!FRONTS.test(c.name)) within(c, at, FAR.fronts); continue; }
+    if (o.name === 'SFStreetDetails') { for (const c of o.children) if (STREET.test(c.name)) within(c, at, /^Signal/.test(c.name) ? FAR.signals : FAR.lamps); continue; }
+    if (o.name === 'ManhattanTrafficAndPedestrians') { for (const c of o.children) if (!/^People/.test(c.name)) put(c); }
   }
-  const extra = window.NYC.mirrorExtras; if (extra) for (const o of extra()) if (o && !out.includes(o)) out.push(o);
-  mscene.children = out;
-  // (the lights are pushed as they are walked: the hemisphere and the street's own, street-light.js)
-  mscene.children = [app.lightingSystem?.hemiLight, window.NYC.StreetLight?.object?.(), ...out].filter(Boolean);
-  S.list = mscene.children.length;
+  const extra = window.NYC.mirrorExtras; if (extra) for (const o of extra()) if (o && !list.includes(o)) put(o, true);
+  S.list = list.length;
 }
 
 // the road's plane at the player's car (or under the lens, on foot): through the road there, its slope fitted from a little
@@ -193,24 +207,25 @@ let last = 0;
 function render(renderer, app) {
   if (!S.on || !(U.k.value > 0.001) || !app || app.lightingSystem == null) return false;
   if (S.every > 1 && S.n % S.every && rt) { S.n++; return false; }
+  const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!src || !(src.width > 1)) return false; // (the city's own picture first: this one is laid out after it)
   const t0 = performance.now(), dt = Math.min(0.1, (t0 - last) / 1000); last = t0;
-  if (!rt) build();
+  if (!cam) build(); target(src);
   if (listAt < 0 || t0 - listAt > 450) { listAt = t0; gather(app); }
-  size(renderer); fitPlane(app, dt);
-  const main = app.postFX?.scenePass?.camera || app.cameraSystem.camera; placeCamera(main);
-  // (what moves since the last frame drawn: its matrices are the city render's work, done here for these alone)
-  for (const o of mscene.children) if (!o.isLight && o.matrixWorldAutoUpdate !== false && o.visible) o.updateMatrixWorld();
-  mscene.environment = app.scene.environment; mscene.environmentIntensity = app.scene.environmentIntensity;
-  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear, c: renderer.getClearAlpha(), tm: renderer.toneMapping }; renderer.getClearColor(_cc);
+  size(renderer); fitPlane(app, dt); placeCamera(sp.camera || app.cameraSystem.camera);
+  // (the same lights as the city's frame, all of them: with one missing the two would each rebuild what the other built)
+  const sc = app.scene, ln = renderer.lighting?.getNode?.(sc); for (const l of ln?.materialLights || ln?.getLights?.() || []) l.layers.enable(LAYER);
+  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear, c: renderer.getClearAlpha() }; renderer.getClearColor(_cc);
+  // (the scene's own calls before a render are for the city's lens: the trees', the runner's guard on it)
+  const own = Object.prototype.hasOwnProperty.call(sc, 'onBeforeRender'), obr = sc.onBeforeRender; sc.onBeforeRender = () => {};
   const info = renderer.info.render, d0 = info.drawCalls, tr0 = info.triangles;
   try {
     renderer.autoClear = true; renderer.setClearColor(0x05060c, 1);
-    renderer.setMRT(mrt1); renderer.setRenderTarget(rt); renderer.render(mscene, cam);
+    renderer.setMRT(sp.getMRT()); renderer.setRenderTarget(rt); renderer.render(sc, cam);
     renderer.setMRT(null);
-    uSrcA.value = rt.texture; quad.material = mA; renderer.setRenderTarget(rtA); quad.render(renderer);
+    uSrcA.value = rt.textures[0]; quad.material = mA; renderer.setRenderTarget(rtA); quad.render(renderer);
     uSrcB.value = rtA.texture; quad.material = mB; renderer.setRenderTarget(rtB); quad.render(renderer);
-    tSharp.value = rt.texture; tSoft.value = rtB.texture;
-  } finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
+    tSharp.value = rt.textures[0]; tSoft.value = rtB.texture;
+  } finally { if (own) sc.onBeforeRender = obr; else delete sc.onBeforeRender; renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
   S.draws = info.drawCalls - d0; S.tris = info.triangles - tr0; S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1;
   return true;
 }
@@ -223,5 +238,5 @@ function set(o = {}) {
 }
 const stats = () => ({ on: S.on, k: U.k.value, scale: S.scale, size: [S.w, S.h], list: S.list, draws: S.draws, tris: S.tris, ms: +S.ms.toFixed(2), frames: S.n });
 
-window.NYC.StreetMirror = { wanted, shade, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, get scene() { return mscene; }, regather: () => { listAt = -1; } };
+window.NYC.StreetMirror = { wanted, shade, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, LAYER, list, regather: () => { listAt = -1; } };
 })();

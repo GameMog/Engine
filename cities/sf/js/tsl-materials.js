@@ -2083,6 +2083,7 @@ function createRoadSurfaceMaterial() {
     metalness: 0.24,
     roughness: 0.48
   });
+  if (STREET_MIRROR()) mat.userData.readsMirror = true; // (never drawn into the picture it reads)
 
   const cAsphaltDark = color(0x2b2e33);
   const cAsphaltLight = color(0x464a51);
@@ -2409,6 +2410,7 @@ function createRoadPaintMaterial() {
   mat.roughnessNode = mix(mix(float(0.62), float(0.42), wet.z), float(0.2), wet.y);
   skyAO(mat);
   if (STREET_MIRROR()) {
+    mat.userData.readsMirror = true;
     const look = pow(float(1.0).sub(clamp(normalize(cameraPosition.sub(positionWorld)).y, 0.0, 1.0)), 5.0).mul(0.98).add(0.02);
     mat.emissiveNode = window.NYC.StreetMirror.shade(positionWorld, { pool: wet.y, film: wet.z.mul(0.8), fresnel: look });
   }
@@ -2474,6 +2476,7 @@ function createSidewalkMaterial() {
   // Water's Fresnel (F0 = 0.02) on pools & the wet film, as for the roadway
   mat.metalnessNode = clamp(swFresnel.mul(1.6), 0.0, 0.85).mul(max(swPuddle, swWet.z.mul(0.3)));
 
+  if (STREET_MIRROR()) mat.userData.readsMirror = true;
   if (STREET_MIRROR()) mat.emissiveNode = window.NYC.StreetMirror.shade(positionWorld, { pool: swPuddle, film: swWet.z.mul(0.42), fresnel: swFresnel });
 
   // Physical -12mm scored expansion joints + +3mm concrete aggregate grain via bumpNormal

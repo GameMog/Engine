@@ -533,8 +533,13 @@ async function initApp() {
   if (window.NYC.StreetMirror?.wanted()) {
     const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean);
     scenePass.updateBefore = (frame) => {
-      if (scenePass.scene === scene && scene.visible && window.__NYC_APP) for (const M of before) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } }
-      return draw(frame);
+      if (!(scenePass.scene === scene && scene.visible && window.__NYC_APP)) return draw(frame);
+      // (every matrix of the scene worked out once, here, for all of the frame's renders of it)
+      const auto = scene.matrixWorldAutoUpdate; if (auto && !window.NYC.ORIGIN) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
+      try {
+        for (const M of before) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } }
+        return draw(frame);
+      } finally { scene.matrixWorldAutoUpdate = auto; }
     };
   }
 

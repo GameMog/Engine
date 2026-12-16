@@ -17,7 +17,7 @@ let rt = null, cam = null, env = null, mrt1 = null, node = null;
 const wanted = () => !!window.NYC.StreetMirror?.wanted();
 function build() {
   rt = new THREE.CubeRenderTarget(SIZE, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); rt.texture.name = 'output';
-  cam = new THREE.CubeCamera(0.4, 250000, rt); mrt1 = T.mrt({ output: T.output }); node = T.cubeTexture(rt.texture);
+  cam = new THREE.CubeCamera(0.4, 250000, rt); for (const c of cam.children) c.layers.set(window.NYC.StreetMirror.LAYER); mrt1 = T.mrt({ output: T.output }); node = T.cubeTexture(rt.texture);
   // (through three's own questions to an environment: the direction and the level it wants, see sky-occlusion.js H.env)
   env = Fn((_, builder) => {
     const c = builder.context, dir = c.getUV ? c.getUV(node, builder) : T.reflectVector, level = float(c.getTextureLevel ? c.getTextureLevel(node, builder) : 0);
@@ -31,14 +31,14 @@ const ORDER = [2, 5, 4, 2, 0, 1, 2, 5, 4, 3]; // (+y, what the boot, the roof an
 const _p = new THREE.Vector3();
 function render(renderer, app) {
   if (!S.on || !(U.k.value > 0.001) || !app?.controllerManager) return false;
-  const cm = app.controllerManager, e = cm.getActiveEntity?.(), list = window.NYC.StreetMirror?.scene; if (cm.activeMode !== 'car' || !e?.mesh || !list || list.children.length < 5) return false;
+  const cm = app.controllerManager, e = cm.getActiveEntity?.(), M = window.NYC.StreetMirror; if (cm.activeMode !== 'car' || !e?.mesh || !M?.cam || M.list.length < 5) return false;
   const t0 = performance.now(); if (!rt) build();
   e.mesh.getWorldPosition(_p); cam.position.set(_p.x, _p.y + UP, _p.z); cam.updateMatrixWorld(true);
   if (cam.coordinateSystem !== renderer.coordinateSystem) { cam.coordinateSystem = renderer.coordinateSystem; cam.updateCoordinateSystem(); }
   const vis = e.mesh.visible, R0 = { t: renderer.getRenderTarget(), f: renderer.getActiveCubeFace(), mip: renderer.getActiveMipmapLevel(), m: renderer.getMRT(), a: renderer.autoClear }; e.mesh.visible = false;
   try {
     renderer.autoClear = true; renderer.setMRT(mrt1); const faces = S.full ? Array.from({ length: S.per }, () => ORDER[S.face++ % ORDER.length]) : [0, 1, 2, 3, 4, 5]; S.full = true;
-    const gm = rt.texture.generateMipmaps; faces.forEach((f, i) => { rt.texture.generateMipmaps = i === faces.length - 1 ? gm : false; renderer.setRenderTarget(rt, f); renderer.render(list, cam.children[f]); }); rt.texture.generateMipmaps = gm;
+    const gm = rt.texture.generateMipmaps; faces.forEach((f, i) => { rt.texture.generateMipmaps = i === faces.length - 1 ? gm : false; renderer.setRenderTarget(rt, f); renderer.render(app.scene, cam.children[f]); }); rt.texture.generateMipmaps = gm;
   } finally { renderer.setMRT(R0.m); renderer.setRenderTarget(R0.t, R0.f, R0.mip); renderer.autoClear = R0.a; e.mesh.visible = vis; }
   S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1; return true;
 }
