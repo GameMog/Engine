@@ -359,7 +359,9 @@ export function createCast(W, world) {
     // (played: evaluated at once, so its bones are the clip's from the first read, not the state they were first bound in: sets.js blend)
     // (fade > 0: cross-faded from the clip it played last, the way a walk starts and stops; 0, a cut, as before. The action
     // returned (truthy), so a caller can set its pace)
-    f.play = (n, loop = true, fade = 0) => { const cl = clip(n); if (!cl) return false; const a = mixer.clipAction(cl), prev = f.current;
+    // (the Mayor cut: sat in a car (robotaxi.js seatIn), nothing that stands him up is played: a set built ahead, a warm-up)
+    f.play = (n, loop = true, fade = 0) => { const ud = f.root?.userData; if (ud?.inSeat && f.root.parent === ud.inSeat && /^(idle|shift|talk|walk|stand|arms|phone|argue)/.test(n)) return f.current || true;
+      const cl = clip(n); if (!cl) return false; const a = mixer.clipAction(cl), prev = f.current;
       if (fade > 0 && prev && prev !== a && prev.isRunning()) { a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); prev.crossFadeTo(a, fade, false); }
       else { mixer.stopAllAction(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.setEffectiveTimeScale(1); a.play(); mixer.update(0); }
       f.current = a; return a; };

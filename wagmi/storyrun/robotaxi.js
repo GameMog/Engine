@@ -176,9 +176,13 @@ export async function seatIn(R, obj, who, mark, heading = 0, wheel = false) {
   let f = null; try { f = who === R.heroName ? await R.cast.double?.(who) : await R.cast.spawn(who, { x: obj.position.x, z: obj.position.z, heading, seat: true }); } catch (e) { console.warn('[robotaxi] seat', who, e); }
   if (!f?.root) return null;
   snapStand(f); // (its standing pose kept for when it gets out: cast.js standUp)
-  obj.add(f.root); f.root.rotation.set(0, 0, 0); f.root.position.set(0, 0, 0); f.heading = 0;
+  obj.add(f.root); f.root.userData.inSeat = obj; f.root.rotation.set(0, 0, 0); f.root.position.set(0, 0, 0); f.heading = 0;
+  // (whatever a set built ahead had them doing is stopped: an idle left running under the sit stood them up through the roof)
+  try { f.mixer?.stopAllAction?.(); f.current = null; } catch {}
   if (!(f.play?.('sit'))) try { const nat = f.native; if (nat?.rig && (nat.clips || []).includes('sit')) nat.rig.set([[0, 'sit']]); } catch {}
-  f.mixer?.update?.(0.016); f.root.updateMatrixWorld(true);
+  // (the Mayor cut: the car's own place first: it had moved since its last frame (put down at the kerb, rolling), and the hips
+  // were read where it had been: M11's Doug and Jake rode seven metres in front of their coupe)
+  f.mixer?.update?.(0.016); obj.updateWorldMatrix(true, false); f.root.updateMatrixWorld(true);
   const hip = f.bones?.root || f.bones?.pelvis || null;
   if (hip) { obj.worldToLocal(hip.getWorldPosition(_hv)); f.root.position.set(mark[0] - _hv.x, mark[1] - _hv.y, mark[2] - _hv.z); }
   else f.root.position.set(mark[0], mark[1] - 0.95, mark[2]);
@@ -262,7 +266,7 @@ export async function seatIn(R, obj, who, mark, heading = 0, wheel = false) {
 }
 // (C3.4: a body the story already stood up in the street (taken out of the car: cast.js spawn) is not the car's to put away:
 // the parked car leaving later hid Mandi mid-scene at M09's florist)
-export function unseatFrom(R, f) { if (!f) return; if (f.root?.parent?.isScene && f.root.visible && !f.root.userData.seatedIn) return; try { tuck(f.root, false); } catch {} if (f.root.userData.seatScale0 != null) { f.root.scale.setScalar(f.root.userData.seatScale0); delete f.root.userData.seatScale0; } f.seatDrop = 0; f.root.userData.seatDrop = 0; try { f.post = null; R.app.scene.attach(f.root); f.root.rotation.x = 0; f.root.rotation.z = 0; try { standUp(f); } catch {} /* (and its seated pose let go: cast.js standUp) */ /* (C3.4: a rider let go stands upright: the seat's recline and the car's pitch were kept, Mandi stood tilted at M09's florist) */ if (f.who === R.heroName) f.root.visible = false; else R.cast.hide?.(f.who); } catch {} }
+export function unseatFrom(R, f) { if (!f) return; if (f.root) delete f.root.userData.inSeat; if (f.root?.parent?.isScene && f.root.visible && !f.root.userData.seatedIn) return; try { tuck(f.root, false); } catch {} if (f.root.userData.seatScale0 != null) { f.root.scale.setScalar(f.root.userData.seatScale0); delete f.root.userData.seatScale0; } f.seatDrop = 0; f.root.userData.seatDrop = 0; try { f.post = null; R.app.scene.attach(f.root); f.root.rotation.x = 0; f.root.rotation.z = 0; try { standUp(f); } catch {} /* (and its seated pose let go: cast.js standUp) */ /* (C3.4: a rider let go stands upright: the seat's recline and the car's pitch were kept, Mandi stood tilted at M09's florist) */ if (f.who === R.heroName) f.root.visible = false; else R.cast.hide?.(f.who); } catch {} }
 
 // ---------------------------------------------------------------------------------------- the empty car drives off --
 // the car left at the kerb by a ride (W.hwTaxi: { obj, lamps, half }) drives off empty (Mission 02: he ends the trip from

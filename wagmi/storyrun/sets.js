@@ -227,8 +227,13 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     if (typeof f === 'string') { const o = S.people.get(castName(f) || f) || (f === 'player' || castName(f) === heroName ? S.people.get(heroName) : null); if (o) return Math.atan2(o.x - P.x, o.z - P.z); }
     return P.h ?? 0;
   }
+  // (the Mayor cut: a body somebody else has now (sat in a car while this set is built ahead of its scene: M11's Doug and
+  // Jake were put on the body shop's marks INSIDE their moving coupe, seven metres out in front of it) is left alone; it
+  // is stood and posed when the set takes it back, reclaim())
+  const elsewhere = (S, f) => !!(f?.root?.parent && S.scene && f.root.parent !== S.scene);
   function place(S, P) {
     const f = P.fig; if (!f) return;
+    if (elsewhere(S, f)) return;
     f.root.position.set(P.x, P.y || 0, P.z); f.heading = P.h = heading(S, P); f.root.rotation.set(0, P.h, 0); f.root.visible = !P.hidden;
     if (P.pose === 'lie') lie(P);
     if (P.blob) { P.blob.position.set(P.x, 0.012, P.z); P.blob.visible = !P.hidden; }
@@ -245,7 +250,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   // a clip crossfaded in (fade s), the first one from a random point of its loop (people standing together are not in
   // step); a body with no clips by name (Mog City's own built ones) plays it outright
   function blend(P, name, fade = 0.4) {
-    const f = P.fig, cl = f.clip?.(name);
+    const f = P.fig; if (f.root?.userData?.inSeat && f.root.parent === f.root.userData.inSeat) return true; // (sat in a car)
+    const cl = f.clip?.(name);
     if (!cl || !f.mixer) { P.action = null; return f.play ? f.play(name) : false; }
     const a = f.mixer.clipAction(cl);
     if (P.action === a && a.isRunning()) return true;
@@ -283,6 +289,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   const _hy = new THREE.Vector3();
   const clipOf = (P) => (P.kneel || P.pose === 'phone' || P.pose === 'lie' ? 'idle' : !P.pose || P.pose === 'idle' || P.pose === 'talk' ? (P.talking ? 'talk' : P.idle || 'idle') : SIT.has(P.pose) ? (P.talking && !P.noSitTalk ? 'sitTalk' : 'sit') : P.pose);
   function pose(S, P, fade = 0) {
+    if (elsewhere(S, P.fig)) return;
     const f = P.fig; if (!f) return;
     // (down on one knee, or crouched: idle's upper body over legs bent here, arms())
     P.kneel = P.pose === 'kneel' || P.pose === 'crouch' ? P.pose : null;
@@ -346,8 +353,12 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const was = isHero ? null : (cast.get?.(raw) || null), vis0 = was ? !!was.root?.visible : false;
     try { fig = isHero ? (hero || (hero = await cast.double(heroName))) : await cast.spawn(raw, null); } catch (e) { console.warn('[storyrun] set: cast', raw, e); }
     if (!fig) { console.warn('[storyrun] set: no body for', raw); return; }
-    if (!moved.has(fig)) moved.set(fig, { parent: fig.root.parent, pos: fig.root.position.clone(), rot: fig.root.rotation.y, h: fig.heading, vis: isHero ? fig.root.visible : was === fig ? vis0 : false });
-    S.scene.add(fig.root);
+    // (sat in a car that is being driven while this set is built ahead: not taken out of it; reclaim() takes them when it is drawn)
+    const inCar = fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat;
+    if (!inCar) {
+      if (!moved.has(fig)) moved.set(fig, { parent: fig.root.parent, pos: fig.root.position.clone(), rot: fig.root.rotation.y, h: fig.heading, vis: isHero ? fig.root.visible : was === fig ? vis0 : false });
+      S.scene.add(fig.root);
+    }
     // (hidden: in the set, not seen until a shot's act shows them. It was read only from an act, so ST1's Jensen, hidden
     // for his walk on, stood in the wings from the first shot with his head in Marge's close, 19 Nov)
     const P = { name: raw, fig, x: p.at?.[0] ?? 0, z: p.at?.[1] ?? 0, y: p.y || 0, y0: p.y || 0, face: p.face, pose: p.pose, seat: p.seat, hidden: !!p.hidden, walk: p.walk || null, hug: p.hug || null, hold: p.hold || null, hand: p.hand || null, look: p.look || (p.pose === 'phone' ? 'prop' : null), autoLook: !p.look && p.pose === 'phone', k: p.k, idle: p.idle || idleOf(raw) || null, hands: Array.isArray(p.hands) ? p.hands : null, stance: p.stance || null, shoulders: p.shoulders || shouldersOf(raw) || null,
@@ -1192,8 +1203,10 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   // (a body back where it was before a set took it)
   function giveBack(fig) {
     const m = fig && moved.get(fig); if (!m) return;
+    // (the Mayor cut: taken by a car since (robotaxi.js seatIn): it stays sat where it is, not stood up through the roof)
+    if (fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat) { moved.delete(fig); return; }
     fig.post = null; fig.hold = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; }
-    m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.('idle'); } catch {}
+    m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.(m.parent && m.parent === fig.root.userData.inSeat ? 'sit' : 'idle'); } catch {}
     moved.delete(fig);
   }
   // (a set's own geometry, materials and drawn textures let go; the library's scans and the shared city layers are
