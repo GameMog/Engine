@@ -119,5 +119,5 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
   if (q.flee) { S.state = 'hunter'; P.keep = true; P.hp = 1e6; const w = () => { if (S.state !== 'hunter') return; if (W.paused) return void setTimeout(w, 500); const s = (performance.now() - T0) / 1000; if (s > q.flee || (s > 8 && nearing())) flee(); else setTimeout(w, 250); }; w(); } else takeOver();
   chase.on('hit', ({ speed, car: C }) => { if (C !== P || S.state === 'spin' || !(speed > 4)) return; S.hits++; note('hit', Math.round(speed), S.hits); if (S.state === 'run' && S.hits >= (q.hits || QUARRY.hits)) done(); });
   if (!q.flee) R.juice?.alert?.(name.charAt(0).toUpperCase() + name.slice(1), { sub: q.alert ? R.tokens(String(q.alert)) : 'Run them down.', tone: 'green', sting: 'up', secs: 2 });
-  return { S, flip, flee, done, get state() { return S.state; }, get objective() { return S.obj || null; }, // (the ride's next leg keeps it) stop() { S.state = 'gone'; for (const f of figs) try { unseatFrom(R, f); } catch {} figs.length = 0; } };
+  return { S, flip, flee, done, get state() { return S.state; }, get objective() { return S.obj || null; }, stop() { S.state = 'gone'; for (const f of figs) try { unseatFrom(R, f); } catch {} figs.length = 0; } };
 }
