@@ -131,7 +131,7 @@ test('the offices: one room per look, each with a seat, and the step kind is the
   globalThis.location ??= new URL('http://127.0.0.1:4981/?pack=x');
   const { STEP_KINDS } = await import('../wagmi/storyrun/pack.js');
   assert.ok(STEP_KINDS.has('vcall'));
-  assert.equal(CALL_EVENTS.length, 12);
+  assert.equal(CALL_EVENTS.length, 19); // (the Mayor cut: act, cam, bang, chat, react, rename, poll)
 });
 
 test('the call screen: the tiles end above two lines of subtitle, the cover over the tiles, a status above the name tag', () => {
