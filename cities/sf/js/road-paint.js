@@ -455,7 +455,9 @@ function buildRoadPaint(scene, network) {
   // leave out the squares far off (js/scene-culling.js groundFar): whole, the town's ~2.7 M triangles of lines and
   // crossings were drawn at any distance, sub-pixel on a phone's screen past a few hundred metres. A computer keeps the
   // one mesh (one draw)
-  if (window.NYC.quality?.phone) {
+  // (and in a world whose streets have the road's mirror to pay for, street-mirror.js, on a computer too: 1.6 M triangles of
+  // it went through the card every frame for the one street in view)
+  if (window.NYC.quality?.phone || window.NYC.StreetMirror?.wanted?.()) {
     const PAINT_CELL = 500, cells = new Map(), mat = createRoadPaintMaterial();
     for (let t = 0; t < index.length; t += 3) {
       const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
@@ -488,7 +490,7 @@ function buildRoadPaint(scene, network) {
     if (marks) group.userData.marks = marks;
     if (plan) group.userData.junctionPaint = plan.stats;
     scene.add(group);
-    console.info(`[paint] ${bikeLanes} bike lanes along ${roads.size} roads, in ${cells.size} cells (phone)`);
+    console.info(`[paint] ${bikeLanes} bike lanes along ${roads.size} roads, in ${cells.size} cells`);
     return group;
   }
 

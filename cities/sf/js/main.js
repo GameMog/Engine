@@ -427,7 +427,7 @@ async function initApp() {
   // Island-wide static geometry: chunk & distance-cull the small props, shadow stand-ins for the big casters
   // (scene-culling.js)
   const cullingRoots = ['ManhattanCityGrid', 'ManhattanCityBlocks', 'ManhattanStreetDetails', 'ManhattanLandmarks', 'Boroughs', 'SFGround', 'SFBuildings', 'SFStreetDetails', 'SFLandmarks', 'SFBridges',
-    ...(window.NYC.quality.phone ? ['RoadMarkingsCells'] : [])]
+    ...(window.NYC.quality.phone || window.NYC.StreetMirror?.wanted() ? ['RoadMarkingsCells'] : [])]
     .map((name) => scene.getObjectByName(name))
     .filter(Boolean);
   // (r14) a Hometown town's small props in chunks 2.5x wider (scene-culling.js propCell): the same props drawn, ~half the
@@ -439,6 +439,8 @@ async function initApp() {
   const phoneCull = window.NYC.quality.phone;
   const cullingStats = setupSceneCulling(scene, cullingRoots, phoneCull ? null : lightingSystem.sunLight.shadow, {
     ...(document.documentElement.dataset.city === 'pkg' ? { propCell: 2.5 } : {}),
+    // (a story world's night streets: the paint on the road past 900 m is under a pixel)
+    ...(!phoneCull && window.NYC.StreetMirror?.wanted() ? { groundFar: { names: /^RoadMarkings$/, d: 900 } } : {}),
     ...(phoneCull ? { propScale: PHONE_PROFILE.propScale, glowScale: 1, groundFar: { names: /^(SFCurbIslands|SFCurbs|SFParkLawns|RoadMarkings)$/, d: PHONE_PROFILE.groundFar }, phoneLarge: PHONE_PROFILE.phoneLarge } : {})
   });
   markInit('culling');
