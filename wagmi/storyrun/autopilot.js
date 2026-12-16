@@ -37,6 +37,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // drivesOnly (?driveassist=1, the slice's playtest): only the drives are steered (Hotel Week's driven rides, a drive, a
 // tail, a chase): everything else is the caller's; jumpAfter: s of real driving before a long leg is jumped (1.2)
 const DRIVES = new Set(['robotaxi', 'ridealong', 'drive', 'stops', 'tail', 'pursuit', 'ride']);
+const PACE = (() => { try { return +new URLSearchParams(location.search).get('pace') || 0; } catch { return 0; } })();
 export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null, onUnreachable = null, reach = null, skipScenes = 0, realPace = false, fair = false, drivesOnly = false, jumpAfter = 1.2 } = {}) {
   const app = W.app, cm = app.controllerManager, car = W.car, P = W.person, gps = W.gps;
   const log = [], cheats = [];
@@ -409,6 +410,14 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
       steerTo(ax, az, 3); cm.setTouchInput('forward', Math.abs(car.speed || 0) < 2.2 ? 0.5 : 0); cm.setTouchInput('boost', 0); return; }
     if (type === 'sneak' && M.wild?.trot && inCar()) { steerTo(tgt.x, tgt.z, 4.5); cm.setTouchInput('boost', 0); return; }
     if (type === 'flee' && inCar()) { steerTo(tgt.x, tgt.z, 30); cm.setTouchInput('boost', Math.abs(wrapA(Math.atan2(tgt.x - x, tgt.z - z) - car.heading)) < 0.5 ? 1 : 0); return; }
+    // (&pace=<m/s>, for filming a chase: as fast as a player drives it, slowed for the bends ahead, boost on the straights)
+    if (PACE && type === 'ridealong' && (d.quarry || d.chaser)) {
+      const v = Math.abs(car.speed || 0); let vb = PACE;
+      for (const a of [8, 16, 26, 38, 52]) { if (a > 12 + v * 1.5) break; const p0 = along(r, x, z, a), p1 = along(r, x, z, a + 7), bend = Math.abs(wrapA(Math.atan2(p1.x - p0.x, p1.z - p0.z) - Math.atan2(tgt.x - x, tgt.z - z))); if (bend > 0.35) vb = Math.min(vb, Math.sqrt((bend > 0.9 ? 12 : 17) ** 2 + 2 * 8 * Math.max(0, a - 8))); }
+      const vt = Math.min(cap, giveWay(), vb, 2.5 + Math.sqrt(2 * 5 * Math.max(0, L - radius * 0.4)));
+      steerTo(tgt.x, tgt.z, vt); if (v < vt) cm.setTouchInput('forward', 1); cm.setTouchInput('boost', vt > 26 && v < vt - 1 && Math.abs(wrapA(Math.atan2(tgt.x - x, tgt.z - z) - car.heading)) < 0.18 ? 1 : 0);
+      return;
+    }
     steerTo(tgt.x, tgt.z, Math.min(cap, giveWay(), type === 'tail' ? 11 : Math.min(realPace ? 20 : 15, 2.5 + Math.sqrt(2 * 3 * Math.max(0, L - radius * 0.4)))));
   }
   // (Hotel Week's driven rides, hw-drive.js: the test drive gives way to the street crowd in its path, as a player would,
