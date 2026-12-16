@@ -98,6 +98,8 @@ body.wg-vlive-on #wg .wg-sub:not(.hide) { display: table; margin: 0 auto; paddin
 #wg .wg-vlive-share .bar { position: absolute; left: 0; right: 0; top: 0; padding: 6px 12px; background: #15181D; color: var(--vc, ${ACCENT}); font: 700 12px/1 'Barlow Condensed'; letter-spacing: 1.4px; }
 #wg .wg-vlive-share h3 { margin: 0 0 6px; font: 800 22px/1.02 'Barlow Condensed'; }
 #wg .wg-vlive-share .big { font: 800 40px/1 'Barlow Condensed'; color: #1F6FD0; margin-bottom: 4px; }
+#wg .wg-vlive-share.show { background: #14060F; color: #fff; box-shadow: inset 0 0 0 3px var(--vc, ${ACCENT}), 0 0 26px color-mix(in srgb, var(--vc, ${ACCENT}) 50%, transparent); } #wg .wg-vlive-share.show .big { color: var(--vc, ${ACCENT}); font-size: 56px; }
+#wg .wg-vc.show .share { background: #14060F !important; color: #fff !important; } #wg .wg-vc.show .share .big { color: var(--vc, ${ACCENT}) !important; } body:has(#wg .wg-vc.show) #wg .wg-skip { top: 26px; bottom: auto; right: 130px; }
 #wg .wg-vlive-share ul { margin: 0; padding-left: 1.05em; font: 600 15px/1.22 'Barlow Condensed'; }
 body.touch-enabled #wg .wg-vlive-share { width: min(220px, 46vw); padding: 24px 10px 9px; } body.touch-enabled #wg .wg-vlive-share h3 { font-size: 17px; } body.touch-enabled #wg .wg-vlive-share ul { font-size: 13px; } body.touch-enabled #wg .wg-vlive-share .big { font-size: 28px; }
 body.touch-enabled.wg-vcall #wg .wg-line { bottom: 78px; }
@@ -427,6 +429,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     const defs = {}; for (const p of far) { const def = feedDef({ office: p.office, light: p.light || plan.time || null }, p.who); S.adopt?.(feedKey(def), p.id); defs[p.id] = def; }
     const chips = document.createElement('div'); chips.className = 'wg-vlive';
     const share = document.createElement('div'); share.className = 'wg-vlive-share'; share.innerHTML = '<div class="bar"></div><div class="sl"></div>';
+    if (plan.accent) for (const el of [chips, share]) { el.style.setProperty('--vc', plan.accent); el.classList.add('show'); }
     const vfe = FOLD ? null : document.createElement('div'); if (vfe) { vfe.className = 'wg-vfeed'; vfe.innerHTML = '<div class="nm"><i></i><span></span><small></small></div>'; }
     for (const el of [chips, share, vfe]) if (el) (document.getElementById('wg') || document.body).appendChild(el);
     const byWho = new Map(people.map((p) => [p.who, p]));

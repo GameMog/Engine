@@ -558,6 +558,15 @@ export function createHwDrive(R) {
       } catch (e) { console.warn('[hw-drive] chaser', e); } };
     // (integrate: ui-driving-3's chaserAt when a ride names one, else ui-driving-2's head start (chaseDelay, 3 s))
     if (d.chaser || quarryModel) { const wait = quarryModel && !(d.chaserAt > 0) ? 0.4 : d.chaserAt > 0 ? d.chaserAt : (d.chaseDelay ?? 3); if (wait > 0) R.delay(wait, t).then(startChase).catch(() => {}); else startChase(); }
+    // (the Mayor cut: `bigbang`: everything hits everything as the drive starts (Kessler's "One."): metal and glass round him,
+    // the traffic piled up on it, the camera low in slow motion; nobody on foot near it, no fire)
+    if (d.bigbang) R.delay(0.5, t).then(() => {
+      if (gone) return; const D = W.crash?.director, c = car.position, h = car.heading, at = (f, r) => [c.x + Math.sin(h) * f - Math.cos(h) * r, c.z + Math.cos(h) * f + Math.sin(h) * r];
+      try { const C = W.street?.crowd; for (const o of C?.around?.(c.x, c.z, 34, []) || []) C.scare?.(o, c.x, c.z, 10); } catch {}
+      [[7, -4, 0], [9, 4, 260], [5, 5, 520], [13, 0, 820], [-7, -4, 1150], [16, -5, 1500]].forEach(([f, r, ms]) => setTimeout(() => { if (gone) return; const [x, z] = at(f, r); try { D?.parts?.burst?.(null, x, z, 52, [Math.sin(h + f), Math.cos(h + r)]); W.crash?.fx?.bits?.(x, 1.0, z, f * 0.5, r * 0.6, R.isPhone?.() ? 12 : 40, 'glass'); W.crash?.fx?.spark?.(x, 0.6, z, Math.sin(h), Math.cos(h), R.isPhone?.() ? 16 : 60, 11); W.crash?.bank?.beat?.(44, [x, 0.7, z], { roll: true }); W.crash?.jolt?.(0.8, r * 0.1, 0); } catch {} }, ms));
+      try { const [x, z] = at(12, 0); D?.pileup?.start?.(x, z); W.crash?.slowmo?.(2.4, 0.32); R.juice?.alert?.('One.', { sub: 'Everything hit everything.', tone: 'red', sting: 'up', jolt: 1 }); } catch {}
+      R.M()?.log.push(['hw-bigbang']);
+    }).catch(() => {});
     const objective = driverObjective(d.objective) || (taxi ? `**Drive** to **${dest.name}**.` : `**Drive** to **${dest.name}**.`);
     const legs = legsOf({ via, stops, dest });
     let end = null;
