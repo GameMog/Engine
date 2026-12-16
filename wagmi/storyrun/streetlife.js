@@ -31,9 +31,9 @@ export function createStreetLife(W, { k = () => 1 } = {}) {
   m.positionNode = vec3(A.x.add(wind.x.mul(drift)).add(wob), A.y.add(pow(life, 0.85).mul(3.3)).add(0.05), A.z.add(wind.y.mul(drift)).add(cos(life.mul(5.1).add(P.z)).mul(life).mul(0.7)));
   m.scaleNode = vec2(mix(float(0.8), float(3.4), pow(life, 0.8)).mul(P.w).mul(A.w)); m.rotationNode = P.z.add(time.mul(P.y).mul(0.24));
   const lit = SL.sample(vec2(A.x, A.z)), tx = texture(puffTex(), uv()).a;
-  m.colorNode = vec3(0.085, 0.066, 0.12).add(lit.mul(0.26)).min(vec3(1.4)).mul(uK);
+  m.colorNode = vec3(0.085, 0.066, 0.12).add(lit.mul(0.11)).min(vec3(0.5)).mul(uK);
   const near = length(cameraPosition.sub(positionWorld));
-  m.opacityNode = clamp(tx.mul(smoothstep(0, 0.035, life)).mul(pow(float(1).sub(life), 1.3)).mul(smoothstep(1.6, 6.5, near)).mul(smoothstep(-0.2, 0.3, positionWorld.y.sub(A.y))).mul(1.3).mul(uK), 0, 0.66);
+  m.opacityNode = clamp(tx.mul(smoothstep(0, 0.035, life)).mul(pow(float(1).sub(life), 1.3)).mul(smoothstep(4.5, 17, near)).mul(smoothstep(-0.2, 0.3, positionWorld.y.sub(A.y))).mul(1.3).mul(uK), 0, 0.66);
   const puffs = new THREE.InstancedMesh(g, m, n); puffs.frustumCulled = false; puffs.castShadow = puffs.receiveShadow = false; puffs.name = 'street-steam'; puffs.renderOrder = 5; puffs.visible = false; app.scene.add(puffs);
   // its cover: cast iron, ringed and studded, a finger over the road
   const cg = new THREE.CircleGeometry(0.46, 28).rotateX(-Math.PI / 2), cmat = new THREE.MeshStandardNodeMaterial({ metalness: 0.5, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
