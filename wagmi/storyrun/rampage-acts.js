@@ -400,8 +400,8 @@ const STAGERS = {
       const dd = Math.hypot(o.x - sh.F.x, o.z - sh.F.z);
       // (near the glass: down flat on the pavement where they stand, head away from it, toward the kerb and its cars; a
       // short drop, not a dive (a knock with its throw cut to 35%: no one is hit, the street's hits untouched); further: run)
-      if (dd < 9 && n < 4 && !o.body && C.knock) { n++; C.knock(o, (b) => { b.dive(-sh.n.x, -sh.n.z); b.v.multiplyScalar(0.35); b.lieFor = 1.6 + Math.random(); }); }
-      else C.scare?.(o, sh.F.x, sh.F.z, 7);
+      // (the Mayor cut: the drop read as bodies folded in half on the pavement behind Jay (the owner's own frame): they run for it)
+      if (dd < 9) n++; C.scare?.(o, sh.F.x, sh.F.z, 9);
     } if (n) C.scream?.(sh.F.x, 0, sh.F.z, 0.9); note('duck', n); } catch {} };
     // (Mandi out of his car for her beat: stood in the broken glass before Nine Ramen (the teal at her back, Lark Nails'
     // magenta from up the street), then back in her seat when the cut-in ends; the same body, the cast's own)
@@ -520,8 +520,8 @@ const STAGERS = {
     // (V2.2, the lead: never through the door's metal. Each body raised to the window's height (dy) and only its head and
     // shoulder past the opening: a small roll out, almost no slide sideways)
     const unlean = [leanOf(jayF, () => jayLean, 0.25, -0.2, 0.03, 0.05, 0.14), leanOf(gunF, () => dukeLean, -0.3, 0, -0.06, 0.22, 0.42)];
-    if (jayF) { const p0 = jayF.post; jayF.post = (dt) => { try { p0?.(dt); } catch {} if (jayLean < 0.02 || !jayF.bones) return; try { const B = jayF.bones, sh = B[ARMS[0] + 'L']; if (!sh) return; lead.group.updateMatrixWorld(true); // (his elbow on the sill, the forearm up outside it, a lazy wave: the hand not far out, so the sleeve is not stretched off the glove)
-          const out = V().set(hw + 0.32, 1.78 + Math.sin(performance.now() / 150) * 0.05, 0.25 + Math.sin(performance.now() / 210) * 0.04), pole = V().set(hw + 0.2, 1.2, -0.05); lead.group.localToWorld(out); lead.group.localToWorld(pole); armTo(B, 'L', out, pole, jayLean, ARMS); } catch {} }; cleanups.push(() => { jayF.post = p0; }); }
+    // (the Mayor cut: no wave: raised, his elbow broke past its sleeve (the owner's own frame); hung over the door, the arm came
+    // through the metal. He leans to the window and says it)
     // (her sunglasses off for her line: the body's own sunglasses mesh hidden through the beat, back when she sits)
     const shades = []; if (mandi) mandi.root.traverse((o) => { if (o.isMesh && /sunglass/i.test(o.name + '|' + (o.material?.name || ''))) shades.push(o); });
     const fired = new Set();
