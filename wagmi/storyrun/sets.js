@@ -356,7 +356,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     // (sat in a car that is being driven while this set is built ahead: not taken out of it; reclaim() takes them when it is drawn)
     const inCar = fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat;
     if (!inCar) {
-      if (!moved.has(fig)) moved.set(fig, { parent: fig.root.parent, pos: fig.root.position.clone(), rot: fig.root.rotation.y, h: fig.heading, vis: isHero ? fig.root.visible : was === fig ? vis0 : false });
+      if (!moved.has(fig)) moved.set(fig, { parent: fig.root.parent, pos: fig.root.position.clone(), rot: fig.root.rotation.y, h: fig.heading, vis: isHero ? fig.root.visible : was === fig ? vis0 : !!fig.root.userData.onMark });
       S.scene.add(fig.root);
     }
     // (hidden: in the set, not seen until a shot's act shows them. It was read only from an act, so ST1's Jensen, hidden
@@ -1066,9 +1066,17 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   const NO_LENS = /[?&]lensclear=0\b/.test(globalThis.location?.search || '');
   const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _tp = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const FACE_RAYS = [[0, 0.05], [-0.11, 0.05], [0.11, 0.05], [0, 0.16], [0, -0.06], [-0.08, -0.12], [0.08, -0.12], [0, -0.2], [0, -0.3]];
+  function lensBack(S) {
+    for (const o of S.lensHidden || []) o.visible = true; S.lensHidden?.clear?.();
+    const back = new Set(); for (const [o, i, m] of S.lensInst?.values() || []) { o.setMatrixAt(i, m); back.add(o); } S.lensInst?.clear?.();
+    for (const o of back) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); }
+  }
   function clearLens(c) {
     const S = active; if (!S || !c?.pos || NO_LENS) return;
     if (lensAt && lensAt.S === S && Math.hypot(c.pos[0] - lensAt.p[0], c.pos[1] - lensAt.p[1], c.pos[2] - lensAt.p[2]) < 0.2 && Math.hypot(c.look[0] - lensAt.l[0], c.look[1] - lensAt.l[1], c.look[2] - lensAt.l[2]) < 0.2) return;
+    // (the Mayor cut: what one shot hid is back for the next: M09's television, hidden for the close-up of Jake watching it,
+    // was gone from the wall when the picture came back to it. On a cut only: a lens that drifts keeps what it hid)
+    if (lensAt && lensAt.S === S && Math.hypot(c.pos[0] - lensAt.p[0], c.pos[1] - lensAt.p[1], c.pos[2] - lensAt.p[2]) > 0.8) lensBack(S);
     lensAt = { S, p: [...c.pos], l: [...c.look] };
     if (!S.lensProps) {
       // (C4.1: and what the people hold (a robber's SMG at his chest, Jake's towel) is theirs, never cleared from the lens)
@@ -1341,12 +1349,22 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
         for (const P of S.people.values()) {
           const holder = P.fig && [...sets.values()].find((O) => O !== S && !O.pooled && O.people.has(P.name) && O.people.get(P.name).fig === P.fig);
           if (holder) { const H = holder.people.get(P.name); holder.scene.add(P.fig.root); P.fig.root.visible = !H.hidden; P.fig.post = () => { if (active === holder || holder.inGrid) arms(holder, H); }; place(holder, H); pose(holder, H); note('pool-keep', id, P.name, holder.id); continue; }
-          giveBack(P.fig); if (fresh.includes(P.name) && P.fig) { P.fig.root.visible = false; if (me) P.fig.root.position.set(me.x, (me.y || 0) - 60, me.z); }
+          giveBack(P.fig); if (fresh.includes(P.name) && P.fig && !P.fig.root.userData.onMark) { P.fig.root.visible = false; if (me) P.fig.root.position.set(me.x, (me.y || 0) - 60, me.z); }
         }
         note('pool', id);
         n++;
       }
       return n;
+    },
+    // (the Mayor cut: a person stood on the street (runner.js STEPS.npc) while a set being built ahead has their body: theirs
+    // is the street now. M06's Det. Doug, wanted for his car's office as he walked up on Polk, was kept for it and then put
+    // away under the street, and he spoke from nowhere)
+    street(fig, x, z, h) {
+      if (!fig?.root) return; fig.root.userData.onMark = true;
+      let p = fig.root; while (p.parent) p = p.parent;
+      if (p === app.scene || (active && p === active.scene)) return;
+      moved.delete(fig); fig.post = null; fig.hold = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; }
+      app.scene.add(fig.root); fig.root.rotation.set(0, h, 0); fig.at(x, z, h); fig.root.visible = true; note('street', fig.name);
     },
     // a pooled office (pool()) taken by a call as its set `id` (vcall.js feed()): its people stood in it again
     adopt(key, id) {

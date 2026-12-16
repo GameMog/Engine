@@ -1288,7 +1288,7 @@ export function createRunner(ctx) {
     // the footing; every placement now kept apart from the mission's other people, the hero's own marks too)
     ({ x, z } = apart(who, x, z));
     const fig = await cast.spawn(who, { x, z, heading: Math.atan2(me().x - x, me().z - z) });
-    if (fig) M.npcs.add(who);
+    if (fig) { M.npcs.add(who); setRun?.street?.(fig, x, z, Math.atan2(me().x - x, me().z - z)); }
     // (stood up on the street in their idle: a body kept from a set's scene kept its pose there (the noodle counter's
     // stool 'sit': Det. Doug crouched on the air at the kerb in M04's van scene, s2r0-slice-23)
     if (fig && !d.pose) { try { if (fig.play) fig.play('idle', true, 0.2); else playClip(fig, 'idle'); } catch {} }
