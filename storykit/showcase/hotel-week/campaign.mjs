@@ -207,7 +207,7 @@ export const UNITS = [
   // ═══ ACT III ═══
   U({ id: 'M11', kind: 'mission', act: 3, day: 6, title: 'No More Passenger Seat', countdown: '42:00:00', clock: { start: '06:00', end: '19:45' },
     lights: [['06:00', 'dawn'], ['17:00', 'rain-dusk'], ['19:00', 'rain-night']], weather: 'rain',
-    scenes: ['M11.key', 'M11.next', 'M11.snacks', 'M11.dawnrun', 'M11.raid', 'M11.curb', 'M11.offer', 'M11.watch', 'M11.jensen', 'M11.jayrace', 'M11.grab', 'M11.ride', 'M11.shop', 'M11.struggle', 'M11.booth', 'M11.rain', 'M11.rainfight'],
+    scenes: ['M11.key', 'M11.next', 'M11.snacks', 'M11.dawnrun', 'M11.raid', 'M11.curb', 'M11.offer', 'M11.taxi', 'M11.watch', 'M11.jensen', 'M11.jayrace', 'M11.grab', 'M11.ride', 'M11.shop', 'M11.struggle', 'M11.booth', 'M11.rain', 'M11.rainfight'],
     objectives: [['key', "Take Ocampo's master key"], ['rescue', 'Get Dana out of 1413, past Duke'], ['phone', "Outrun the Kastell, then chase it for Dana's phone"], ['offer', "Hear Doug's offer"], ['watch', 'Set up the watch call with Park'], ['keys', "Take Jensen Wong's keys"], ['drive', 'Race Jay to the meeting, and outrun him when he turns'], ['ride', "Outrun the Mayor's truck in Doug's car, then hunt it"], ['refuse', 'Refuse to sign'],
       ['booth', 'Endure the paint booth'], ['fight', 'Survive the fight until Ruiz arrives']],
     checkpoints: [['rescue', 'at the door of 1413, the cart in front of him'], ['ride', "in Doug's passenger seat, the rain starting"], ['fight', 'outside the body shop, in the rain']],

@@ -71,9 +71,11 @@ DANA: He didn't wipe mine.
 `);
 
 scene('M11.offer', { title: 'The arrangement', clock: '17:00', light: 'rain-dusk', where: 'room-1412', kind: 'call' }, `
-> All day the city has watched Doug carry the morning news, and is still looking for Hotel Guy. Rain on the window, the first June rain in years. Doug calls with an offer. His voice is the same as on Day Two. That is the worst thing about it.
+> The back of a Waymo in the rain, doing exactly twenty-five. All day the city has watched Doug carry the morning news, and is still looking for Hotel Guy. Rain on the window, the first June rain in years. Doug calls with an offer. His voice is the same as on Day Two. That is the worst thing about it.
 DOUG*: Here's the arrangement. Ray Mercer shot your grocer, acting alone. Last night he drew on me and I put him down.
 + You sign that and you're my hero witness again. The photos go away. The blood test gets lost.
+JAKE/urgent: There's a van hitting my taxi. Doug, is that you?
+DOUG: That's not me. I don't start till six.
 JAKE*: And Victor?
 DOUG*: Turns up tomorrow, confused and alive. And you, Hotel Guy, go back to your nice room.
 JAKE*: And if I don't sign?
@@ -85,7 +87,6 @@ JAKE: Okay. I'll bring a pen.
 `);
 
 // (C3.2, the owner's dead air: the Waymo to Park's office, a voicemail on the way)
-// (the Mayor cut: M11.taxi is gone: its beat plays in a chase or a Goon Zoom now)
 
 // (C3.4, the dead air: Sal walks him into the paint booth, Jake talking the whole way (gen.mjs barks))
 scene('M11.struggle', { title: 'The booth', clock: '19:06', light: 'rain-night', where: 'body-shop', kind: 'fight' }, `
@@ -93,8 +94,8 @@ JAKE/urgent: Big guy. Big guy! We can talk about this!
 JAKE/urgent: I have a reservation! People will notice I'm gone!
 `);
 
-scene('M11.watch', { title: 'His wrist', clock: '11:00', light: 'rain', where: 'post-clinic', kind: 'cut', room: 'office-exec' }, `
-> Park plans a controlled meeting. Jake will carry no wire. His cellular watch will hold an open call to her recorder, under her authorization. A borrowed office above the clinic on Post Street, rain sheeting down the glass, a tech fitting the watch to his wrist.
+scene('M11.watch', { title: 'His wrist', clock: '17:12', light: 'rain-dusk', where: 'post-clinic', kind: 'cut', room: 'office-exec' }, `
+> Jake will carry no wire. His cellular watch will hold an open call to Park's recorder, under her authorization. A borrowed office above the clinic on Post Street, rain sheeting down the glass, a tech fitting the watch to his wrist.
 PARK*: He's old school. He'll take your phone. He won't think about your wrist.
 JAKE: What if he does?
 PARK: Then you're a man wearing a watch. Let him talk. He likes to talk. Don't argue with him.
@@ -140,11 +141,6 @@ KESSLER: Three. Two.
 DOUG/angry: Is that Kessler? Is that my guy, driving HIS truck?
 JAKE/deadpan: Maybe he got a better offer.
 KESSLER/deadpan: He pays double.
-DOUG*: Then the grocer. Then Park. Every door I left open for you, you walked past.
-JAKE*: You call those doors.
-DOUG*: I call it mercy! Price has money. I had a badge and a city that eats its cops. So I learned the arrangements.
-JAKE*: And Victor gets a bullet.
-DOUG*: Victor gets what happens when you keep a book on people.
 JAKE/shout: They're trying to kill YOU! You're in the CAR!
 DOUG/shout: They're trying to kill you! I'm giving you a RIDE!
 > Doug stands on the brakes, lets the truck go by, and goes after it.
@@ -154,6 +150,11 @@ DOUG: For two blocks. Sign the paper.
 JAKE*: It didn't happen that way.
 DOUG*: It happens the way it's written.
 JAKE*: Then write it without me.
+DOUG*: Then the grocer. Then Park. Every door I left open for you, you walked past.
+JAKE*: You call those doors.
+DOUG*: I call it mercy! Price has money. I had a badge and a city that eats its cops. So I learned the arrangements.
+JAKE*: And Victor gets a bullet.
+DOUG*: Victor gets what happens when you keep a book on people.
 DOUG*: You have a son coming. Think about what he reads about his father.
 JAKE*: I am. People like you are why nobody trusts anything, Doug. You didn't fix the system. You're what's wrong with it.
 > Doug's composure breaks for the first time in the game. He hits the wheel and shouts.
@@ -580,7 +581,7 @@ JAKE/shout: He's standing UP! He's standing up in the truck!
 MAYOR/shout: Somebody hit him! Not you, Duke! Somebody GOOD!
 DUKE/shout: That one was personal, champ! I'm sorry! It was the angle!
 MAYOR/shout: Is nobody going to hit this man? We have a BUDGET!
-JAKE/urgent: Folsom. Wrong way up Folsom. They can't follow me the wrong way.
+JAKE/urgent: One-way street. I'm taking it the wrong way. They can't follow me the wrong way.
 JAY: Lights. Lane. Gone.
 JAKE: He followed me the wrong way. Okay. Then he'll meet a bus.
 `);
@@ -742,4 +743,11 @@ MAYOR: Leadership weekly. Attendance: me.
 GARY/hesitant: And me, sir. I couldn't find the button.
 ~ 1.0
 MAYOR/warm: Gary. You're Chief now. Motion carries.
+`);
+
+scene('M11.taxi', { title: 'Twenty-five', clock: '17:00', light: 'rain-dusk', where: 'robotaxi', kind: 'taxi', note: 'the Mayor cut: the offer comes while a van tries to put the taxi on its roof' }, `
+> The grey van is against the taxi's back window. The taxi puts its hazards on.
+ROBOTAXI: A vehicle is touching our bumper. I have filed a report.
+ROBOTAXI: The speed limit here is twenty-five miles per hour.
+JAKE/hushed: Please don't be polite. Not today.
 `);

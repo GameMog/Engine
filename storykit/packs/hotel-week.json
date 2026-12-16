@@ -19850,7 +19850,7 @@
        "quarry": {
         "car": "kastell",
         "name": "The Kastell",
-        "flee": 40,
+        "flee": 28,
         "hits": 6,
         "crew": [
          {
@@ -20477,48 +20477,92 @@
        "sky": "storm"
       },
       {
-       "type": "call",
-       "who": "doug",
-       "lines": [
+       "type": "robotaxi",
+       "id": "offertaxi",
+       "from": "@halcyon",
+       "to": "@park-office",
+       "via": [
+        "@larkin_eddy"
+       ],
+       "voice": "Waymo",
+       "chaser": "The Goon Squad",
+       "chaserCar": "gray-van",
+       "why": "They took you out of the taxi.",
+       "hazards": true,
+       "talk": [
         {
-         "who": "doug",
-         "text": "Here's the arrangement. Ray Mercer shot your grocer, acting alone. Last night he drew on me and I put him down."
+         "who": "driftline",
+         "text": "A vehicle is touching our bumper. I have filed a report."
         },
         {
-         "who": "doug",
-         "text": "You sign that and you're my hero witness again. The photos go away. The blood test gets lost."
-        },
-        {
-         "who": "jake",
-         "text": "And Victor?"
-        },
-        {
-         "who": "doug",
-         "text": "Turns up tomorrow, confused and alive. And you, Hotel Guy, go back to your nice room."
-        },
-        {
-         "who": "jake",
-         "text": "And if I don't sign?"
-        },
-        {
-         "who": "doug",
-         "text": "Then you're a man with drugs in his blood who was at two shootings in five days. Six o'clock. Bring a pen."
+         "who": "driftline",
+         "text": "The speed limit here is twenty-five miles per hour."
         },
         {
          "who": "jake",
-         "text": "Okay. I'll bring a pen.",
-         "pre": 1
+         "text": "Please don't be polite. Not today.",
+         "how": "hushed"
         }
        ],
-       "ring": 4,
-       "pickup": true
+       "objective": "**Reach** Park's office. The Waymo will not speed",
+       "checkpoint": true,
+       "sting": "hit",
+       "during": [
+        {
+         "type": "call",
+         "who": "doug",
+         "lines": [
+          {
+           "who": "doug",
+           "text": "Here's the arrangement. Ray Mercer shot your grocer, acting alone. Last night he drew on me and I put him down."
+          },
+          {
+           "who": "doug",
+           "text": "You sign that and you're my hero witness again. The photos go away. The blood test gets lost."
+          },
+          {
+           "who": "jake",
+           "text": "There's a van hitting my taxi. Doug, is that you?",
+           "how": "urgent"
+          },
+          {
+           "who": "doug",
+           "text": "That's not me. I don't start till six."
+          },
+          {
+           "who": "jake",
+           "text": "And Victor?"
+          },
+          {
+           "who": "doug",
+           "text": "Turns up tomorrow, confused and alive. And you, Hotel Guy, go back to your nice room."
+          },
+          {
+           "who": "jake",
+           "text": "And if I don't sign?"
+          },
+          {
+           "who": "doug",
+           "text": "Then you're a man with drugs in his blood who was at two shootings in five days. Six o'clock. Bring a pen."
+          },
+          {
+           "who": "jake",
+           "text": "Okay. I'll bring a pen.",
+           "pre": 1
+          }
+         ],
+         "ring": 4,
+         "at": 3,
+         "pickup": true
+        }
+       ]
       },
       {
        "type": "cutscene",
        "id": "watch",
        "set": {
         "room": "office-exec",
-        "light": "day",
+        "light": "night",
         "people": [
          {
           "who": "jake",
@@ -20541,7 +20585,7 @@
          }
         ],
         "interior": "office",
-        "time": "11:00",
+        "time": "17:12",
         "day": 6,
         "weather": "rain"
        },
@@ -20830,7 +20874,7 @@
         "car": "goon-blue",
         "name": "Jay",
         "alert": "Green light, Hotel.",
-        "flip": 38,
+        "flip": 26,
         "hits": 8,
         "backup": [
          "gray-van",
@@ -20958,7 +21002,7 @@
        "quarry": {
         "car": "kastell",
         "name": "The Mayor's truck",
-        "flee": 92,
+        "flee": 62,
         "hits": 5,
         "crew": [
          {
@@ -21053,26 +21097,6 @@
          "how": "deadpan"
         },
         {
-         "who": "doug",
-         "text": "Then the grocer. Then Park. Every door I left open for you, you walked past."
-        },
-        {
-         "who": "jake",
-         "text": "You call those doors."
-        },
-        {
-         "who": "doug",
-         "text": "I call it mercy! Price has money. I had a badge and a city that eats its cops. So I learned the arrangements."
-        },
-        {
-         "who": "jake",
-         "text": "And Victor gets a bullet."
-        },
-        {
-         "who": "doug",
-         "text": "Victor gets what happens when you keep a book on people."
-        },
-        {
          "who": "jake",
          "text": "They're trying to kill YOU! You're in the CAR!",
          "how": "shout"
@@ -21080,13 +21104,13 @@
         {
          "who": "doug",
          "text": "They're trying to kill you! I'm giving you a RIDE!",
-         "how": "shout",
-         "after": "flee"
+         "how": "shout"
         },
         {
          "who": "doug",
          "text": "That's it. Nobody puts a dent in my car but me. Hold the coffee.",
-         "how": "angry"
+         "how": "angry",
+         "after": "flee"
         },
         {
          "who": "jake",
@@ -21107,6 +21131,26 @@
         {
          "who": "jake",
          "text": "Then write it without me."
+        },
+        {
+         "who": "doug",
+         "text": "Then the grocer. Then Park. Every door I left open for you, you walked past."
+        },
+        {
+         "who": "jake",
+         "text": "You call those doors."
+        },
+        {
+         "who": "doug",
+         "text": "I call it mercy! Price has money. I had a badge and a city that eats its cops. So I learned the arrangements."
+        },
+        {
+         "who": "jake",
+         "text": "And Victor gets a bullet."
+        },
+        {
+         "who": "doug",
+         "text": "Victor gets what happens when you keep a book on people."
         },
         {
          "who": "doug",
@@ -22063,6 +22107,7 @@
        "from": "@king_4th",
        "route": [
         "@sixth_folsom",
+        "@larkin_eddy",
         "@city-hall"
        ],
        "driveOff": false,
@@ -22070,7 +22115,7 @@
         "car": "kastell",
         "name": "The Mayor",
         "alert": "Pink truck. Dead ahead.",
-        "flip": 44,
+        "flip": 40,
         "hits": 9,
         "backup": [
          "goon-blue",
@@ -22128,7 +22173,7 @@
         },
         {
          "who": "jake",
-         "text": "Folsom. Wrong way up Folsom. They can't follow me the wrong way.",
+         "text": "One-way street. I'm taking it the wrong way. They can't follow me the wrong way.",
          "how": "urgent"
         },
         {
@@ -22259,7 +22304,7 @@
           }
          ],
          "ring": 4,
-         "at": 78,
+         "at": 52,
          "pickup": true
         }
        ]
@@ -23260,7 +23305,7 @@
           }
          ],
          "ring": 4,
-         "at": 52,
+         "at": 12,
          "pickup": true
         }
        ]
@@ -23533,7 +23578,7 @@
        "quarry": {
         "car": "kastell",
         "name": "The Mayor",
-        "flee": 48,
+        "flee": 30,
         "hits": 4,
         "crew": [
          {
@@ -23548,9 +23593,9 @@
        },
        "chaser": "Everybody",
        "chaserCars": [
-        "goon-blue",
+        "gray-van",
         "ruiz-car",
-        "mercer-sedan"
+        "doug-sedan"
        ],
        "chaserCount": 3,
        "heat": 5,
@@ -24305,7 +24350,7 @@
         "@third_16",
         "@mission_rock"
        ],
-       "chaser": "doug",
+       "chaser": "Det. Doug",
        "chaserCar": "doug-black",
        "chaserCount": 1,
        "heat": 5,

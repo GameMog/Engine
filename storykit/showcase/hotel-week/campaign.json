@@ -2362,10 +2362,18 @@
      "kind": "call"
     },
     {
+     "id": "M11.taxi",
+     "title": "Twenty-five",
+     "clock": "17:00",
+     "light": "rain-dusk",
+     "where": "robotaxi",
+     "kind": "taxi"
+    },
+    {
      "id": "M11.watch",
      "title": "His wrist",
-     "clock": "11:00",
-     "light": "rain",
+     "clock": "17:12",
+     "light": "rain-dusk",
      "where": "post-clinic",
      "kind": "cut"
     },

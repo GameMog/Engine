@@ -837,6 +837,7 @@ function kastellDebut(steps) {
 // `flip` (he hunts one, then it turns on him); each is one drive, no black between the halves)
 {
   const u = unit('M11'); CUR = u;
+  // (the turns come early on purpose: a ride reached its end before its turn would hold its waiting lines; a late line only plays late)
   // (the talk of a ride in two halves: the second half's first line waits for the turn)
   const turn = (ls, n, ev) => TALK(ls).map((l, i) => (i === n ? { ...l, after: ev } : l));
   // (the raid in the Clift's lobby: the women on the open floor, Doug between them and the camera, Jenna by the door)
@@ -852,27 +853,29 @@ function kastellDebut(steps) {
         objective: '**Get past** Duke. He has the toast', why: 'Duke sat on you. He was very sorry.', sting: 'hit', checkpoint: true },
       // (Dana in the passenger seat, never hurt: hunted by the Kastell, then she orders him after it)
       { type: 'ridealong', id: 'dawnrun', driver: HERO, passenger: 'dana', car: 'lucy-sedan', electric: true, screen: 'PASSENGERS DETECTED: 3', insert: false, from: '@halcyon', route: ['@leavenworth_eddy', '@post-clinic', '@halcyon'], driveOff: false,
-        quarry: { car: 'kastell', name: 'The Kastell', flee: 40, hits: 6, crew: [{ who: 'w1', seat: 'driver' }, { who: 'w2', seat: 'passenger' }, { who: 'w3', seat: 'rear' }] },
+        quarry: { car: 'kastell', name: 'The Kastell', flee: 28, hits: 6, crew: [{ who: 'w1', seat: 'driver' }, { who: 'w2', seat: 'passenger' }, { who: 'w3', seat: 'rear' }] },
         chaser: 'The Goon Squad', chaserCars: ['gray-van'], chaserCount: 1, heat: 3, lose: false, why: 'They walked Dana back upstairs. She was furious.',
         talk: turn(lines('M11.dawnrun'), 9, 'flee'), objective: '**Get Dana away** from the Kastell', checkpoint: true, sting: 'screech' },
       ...setScene('raid', 'M11.raid', { interior: 'hotel-lobby', people: [HERO, 'doug', 'mandi', 'dana', 'w1', 'w2', 'w3'], sting: 'hit' }).map(dawn1413).map(inLobby),
       ...setScene('curb11', 'M11.curb', { interior: 'hotel-lobby', people: [HERO, 'park', 'dana'] }).map(dawn1413),
       rel({ dana: 2, park: 1 }),
       clock('17:00', 'rain-dusk', 0),
-      callStep('M11.offer', 'doug', { pickup: true }),
+      // (the offer on wheels: the Waymo keeps the law, the van does not; Doug rings in the middle of it)
+      { type: 'robotaxi', id: 'offertaxi', from: '@halcyon', to: '@park-office', via: ['@larkin_eddy'], voice: words('{WAYMO}'), chaser: 'The Goon Squad', chaserCar: 'gray-van', why: 'They took you out of the taxi.', hazards: true, talk: TALK(lines('M11.taxi')),
+        objective: "**Reach** Park's office. The Waymo will not speed", checkpoint: true, sting: 'hit', during: [{ ...callStep('M11.offer', 'doug'), at: 3, pickup: true }] },
       ...setScene('watch', 'M11.watch', { interior: 'office', people: [HERO, 'park'] }),
       ...setScene('keys', 'M11.jensen', { interior: 'car-garage', people: [HERO, 'jensen'] }),
       clock('17:42', 'rain-dusk', 0),
       // (the supercar's first drive: Jay out in front on a dare, then round, and the van with him)
       { type: 'ridealong', id: 'jayrace', driver: HERO, car: 'jensen-car', rain: true, from: '@emb_mission', route: ['@folsom_2nd', '@market-st'], driveOff: false,
-        quarry: { car: 'goon-blue', name: 'Jay', alert: 'Green light, Hotel.', flip: 38, hits: 8, backup: ['gray-van', 'mercer-sedan'], crew: [{ who: 'boyd', seat: 'driver' }] }, heat: 3, why: 'Jay put you in a wall, politely.',
+        quarry: { car: 'goon-blue', name: 'Jay', alert: 'Green light, Hotel.', flip: 26, hits: 8, backup: ['gray-van', 'mercer-sedan'], crew: [{ who: 'boyd', seat: 'driver' }] }, heat: 3, why: 'Jay put you in a wall, politely.',
         talk: turn(lines('M11.jayrace'), 8, 'flip'), objective: '**Beat Jay** to Market Street', checkpoint: true, sting: 'roar' },
       ...streetScene('grab', 'M11.grab', { people: [HERO, 'kessler'] }),
       // (the last ride: Doug's argument word for word, with the Mayor's truck in the boot of it; then Doug goes after his own guy)
       { type: 'ridealong', id: 'lastride', driver: 'doug', car: 'doug-coupe', rain: true, from: '@market-st', route: ['@sixth_folsom', '@body-shop'], driveOff: true,
-        quarry: { car: 'kastell', name: "The Mayor's truck", flee: 92, hits: 5, crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] },
+        quarry: { car: 'kastell', name: "The Mayor's truck", flee: 62, hits: 5, crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] },
         chaser: "The Mayor's people", chaserCars: ['gray-van', 'goon-blue'], chaserCount: 2, heat: 4, lose: false, why: 'The Mayor got there before the body shop did.',
-        talk: turn(lines('M11.ride'), 22, 'flee'), objective: "**Outrun** the Mayor's truck, as Doug", checkpoint: true, sting: 'crash' },
+        talk: turn(lines('M11.ride'), 18, 'flee'), objective: "**Outrun** the Mayor's truck, as Doug", checkpoint: true, sting: 'crash' },
       ...setScene('shop', 'M11.shop', { interior: 'body-shop', people: [HERO, 'doug', 'auntie', 'sal', 'junie'] }),
       { type: 'fight', id: 'struggle', enemies: ['sal'], arena: '@body-shop', win: 'survive', timer: 12, rules: 'lesson', hp: 100, barks: lines('M11.struggle').map((l, i) => ({ ...l, at: [1, 6][i] ?? 9 })), objective: '**Struggle**', why: 'Sal walked him into the paint booth.' },
       // (two steps by hand: the second one's shots are staged by number, from "I have four million people")
@@ -902,10 +905,10 @@ function kastellDebut(steps) {
       ...streetScene('gary12', 'M12.gary', { people: [HERO, 'gary', 'ruiz'] }),
       // (the purple car: he hunts the Mayor's truck; every screen turns pink (the live call, over the drive); the truck turns round;
       // Dana rings from the hood of her car. The turn comes after the twist's last line)
-      { type: 'ridealong', id: 'mychat', driver: HERO, car: 'jensen-car', rain: true, from: '@king_4th', route: ['@sixth_folsom', '@city-hall'], driveOff: false,
-        quarry: { car: 'kastell', name: 'The Mayor', alert: 'Pink truck. Dead ahead.', flip: 44, hits: 9, backup: ['goon-blue', 'gray-van'], crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] }, heat: 4, why: 'Chat decided.',
+      { type: 'ridealong', id: 'mychat', driver: HERO, car: 'jensen-car', rain: true, from: '@king_4th', route: ['@sixth_folsom', '@larkin_eddy', '@city-hall'], driveOff: false,
+        quarry: { car: 'kastell', name: 'The Mayor', alert: 'Pink truck. Dead ahead.', flip: 40, hits: 9, backup: ['goon-blue', 'gray-van'], crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] }, heat: 4, why: 'Chat decided.',
         talk: TALK(lines('M12.mychat')).map((l, i) => (i === 2 ? { ...l, after: 'flip' } : l)), objective: "**Hunt** the Mayor's truck", checkpoint: true, sting: 'roar',
-        during: [{ ...live, live: true, at: 11 }, { ...callStep('M12.dana', 'dana'), at: 78, pickup: true }] },
+        during: [{ ...live, live: true, at: 11 }, { ...callStep('M12.dana', 'dana'), at: 52, pickup: true }] },
       // (the bus, at last: heard and felt as the car stops)
       { ...sayStep(bus[0]), id: 'bus', sting: 'crash', shake: 1, slowmo: 1.6 },
       { ...sayStep(bus[1]), id: 'bus-1' },
@@ -949,7 +952,7 @@ function kastellDebut(steps) {
         quarry: { car: 'white-van', name: 'The cold truck', alert: 'Victor is the next box on it.', hits: 12 },
         chaser: 'Every unit in the city', chaserCars: ['ruiz-car', 'ruiz-car', 'mercer-sedan'], chaserCount: 3, heat: 4, lose: false, why: 'The hostage was rescued.',
         talk: TALK(lines('M13.truckrun')), objective: '**Hunt** the cold truck to the pier', checkpoint: true, sting: 'siren',
-        during: [{ ...callStep('M13.stitch', 'w3'), at: 52, pickup: true }] },
+        during: [{ ...callStep('M13.stitch', 'w3'), at: 12, pickup: true }] },
       // (BRIEF 4c: the rescue. Jake goes in alone, with what he knows: the truck's cold, the robotaxis, Doug's knock, a game player's map)
       clock('19:20', 'golden-hard', 0),
       ...streetScene('dock', 'M13.dock', { people: [HERO, 'ruiz'] }),
@@ -957,8 +960,8 @@ function kastellDebut(steps) {
       // (Kessler finishes his count)
       ...streetScene('one', 'M13.one', { people: [HERO, 'mayor', 'gary', 'kessler'] }),
       { type: 'ridealong', id: 'onerun', driver: HERO, car: 'jensen-car', from: '@cold-storage', route: ['@third_16', '@mission_rock', '@cold-storage'], driveOff: false,
-        quarry: { car: 'kastell', name: 'The Mayor', flee: 48, hits: 4, crew: [{ who: 'mayor', seat: 'driver' }], out: lines('M13.onerun')[11] },
-        chaser: 'Everybody', chaserCars: ['goon-blue', 'ruiz-car', 'mercer-sedan'], chaserCount: 3, heat: 5, lose: false, why: 'Everything hit you.',
+        quarry: { car: 'kastell', name: 'The Mayor', flee: 30, hits: 4, crew: [{ who: 'mayor', seat: 'driver' }], out: lines('M13.onerun')[11] },
+        chaser: 'Everybody', chaserCars: ['gray-van', 'ruiz-car', 'doug-sedan'], chaserCount: 3, heat: 5, lose: false, why: 'Everything hit you.',
         talk: turn(lines('M13.onerun', 0, 11), 8, 'flee'), objective: '**Drag all three crews** off the dock', checkpoint: true, sting: 'crash', shake: 1, slowmo: 1.8,
         during: [{ type: 'roadblock', at: '@mission_rock', kind: 'police', cars: 3, crew: 0, ram: true, ramSpeed: 11, text: 'Pier **closed**. Go through it' }] },
       clock('19:38', 'golden-hard', 0),
@@ -978,7 +981,7 @@ function kastellDebut(steps) {
       clock('19:54', 'violent-dusk', 0),
       // (the last chase: one car, one man)
       { type: 'ridealong', id: 'bookrun', driver: HERO, car: 'jensen-car', from: '@cold-storage', route: ['@third_16', '@mission_rock'],
-        chaser: 'doug', chaserCar: 'doug-black', chaserCount: 1, heat: 5, lose: false, why: 'Doug took the book.',
+        chaser: 'Det. Doug', chaserCar: 'doug-black', chaserCount: 1, heat: 5, lose: false, why: 'Doug took the book.',
         talk: TALK(lines('M13.bookrun')), objective: '**Lead Doug away** from Victor, to the water', checkpoint: true, sting: 'roar' },
       ...streetScene('edge', 'M13.edge', { people: [HERO, 'doug'], keep: true }),
       { type: 'fight', id: 'dougfight', enemies: ['doug'], arena: '@water-edge', win: 'ko-all', rules: 'full', hp: 70, climax: true, barks: lines('M13.fight').map((l, i) => ({ ...l, at: [0.6, 5, 10, 15, 21, 27][i] ?? 30 + i * 5 })), objective: '**Defeat Doug** without killing him', why: 'Doug was the stronger man. Jake has to last.', checkpoint: true, sting: 'hit' },
