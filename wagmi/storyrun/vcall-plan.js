@@ -16,8 +16,8 @@
 export const OFFICE_LOOKS = ['exec', 'startup', 'backstage', 'boardroom', 'kitchen', 'study', 'van', 'greenroom', 'truck', 'diner', 'lot', 'green', 'car', 'house', 'hideout'];
 // (a story's own rooms that a call can be taken in, built by its rooms (rooms-hw.js 'office-room1412': Hotel Week's Room 1412))
 export const ROOM_OFFICES = ['room1412'];
-export const CALL_EVENTS = ['mute', 'unmute', 'join', 'drop', 'freeze', 'unfreeze', 'share', 'unshare', 'blur', 'unblur', 'hand', 'wait', 'act', 'cam', 'bang', 'chat', 'react', 'rename'];
-export const CAMS = ['close', 'wide', 'low', 'ceiling', 'forehead', 'off'];
+export const CALL_EVENTS = ['mute', 'unmute', 'join', 'drop', 'freeze', 'unfreeze', 'share', 'unshare', 'blur', 'unblur', 'hand', 'wait', 'act', 'cam', 'bang', 'chat', 'react', 'rename', 'poll'];
+export const CAMS = ['close', 'wide', 'low', 'ceiling', 'forehead', 'off', 'inch', 'side'];
 export const LIMITS = { people: [2, 9], items: 60, events: 40 };
 const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : undefined);
@@ -45,6 +45,9 @@ export function planCall(d, { name = (x) => x, hero = 'player' } = {}) {
     if (typeof it.do === 'string') {
       if (!CALL_EVENTS.includes(it.do) || ++events > LIMITS.events) { warn.push(`event ${it.do}`); continue; }
       if (it.do === 'wait') { items.push({ ev: { do: 'wait', secs: num(it.secs, 0.2, 4) ?? 1 } }); continue; }
+      // (the vote on the Mayor's show, and what its crowd types: nobody's tile)
+      if (it.do === 'poll') { items.push({ ev: { do: 'poll', label: str(it.label, 28), pct: num(it.pct, 0, 100), count: str(it.count, 24) } }); continue; }
+      if (it.do === 'chat' && it.from) { items.push({ ev: { do: 'chat', from: str(it.from, 18), text: str(it.text, 90) } }); continue; }
       const w = who(it.who), S = state.get(w); if (!S) { warn.push(`event ${it.do} by ${it.who}`); continue; }
       if (it.do === 'mute') S.muted = true; if (it.do === 'unmute') S.muted = false;
       if (it.do === 'join') S.in = true; if (it.do === 'drop') S.in = false;
@@ -102,6 +105,14 @@ export function fillGrid(n, aw, ah, gap = 6) {
 export function layout(n, w, h, { mode = 'grid', stage = null, top = 56, bottom = 150, side = 16, gap = 10, fill = false } = {}) {
   const ax = side, ay = top, aw = Math.max(80, w - side * 2), ah = Math.max(60, h - top - bottom);
   const tiles = [];
+  // (the Mayor cut: GOON ZOOM: the one talking (or the slide) large on the left, the others down the right, the screen full)
+  if (mode === 'show' && aw > ah && n > 1) {
+    const on = stage === 'share' ? -1 : Number.isInteger(stage) && stage >= 0 && stage < n ? stage : 0, rest = [...Array(n).keys()].filter((i) => i !== on), m = rest.length;
+    const colH = (ah - (m - 1) * gap) / m, colW = Math.min(aw * 0.27, Math.max(150, colH * 1.7)), sw = aw - colW - gap;
+    rest.forEach((i, k) => { tiles[i] = [ax + sw + gap, ay + k * (colH + gap), colW, colH].map((v) => Math.round(v)); });
+    const st = [ax, ay, sw, ah].map((v) => Math.round(v)); if (on >= 0) tiles[on] = st;
+    return { tiles, stage: st };
+  }
   if (fill && mode !== 'speaker') return { tiles: fillGrid(n, aw, ah, gap).map((r) => [r[0] + ax, r[1] + ay, r[2], r[3]].map((v) => Math.round(v))), stage: null };
   if (mode === 'speaker' && (stage === 'share' || (Number.isInteger(stage) && stage >= 0 && stage < n))) {
     const rest = [...Array(n).keys()].filter((i) => i !== stage), m = rest.length;
@@ -159,6 +170,9 @@ export function camOf(head, kind = 'close', { face = FACE, portrait = false } = 
   // (a phone put down on the desk: its lens on the ceiling, the caller's crown at the frame's foot at most)
   if (kind === 'ceiling') return { pos: [head[0] + 0.22, 0.84, head[2] + 0.62], look: [head[0] - 0.1, 2.9, head[2] - 0.35], fov: 58 };
   if (kind === 'forehead') { const c = camOf(head, 'close', { face, portrait }); return { pos: c.pos, look: [c.look[0], c.look[1] + face * 2.1, c.look[2]], fov: c.fov }; }
+  // (the Mayor cut: an inch from the lens, all mouth and one eye; a laptop on its side, the caller lying across the frame)
+  if (kind === 'inch') { const c = camOf(head, 'close', { face, portrait }), k = 0.34; return { pos: c.pos.map((v, i) => head[i] + (v - head[i]) * k), look: [head[0] + 0.02, head[1] - face * 0.12, head[2]], fov: c.fov + 4 }; }
+  if (kind === 'side') return { ...camOf(head, 'close', { face, portrait }), roll: 1.48 };
   const [x, y, z] = head, F = kind === 'strip' ? (portrait ? { ...STRIP, ...STRIP_PORTRAIT } : STRIP) : portrait ? { ...(FRAME[kind] || FRAME.close), ...(PORTRAIT[kind] || PORTRAIT.close) } : FRAME[kind] || FRAME.close;
   const fc = Number.isFinite(face) ? Math.max(0.16, Math.min(0.32, face)) : FACE;
   const H = fc / F.frac, d = H / (2 * Math.tan((F.fov * Math.PI) / 360));

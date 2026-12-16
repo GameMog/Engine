@@ -100,7 +100,7 @@ export function createGrid(W) {
 
   function shoot(S, t, r) {
     const c = t.cam, cam = S.cam;
-    cam.position.set(c.pos[0], c.pos[1], c.pos[2]); cam.up.set(0, 1, 0); cam.lookAt(c.look[0], c.look[1], c.look[2]);
+    cam.position.set(c.pos[0], c.pos[1], c.pos[2]); cam.up.set(0, 1, 0); cam.lookAt(c.look[0], c.look[1], c.look[2]); if (c.roll) cam.rotateZ(c.roll);
     const asp = t.rect[2] / Math.max(1, t.rect[3]);
     if (cam.fov !== c.fov || Math.abs(cam.aspect - asp) > 1e-4) { cam.fov = c.fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
     S.inGrid = true; S.fcam = c; S.update();

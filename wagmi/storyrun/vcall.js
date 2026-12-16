@@ -38,6 +38,7 @@ body.wg-vcall #wg .wg-sub.vc-muted .t::before { content: '(muted) '; color: ${RE
 body.wg-vcall.wg-fold-style #wg .wg-vc.laptop .top { display: flex; } body.wg-vcall.wg-fold-style #wg .wg-vc.laptop .tile .nm { font-size: 15px; }
 #wg .wg-vc .tile.shot { animation: vcshot .5s; } @keyframes vcshot { 0% { background: #fff; } 8% { background: rgba(255,255,255,.95); transform: translate(6px,-5px) rotate(.8deg); } 30% { background: rgba(255,60,40,.35); transform: translate(-5px,4px); } 100% { background: transparent; transform: none; } }
 #wg .wg-vc .tile .rx { position: absolute; left: 50%; bottom: 44px; font-size: 44px; animation: vcrx 1.8s ease-out forwards; } @keyframes vcrx { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.5); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1); } }
+#wg .wg-vc .poll { position: absolute; left: 16px; right: 16px; bottom: 12px; height: 46px; border-radius: 10px; overflow: hidden; background: rgba(10,6,14,.92); box-shadow: inset 0 0 0 2px var(--vc, ${ACCENT}), 0 0 26px color-mix(in srgb, var(--vc, ${ACCENT}) 45%, transparent); z-index: 3; display: flex; align-items: center; padding: 0 16px; gap: 14px; font: 800 24px/1 'Barlow Condensed'; letter-spacing: 1.6px; color: #fff; text-transform: uppercase; } #wg .wg-vc .poll i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--vc, ${ACCENT}) 45%, #000), var(--vc, ${ACCENT})); transition: width 1.1s cubic-bezier(.2,.8,.2,1); } #wg .wg-vc .poll span, #wg .wg-vc .poll em { position: relative; font-style: normal; text-shadow: 0 1px 4px rgba(0,0,0,.6); } #wg .wg-vc .poll .n { margin-left: auto; font-size: 17px; opacity: .85; } #wg .wg-vc .poll em { font-size: 30px; } #wg .wg-vc .poll.hit { animation: vcpoll .5s both; } @keyframes vcpoll { 0% { transform: scale(1.03); filter: brightness(1.7); } 100% { transform: none; filter: none; } } #wg .wg-vc.show .chat { right: auto; left: 30px; bottom: 112px; width: 290px; } #wg .wg-vc .chat .crowd { background: rgba(8,10,14,.6); font-weight: 500; }
 #wg .wg-vc .chat { position: absolute; right: 16px; bottom: 120px; width: 250px; display: flex; flex-direction: column; gap: 6px; z-index: 2; } #wg .wg-vc .chat div { padding: 7px 11px 8px; background: rgba(8,10,14,.82); border-radius: 10px; font: 600 16px/1.2 'Barlow Condensed'; animation: vcrxin .25s both; } #wg .wg-vc .chat b { color: var(--vc, ${ACCENT}); margin-right: 6px; } @keyframes vcrxin { from { opacity: 0; transform: translateY(8px); } }
 #wg .wg-vc .top { position: absolute; left: 16px; right: 16px; top: 10px; height: 36px; display: flex; align-items: center; gap: 12px; }
 #wg .wg-vc .top .ttl { padding: 6px 12px 7px; background: rgba(8,10,14,0.62); border-radius: 10px; font: 700 18px/1 'Barlow Condensed'; letter-spacing: 1.5px; }
@@ -141,7 +142,7 @@ function faceH(fig) {
 //   const L = webcam(eyes, kind, face)   L.at(eyes, dt) -> { pos, look, fov }
 function webcam(eyes, kind, face) {
   const base = camOf(eyes, kind, { face, portrait: !!charLook() }), lock = closeLock({ rel: 'cam' }, { rel: 'cam' }, base.pos, eyes);
-  return { base, at(e, dt) { const m = lock ? lock.step(e, dt) : [0, 0, 0]; return { pos: base.pos.map((v, i) => v + m[i]), look: base.look.map((v, i) => v + m[i]), fov: base.fov }; } };
+  return { base, at(e, dt) { const m = lock ? lock.step(e, dt) : [0, 0, 0]; return { pos: base.pos.map((v, i) => v + m[i]), look: base.look.map((v, i) => v + m[i]), fov: base.fov, ...(base.roll ? { roll: base.roll } : {}) }; } };
 }
 // (their eyes as their face found them, or their head bone's where those are not plausible: vcall-plan.js eyesAim)
 const _hv = new THREE.Vector3();
@@ -214,6 +215,10 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     const heroP = plan.people.find((p) => p.isHero), BACKDROP = 'vcbg';
     if (heroP) defs[BACKDROP] = { room: 'office-' + heroP.office, light: heroP.light || plan.time || null, people: [] };
     const root = dom(d.device === 'laptop' && !fold), tilesEl = root.querySelector('.tiles'), shareEl = root.querySelector('.share'), toastEl = root.querySelector('.toast');
+    // (the Mayor cut: the crowd's chat over the picture, and the vote along the foot: GOON ZOOM is a show)
+    if (plan.accent) root.classList.add('show');
+    const chatLine = (from, text, crowd = false) => { let c = root.querySelector('.chat'); if (!c) { c = document.createElement('div'); c.className = 'chat'; root.appendChild(c); } const el = document.createElement('div'); if (crowd) el.className = 'crowd'; el.innerHTML = `<b>${esc(from)}</b>${esc(tokens(text))}`; c.appendChild(el); while (c.children.length > 4) c.firstChild.remove(); if (!crowd) sfx?.play?.('ding', { gain: 0.08 }); };
+    const poll = (e) => { let b = root.querySelector('.poll'); if (!b) { b = document.createElement('div'); b.className = 'poll'; b.innerHTML = '<i></i><span class="l"></span><span class="n"></span><em></em>'; root.appendChild(b); } if (e.label) b.querySelector('.l').textContent = e.label; if (e.count) b.querySelector('.n').textContent = e.count; if (e.pct != null) { b.querySelector('em').textContent = `${Math.round(e.pct)}%`; requestAnimationFrame(() => { b.querySelector('i').style.width = `${e.pct}%`; }); } b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); };
     root.querySelector('.tt').textContent = plan.title; if (plan.accent) root.style.setProperty('--vc', plan.accent);
     // (a world's calls on its foldable phone (fold.js): the call open on it, big, in the middle; its tiles inside its screen)
     if (fold) fold.scene(plan.title, `${plan.people.length} on call`);
@@ -265,7 +270,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       // (on the phone: laid out in its screen, where it is this frame (it sways in the hand); none until it has opened)
       const fs = fold ? fold.screen() : null;
       if (fold && !fs) { for (const p of people) p.el.style.display = 'none'; if (S.gridOn) S.grid(null); return; }
-      const L = fs ? layout(list.length, fs[2], fs[3], { mode, stage, top: 5, bottom: 5, side: 5, gap: 6, fill: true }) : layout(list.length, w, h, { mode, stage, top: 54, bottom: Math.max(touch ? 132 : 172, (touch ? 78 : 92) + subH + 10), side: touch ? 10 : 16 });
+      const showOn = !!plan.accent && !fs && w > h;
+        const L = showOn ? layout(list.length, w, h, { mode: 'show', stage, top: 50, bottom: 70, side: 16, gap: 8 }) : fs ? layout(list.length, fs[2], fs[3], { mode, stage, top: 5, bottom: 5, side: 5, gap: 6, fill: true }) : layout(list.length, w, h, { mode, stage, top: 54, bottom: Math.max(touch ? 132 : 172, (touch ? 78 : 92) + subH + 10), side: touch ? 10 : 16 });
       if (fs) { const o = (r) => r && [Math.round(r[0] + fs[0]), Math.round(r[1] + fs[1]), r[2], r[3]]; L.tiles = L.tiles.map(o); L.stage = o(L.stage); toastEl.style.top = Math.round(fs[1] + 10) + 'px'; }
       const tiles = [];
       list.forEach((p, k) => {
@@ -305,10 +311,10 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       const V = new THREE.Vector3();
       // (each one's webcam on their eyes, framed for their own face; then held on their head each frame: follow())
       // (a phone held upright: the phone's screen a column of wide tiles, each face framed bigger in its own, 'strip')
-      const kindOf = (p) => (fold && innerHeight > innerWidth && !['ceiling', 'forehead'].includes(p.camK) ? 'strip' : p.camK);
+      const kindOf = (p) => (fold && innerHeight > innerWidth && !['ceiling', 'forehead', 'side', 'inch'].includes(p.camK) ? 'strip' : p.camK);
       const aim = (only = null) => { for (const p of people) { if ((only && p !== only) || (!only && p.down)) continue; const st = S.set(p.id), P = st && [...st.people.values()][0]; if (!P?.fig) continue; st.scene.updateMatrixWorld(true); p.fig = P.fig; p.wc = webcam(eyesOf(P.fig, V), kindOf(p), faceH(P.fig)); p.cam = p.wc.base; } };
       follow = (dt) => { for (const p of people) if (p.down && p.fig) { const u = Math.min(1, (now() - p.down) / 0.42); p.fig.root.position.y = p.y0 - 1.05 * u * u; p.fig.root.rotation.z = 0.55 * u; }
-        for (const p of people) if (p.wc && p.fig && !p.state.frozen && !p.down && !['ceiling', 'forehead'].includes(p.camK) && !p.camHold) p.cam = p.wc.at(eyesOf(p.fig, V), dt); };
+        for (const p of people) if (p.wc && p.fig && !p.state.frozen && !p.down && !['ceiling', 'forehead', 'side', 'inch'].includes(p.camK) && !p.camHold) p.cam = p.wc.at(eyesOf(p.fig, V), dt); };
       // (their faces up to the lens: an idle that hangs the head is turned over the clip to look into the webcam, as a
       // cutscene turns a head to whoever is talked to, cast.js gazeStep)
       const figs = [];
@@ -329,6 +335,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       for (let i = 0; i < items.length && !skip; ) {
         if (items[i].ev) {
           const e = items[i].ev, p = e.who ? byWho.get(e.who) : null; i++;
+          if (e.do === 'poll') { poll(e); continue; }
+          if (e.do === 'chat' && e.from) { chatLine(e.from, e.text, true); await delay(0.05, local); continue; }
           if (e.do === 'wait') { await delay(e.secs, local); continue; }
           if (!p) continue;
           const s = p.state;
@@ -346,7 +354,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
           else if (e.do === 'act') { p.camHold = true; S.actIn?.(p.id, e.act); }
           else if (e.do === 'cam') { p.camK = e.cam; aim(p); sfx?.play?.('thunk', { gain: 0.12, f: 300 }); }
           else if (e.do === 'bang') { try { gunshot(W, { gain: 1, room: true }); } catch {} p.y0 = p.fig?.root.position.y || 0; p.el.classList.remove('shot'); void p.el.offsetWidth; p.el.classList.add('shot'); s.muted = false; p.down = now() + 0.12; if (p.fig?.face) p.fig.face.hold = true; }
-          else if (e.do === 'chat') { let c = root.querySelector('.chat'); if (!c) { c = document.createElement('div'); c.className = 'chat'; root.appendChild(c); } const d = document.createElement('div'); d.innerHTML = `<b>${esc(p.label)}</b>${esc(tokens(e.text))}`; c.appendChild(d); while (c.children.length > 4) c.firstChild.remove(); sfx?.play?.('ding', { gain: 0.08 }); }
+          else if (e.do === 'chat') chatLine(p.label, e.text);
           else if (e.do === 'react') { const d = document.createElement('div'); d.className = 'rx'; d.textContent = e.emoji || '👍'; p.el.appendChild(d); setTimeout(() => d.remove(), 1900); }
           else if (e.do === 'rename') { p.label = e.label || p.label; p.el.querySelector('.nm > span:not(.mic)').textContent = p.label; }
           else if (e.do === 'share') {
