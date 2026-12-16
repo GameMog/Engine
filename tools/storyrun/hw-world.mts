@@ -1231,7 +1231,7 @@ const onMayor = (o: any = {}) => ({ cam: [1.75, 1.42, 0.05], look: { rel: 'The M
 const mayorLow = (o: any = {}) => ({ cam: [2.05, 0.62, -0.55], look: { rel: 'The Mayor', up: -0.12 }, fov: 44, neon: PINK_RIM, port: { cam: [2.2, 0.7, -0.4], look: { rel: 'The Mayor', up: -0.15 }, fov: 54 }, ...o });
 const mayorTight = (o: any = {}) => ({ cam: { rel: 'The Mayor', fwd: 0.95, right: 0.28, up: 0.0 }, look: { rel: 'The Mayor', up: -0.02 }, fov: 34, neon: PINK_RIM, ...o });
 const onDoug = (o: any = {}) => ({ cam: [0.75, 1.72, 0.15], look: { rel: 'Det. Doug', up: -0.04 }, fov: 34, neon: TEAL_RIM, ...o });
-const onGary = (o: any = {}) => ({ cam: [3.05, 1.5, -0.35], look: { rel: 'Gary', up: -0.04 }, fov: 36, neon: TEAL_RIM, ...o });
+const onGary = (o: any = {}) => ({ cam: [0.45, 1.5, -0.35], look: { rel: 'Gary', up: -0.04 }, fov: 36, neon: TEAL_RIM, ...o });
 const ALLEY_WIDE = { cam: [4.6, 0.95, 4.2], look: [0.3, 1.35, -1.4], fov: 46, dur: 3.2, to: [3.7, 1.05, 3.1], port: { cam: [3.4, 1.3, 4.6], look: [0.8, 1.4, -1.4], fov: 62 } };
 const ALLEY_A: Record<number, any> = { 0: ALLEY_WIDE, 1: onGary(), 2: mayorLow(), 3: onDoug(), 4: onMayor(), 5: mayorTight(), 6: onDoug({ fov: 30 }), 7: onMayor({ fov: 32 }), 8: onGary({ fov: 30 }), 9: mayorLow({ fov: 40 }), 10: onGary(), 11: mayorTight({ fov: 40 }) };
 const ALLEY_B: Record<number, any> = { 0: onDoug(), 1: onMayor(), 2: { cam: [1.55, 1.55, -1.1], look: { rel: 'Kessler', up: -0.03 }, fov: 34, neon: TEAL_RIM }, 3: mayorLow(), 4: onDoug({ fov: 30 }), 5: mayorTight({ fov: 32 }), 6: onMayor(), 7: onGary({ fov: 28 }), 8: { cam: [3.2, 0.6, 1.4], look: { rel: 'The Mayor', up: 0 }, fov: 46, neon: PINK_RIM, port: { cam: [3.0, 0.8, 1.2], look: { rel: 'The Mayor' }, fov: 56 } } };
