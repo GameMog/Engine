@@ -93,7 +93,7 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
     S.spinT += dt; const k = clamp(S.spinT / QUARRY.spin, 0, 1), e = k * k * (3 - 2 * k), v = S.vs * (1 - k);
     P.h = S.h0 + Math.PI * e * S.side; P.x += Math.sin(S.h0) * v * dt; P.z += Math.cos(S.h0) * v * dt; P.y = ground(P.x, P.z); P.speed = 0; P.roll = 0.09 * Math.sin(Math.PI * k) * S.side;
     if (Math.random() < dt * 40) try { W.crash?.fx?.spark?.(P.x, 0.3, P.z, Math.sin(S.h0), Math.cos(S.h0), phone ? 4 : 10, 5); } catch {}
-    if (k >= 1) { P.speed = 4; handOver(); chase.calm = 0; }
+    if (k >= 1) { P.speed = 4; handOver(); chase.calm = 0; chase.reinforce = true; }
   }
   const done = () => {
     if (S.state === 'out' || S.state === 'gone') return; const was = S.state; S.state = 'out';
@@ -111,11 +111,12 @@ export function createQuarry(R, { q, chase, car, dest = null, phone = false, t }
   };
   // (flee: the hunters break off, all but this one, which goes by him and runs)
   const flee = () => {
-    if (S.state !== 'hunter') return; for (const C of chase.cars) if (C !== P && !C.gone && !C.wrecked) C.mode = 'leave';
+    if (S.state !== 'hunter' || P.gone || P.wrecked) return; P.keep = false; for (const C of chase.cars) if (C !== P && !C.gone && !C.wrecked) C.mode = 'leave';
     const a = (P.x - car.position.x) * Math.sin(car.heading) + (P.z - car.position.z) * Math.cos(car.heading); takeOver(); if (a < 4 || Math.hypot(P.x - car.position.x, P.z - car.position.z) > 60) putAhead(46);
     chase.want = 0; note('flee'); mark('flee'); squeal(); R.juice?.alert?.('They are running', { sub: 'Go and get them.', tone: 'green', sting: 'up', jolt: 0.3 }); R.ui?.objective?.(R.parts ? R.parts(q.fleeObjective || '**Run them down.**') : null); say(q.fleeLine);
   };
-  if (q.flee) { S.state = 'hunter'; const w = () => { if (S.state !== 'hunter') return; if (W.paused) return void setTimeout(w, 500); const s = (performance.now() - T0) / 1000; if (s > q.flee || (s > 8 && nearing())) flee(); else setTimeout(w, 250); }; w(); } else takeOver();
+  // (the one that will run is not to be lost before it does: it can be hit, not wrecked)
+  if (q.flee) { S.state = 'hunter'; P.keep = true; P.hp = 1e6; const w = () => { if (S.state !== 'hunter') return; if (W.paused) return void setTimeout(w, 500); const s = (performance.now() - T0) / 1000; if (s > q.flee || (s > 8 && nearing())) flee(); else setTimeout(w, 250); }; w(); } else takeOver();
   chase.on('hit', ({ speed, car: C }) => { if (C !== P || S.state === 'spin' || !(speed > 4)) return; S.hits++; note('hit', Math.round(speed), S.hits); if (S.state === 'run' && S.hits >= (q.hits || QUARRY.hits)) done(); });
   if (!q.flee) R.juice?.alert?.(name.charAt(0).toUpperCase() + name.slice(1), { sub: q.alert ? R.tokens(String(q.alert)) : 'Run them down.', tone: 'green', sting: 'up', secs: 2 });
   return { S, flip, flee, done, get state() { return S.state; }, stop() { S.state = 'gone'; for (const f of figs) try { unseatFrom(R, f); } catch {} figs.length = 0; } };

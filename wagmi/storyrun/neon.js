@@ -14,7 +14,7 @@ export const SIGNS = [['Nine Ramen', 'Open late', TEAL], ['Polk Records', 'Vinyl
   ['Duke’s', 'Sunflower seeds', PINK], ['Hotel Rosa', 'Rooms', TEAL], ['Goon Pawn', 'No questions', PINK], ['Velvet Room', 'Till four', PINK], ['Tip Top', 'Donuts', PINK], ['Madam Vera', 'Psychic', VIOLET],
   ['Karaoke', 'Private rooms', TEAL], ['Bail Bonds', 'Chat decides', PINK], ['Night Owl', 'Pharmacy', TEAL], ['Sal’s Keys', 'Cut while you run', PINK]];
 export const BLADES = [['BAR', PINK], ['HOTEL', TEAL], ['NOODLES', PINK], ['LIQUOR', TEAL], ['TATTOO', PINK], ['CLUB', PINK], ['PAWN', AMBER], ['DINER', TEAL]];
-const MAIN = /^(POLK|MARKET|GEARY|MISSION|LARKIN|HYDE|LEAVENWORTH|ELLIS|EDDY|TURK|JONES|TAYLOR|MASON|POWELL|POST|SUTTER|BUSH|VALENCIA|FOLSOM|HOWARD|COLUMBUS|GRANT|STOCKTON|BROADWAY|VAN NESS|GOLDEN GATE|16TH|24TH|FILLMORE|CASTRO|HAIGHT|KEARNY|HARRISON|BRYANT|0?3RD|0?4TH|0?5TH|0?6TH|0?7TH|0?8TH)\b/;
+const MAIN = /^(POLK|MARKET|GEARY|MISSION|LARKIN|HYDE|LEAVENWORTH|ELLIS|EDDY|TURK|JONES|TAYLOR|MASON|POWELL|POST|SUTTER|BUSH|VALENCIA|FOLSOM|HOWARD|COLUMBUS|GRANT|STOCKTON|BROADWAY|VAN NESS|GOLDEN GATE|16TH|24TH|FILLMORE|CASTRO|HAIGHT|KEARNY|HARRISON|BRYANT|TERRY|ILLINOIS|EMBARCADERO|THE EMBARCADERO|LINCOLN|GREAT|MARINA|BAY|JEFFERSON|BEACH|LOMBARD|DIVISADERO|GUERRERO|DOLORES|CHURCH|0?3RD|0?4TH|0?5TH|0?6TH|0?7TH|0?8TH)\b/;
 const R_IN = 185, R_OUT = 225, STEP = 13, CELL = 120, PER_TICK = 5;
 /** the same front the same sign every night: a whole number from a place */
 export const hashOf = (x, z, k = 0) => { let h = (Math.round(x * 2) * 73856093) ^ (Math.round(z * 2) * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
@@ -54,7 +54,7 @@ export function createNeon(W, { phone = false } = {}) {
   const signMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); { const a = attribute('aUv', 'vec4'), u = frontFacing.select(uv().x, float(1).sub(uv().x)), q = vec2(a.x.add(u.mul(a.z)), a.y.add(uv().y.mul(a.w))); signMat.colorNode = texture(tAt, q).rgb.mul(uK.mul(2.6).add(0.12)); }
   const glowMat = new THREE.MeshBasicNodeMaterial({ ...add, side: THREE.DoubleSide }); glowMat.colorNode = texture(tR, uv()).rgb.mul(uK).mul(float(0.62));
   const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6));
-  const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill');
+  const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill'), posts = pool(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardNodeMaterial({ color: '#15121A', roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), CAP, 'neon-posts');
   glows.renderOrder = 2; spills.renderOrder = 3;
   // the streets round him, by cells
   const cells = new Map(), key = (a, b) => `${a},${b}`, N = (i) => [G.nodes[2 * i], G.nodes[2 * i + 1]];
@@ -65,40 +65,41 @@ export function createNeon(W, { phone = false } = {}) {
   // a building's wall out from the middle of the road, or null: an open lot, a park, a plaza gets no sign
   // (a block's inside counts as pavement: the wall is the first place past the kerb a body 4 m up is pushed out of)
   const solid = (x, z, y) => { _p.set(x, 0, z); cm.resolveHorizontalCollision(_p, 0.3, y + 4.2); return Math.hypot(_p.x - x, _p.z - z) > 0.04; };
-  const wallAt = (x, z, nx, nz) => { let kerb = null; for (let r = 2; r < 24; r += 0.5) { const px = x + nx * r, pz = z + nz * r; if (kerb == null) { if (walk(px, pz)) kerb = r; else continue; } if (solid(px, pz, ground(px, pz))) { let q = r; for (let k = 0; k < 4; k++) { const t = q - 0.125; if (solid(x + nx * t, z + nz * t, ground(px, pz))) q = t; else break; } return q - kerb > 1.2 ? { r: q + 0.3, kerb } : null; } } return null; };
+  const wallAt = (x, z, nx, nz, half = 5) => { let kerb = null; for (let r = 2; r < 24; r += 0.5) { const px = x + nx * r, pz = z + nz * r; if (kerb == null) { if (walk(px, pz)) kerb = r; else continue; } if (solid(px, pz, ground(px, pz))) { let q = r; for (let k = 0; k < 4; k++) { const t = q - 0.125; if (solid(x + nx * t, z + nz * t, ground(px, pz))) q = t; else break; } return q - kerb > 1.2 ? { r: q + 0.3, kerb } : null; } } const e = kerb ?? Math.max(4, half + 1); return { r: e + 0.9, kerb: e, post: true }; }; // (open ground, the water's side, a yard: a post at the road's edge)
   const basis = (mesh, i, cx, cy, cz, sx, sy) => { M.makeBasis(X.clone().multiplyScalar(sx), Y.clone().multiplyScalar(sy), Z); M.setPosition(cx, cy, cz); mesh.setMatrixAt(i, M); };
   function build(s) {
-    const w = wallAt(s.x, s.z, s.nx, s.nz); if (!w || !free.length) return; const h = s.h, wx = s.x + s.nx * w.r, wz = s.z + s.nz * w.r; for (const o of made.values()) if (Math.hypot(o.x - wx, o.z - wz) < 9) return; // (a corner's two streets: one sign)
-    const i = free.pop(), y = ground(wx - s.nx, wz - s.nz), blade = h % 10 < 3, tall = (h >> 5) % 3;
-    const b = (h >> 8) % (blade ? BLADES.length : SIGNS.length), c = blade ? BLADES[b][1] : SIGNS[b][2], up = blade ? 5.6 + tall * 0.5 : 4.1 + tall * 0.25;
-    if (blade) { uvA.setXYZW(i, b / 8, 0, 1 / 8, 0.5); X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(signs, i, wx - s.nx * 0.85, y + up, wz - s.nz * 0.85, 1.25, 3.1); }
+    const w = wallAt(s.x, s.z, s.nx, s.nz, s.half); if (!w || !free.length) return; const h = s.h, wx = s.x + s.nx * w.r, wz = s.z + s.nz * w.r; for (const o of made.values()) if (Math.hypot(o.x - wx, o.z - wz) < (w.post ? 24 : 9)) return; // (a corner's two streets: one sign)
+    const i = free.pop(), y = ground(wx - s.nx, wz - s.nz), blade = !!w.post || h % 10 < 3, tall = (h >> 5) % 3;
+    const b = (h >> 8) % (blade ? BLADES.length : SIGNS.length), c = blade ? BLADES[b][1] : SIGNS[b][2], up = w.post ? 4.3 + tall * 0.3 : blade ? 5.6 + tall * 0.5 : 4.1 + tall * 0.25;
+    if (blade) { uvA.setXYZW(i, b / 8, 0, 1 / 8, 0.5); X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(signs, i, wx - s.nx * (w.post ? -0.62 : 0.85), y + up, wz - s.nz * (w.post ? -0.62 : 0.85), 1.25, w.post ? 2.6 : 3.1); }
     else { const wd = 4.6 + tall * 0.7; uvA.setXYZW(i, (b % 4) / 4, 1 - (Math.floor(b / 4) + 1) / 8, 1 / 4, 1 / 8); Z.set(-s.nx, 0, -s.nz); Y.set(0, 1, 0); X.crossVectors(Y, Z); basis(signs, i, wx - s.nx * 0.34, y + up, wz - s.nz * 0.34, wd, wd * 0.3125); }
-    Z.set(-s.nx, 0, -s.nz); Y.set(0, 1, 0); X.crossVectors(Y, Z); basis(glows, i, wx - s.nx * 0.12, y + up - 0.3, wz - s.nz * 0.12, 12, 9.5); glows.setColorAt(i, col.set(c).multiplyScalar(0.8));
+    if (w.post) { X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(posts, i, wx - s.nx * 0.12, y + 2.3, wz - s.nz * 0.12, 0.13, 4.6); glows.setMatrixAt(i, zero); }
+    else Z.set(-s.nx, 0, -s.nz), Y.set(0, 1, 0), X.crossVectors(Y, Z), basis(glows, i, wx - s.nx * 0.12, y + up - 0.3, wz - s.nz * 0.12, 12, 9.5); glows.setColorAt(i, col.set(c).multiplyScalar(0.8));
     // (on the road: along the street's own slope and across it, from the shop's foot to past the middle)
     const a0 = w.r - 0.5, a1 = Math.max(-1.5, w.kerb - 11), ax = -s.nz, az = s.nx, pt = (r, t) => { const px = s.x + s.nx * r + ax * t, pz = s.z + s.nz * r + az * t; return [px, ground(px, pz), pz]; };
-    const N0 = pt(a0, 0), N1 = pt(a1, 0), L = pt((a0 + a1) / 2, -3.5), Q = pt((a0 + a1) / 2, 3.5), C = pt((a0 + a1) / 2, 0);
+    const N0 = pt(a0, 0), N1 = pt(a1, 0), L = pt((a0 + a1) / 2, -5), Q = pt((a0 + a1) / 2, 5), C = pt((a0 + a1) / 2, 0);
     X.set(Q[0] - L[0], Q[1] - L[1], Q[2] - L[2]).normalize(); Y.set(N1[0] - N0[0], N1[1] - N0[1], N1[2] - N0[2]); const len = Y.length(); Y.normalize(); Z.crossVectors(X, Y); if (Z.y < 0) { X.negate(); Z.negate(); }
-    basis(spills, i, (N0[0] + N1[0]) / 2, Math.max((N0[1] + N1[1]) / 2, C[1]) + 0.06, (N0[2] + N1[2]) / 2, 9.5, len); spills.setColorAt(i, col.set(c));
+    basis(spills, i, (N0[0] + N1[0]) / 2, Math.max((N0[1] + N1[1]) / 2, C[1]) + 0.06, (N0[2] + N1[2]) / 2, w.post ? 19 : 15, len); spills.setColorAt(i, col.set(c));
     made.set(s.id, { i, x: wx, z: wz }); dirty = true;
   }
   let dirty = false, stopped = false, lastScan = 0, sx = 1e9, sz = 1e9, frames = 0;
   function scan(x, z) {
-    for (const [id, o] of made) if (Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills]) m.setMatrixAt(o.i, zero); free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
+    for (const [id, o] of made) if (Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts]) m.setMatrixAt(o.i, zero); free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
     for (let i = todo.length - 1; i >= 0; i--) if (Math.hypot(todo[i].x - x, todo[i].z - z) > R_OUT) { done.delete(todo[i].id); todo.splice(i, 1); }
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), links = new Set(); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const l of cells.get(key(cx + a, cz + b)) || []) links.add(l);
     for (const l of links) { const [a, b, n] = G.links[l], A = N(a), B = N(b), dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz); if (len < 22) continue; const ux = dx / len, uz = dz / len, main = MAIN.test(String(G.names?.[n] || ''));
-      for (let d = 11; d < len - 9; d += STEP) for (const sd of [1, -1]) { const px = A[0] + ux * d, pz = A[1] + uz * d; if (Math.hypot(px - x, pz - z) > R_IN) continue; const id = `${l}:${Math.round(d)}:${sd}`; if (done.has(id)) continue; done.add(id); const h = hashOf(px, pz, sd); if (h % 100 >= (main ? 78 : 34)) continue; todo.push({ id, x: px, z: pz, nx: -uz * sd, nz: ux * sd, h: h >>> 7 }); } }
+      for (let d = 11; d < len - 9; d += STEP) for (const sd of [1, -1]) { const px = A[0] + ux * d, pz = A[1] + uz * d; if (Math.hypot(px - x, pz - z) > R_IN) continue; const id = `${l}:${Math.round(d)}:${sd}`; if (done.has(id)) continue; done.add(id); const h = hashOf(px, pz, sd); if (h % 100 >= (main ? 78 : 34)) continue; todo.push({ id, x: px, z: pz, nx: -uz * sd, nz: ux * sd, half: (+G.links[l][3] || 10) / 2, h: h >>> 7 }); } }
     todo.sort((p, q) => Math.hypot(q.x - x, q.z - z) - Math.hypot(p.x - x, p.z - z)); // (nearest last: popped first)
   }
   function tick() {
     if (stopped) return; requestAnimationFrame(tick); if (W.paused) return;
     const night = Math.max(0, Math.min(1, ((window.NYC?.cityUniforms?.uInteriorGlow?.value ?? 0) - 0.85) / 0.35)), inSet = !!W.hwInSet?.(), on = night > 0.02 && !inSet;
-    uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills]) m.visible = on && m.count > 0; if (!on) return;
+    uK.value += (night - uK.value) * 0.05; for (const m of [signs, glows, spills, posts]) m.visible = on && m.count > 0; if (!on) return;
     const p = app.cameraSystem.camera.position, now = performance.now(); if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
     const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
-    if (dirty) { dirty = false; for (const m of [signs, glows, spills]) { m.count = CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; }
+    if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts]) { m.count = CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; }
   }
-  for (const m of [signs, glows, spills]) for (let i = 0; i < CAP; i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
+  for (const m of [signs, glows, spills, posts]) for (let i = 0; i < CAP; i++) m.setMatrixAt(i, zero); for (const m of [glows, spills]) for (let i = 0; i < CAP; i++) m.setColorAt(i, col.set('#000'));
   requestAnimationFrame(tick);
-  return { made, stats: () => ({ signs: made.size, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; for (const m of [signs, glows, spills]) { m.removeFromParent(); m.dispose?.(); } } };
+  return { made, stats: () => ({ signs: made.size, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; for (const m of [signs, glows, spills, posts]) { m.removeFromParent(); m.dispose?.(); } } };
 }

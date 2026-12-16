@@ -209,7 +209,7 @@ function evening(p, E) {
 const DUSK_K = 0.85;
 // (Goonstown, the Mayor cut, 16 Dec: a world's neon nights (cine.neon), measured against the owner's Polk St frame: the dark
 // violet and not navy, the air holding the signs' magenta, the road wet enough to carry it; by the night's own share)
-const NEON = { look: { sunColor: 0xc8a2ec, sunIntensity: 1.5, hemiSky: 0x6a4aa8, hemiGround: 0x82386c, hemiIntensity: 1.45, skyTop: 0x0b0a26, skyHorizon: 0x55265e, fogColor: 0x381850, fogDensity: 0.0009, interiorGlow: 1.6, roadWetness: 0.95, envIntensity: 0.42, canyonBounce: 0.3 }, grade: { exposure: 1.14, contrast: 1.14, saturation: 1.2, bloom: 0.42, threshold: 0.95, balance: [1.04, 0.97, 1.06] } };
+const NEON = { look: { sunColor: 0xcfa6ee, sunIntensity: 2.0, hemiSky: 0x6a4aa8, hemiGround: 0x82386c, hemiIntensity: 1.45, skyTop: 0x0b0a26, skyHorizon: 0x55265e, fogColor: 0x381850, fogDensity: 0.0009, interiorGlow: 1.6, roadWetness: 0.95, envIntensity: 0.42, canyonBounce: 0.3 }, grade: { exposure: 1.14, contrast: 1.14, saturation: 1.2, bloom: 0.42, threshold: 0.95, balance: [1.04, 0.97, 1.06] } };
 export const neonK = (night) => smooth(Math.max(0, Math.min(1, (night - 0.2) / 0.45)));
 export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false } = {}) {
   const { a, b, k } = span(hour);

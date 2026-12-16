@@ -23,7 +23,7 @@ export async function launch({ port = 9471, headless = true } = {}) {
   if (headless) args.unshift('--headless=new');
   const proc = spawn(CHROME, args, { stdio: 'ignore' });
   let ver = null;
-  for (let i = 0; i < 60 && !ver; i++) { await sleep(250); try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {} }
+  for (let i = 0; i < 240 && !ver; i++) { await sleep(250); try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {} }
   if (!ver) { proc.kill(); throw new Error('chrome did not start'); }
   const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const tgt = list.find((t) => t.type === 'page');

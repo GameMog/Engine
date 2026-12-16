@@ -530,7 +530,11 @@ export function createHwDrive(R) {
         const hunters = d.chaser ? (d.chaserCount || 1) : 0, hm = chaserModels || (chaserModel ? [chaserModel] : []);
         chase = W.pursuit.start({ heat: d.heat || 2, kind: d.chaserKind === 'police' ? 'police' : 'suits', count: hunters + (quarryModel ? 1 : 0), lose: quarryModel ? false : d.lose !== false, plain: true, press: d.press ?? !!W.pack?.def?.cine?.press, ...(chaserModel && !quarryModel ? { model: chaserModel } : {}), ...(quarryModel ? { models: [quarryModel, ...Array.from({ length: Math.max(1, hunters) }, (_, i) => hm[i % Math.max(1, hm.length)] || quarryModel)], reinforce: false } : chaserModels ? { models: chaserModels } : {}), lostLine: `Lost ${String(R.tokens ? R.tokens(String(d.chaser || 'them')) : d.chaser).replace(/^The /, "the ")}`, behind: { h: car.heading, min: d.chaseBehind ?? 25 }, calm: 3 });
         // (Goonstown Phase C: every one of them wrecked (the gunner's tyres, his rams) is a chase shaken off)
-        chase?.on?.('wrecked', ({ left }) => { if (quarry?.state === 'run') return; if (left === 0 && chase) { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
+        chase?.on?.('wrecked', ({ left }) => { if (quarry?.state === 'run') return;
+          // (the Mayor cut: with road still to go there are always more of them: two fresh ones, six seconds on)
+          const far = Math.hypot(car.position.x - dest.x, car.position.z - dest.z) > 600, presses = d.press ?? !!W.pack?.def?.cine?.press;
+          if (left === 0 && chase && far && presses && (quarry || d.lose === false)) { chase.reinforce = true; chase.want = Math.max(1, Math.min(2, chase.want || 1)); R.juice?.alert?.('More of them', { sub: 'Keep moving.', tone: 'red', sting: 'up' }); R.M()?.log.push(['hw-chase', 'more']); return; }
+          if (left === 0 && chase) { R.juice?.alert?.('Shaken off', { tone: 'green', sting: 'down', secs: 2 }); R.M()?.log.push(['hw-chase', 'all-wrecked']); const c = chase; setTimeout(() => { try { c.stop?.(); } catch {} }, 1500); if (prox) { prox.stop(); prox = null; } } });
         if (quarryModel && chase) quarry = createQuarry(R, { q: d.quarry, chase, car, dest, phone: !!R.isPhone?.(), t });
         // (the passenger gunner: her arm out of the window at them, on her own and on her lines' `shoot`)
         if (d.gunner && S.passengerFig && !gunner) gunner = createGunner(R, { fig: S.passengerFig, car, chase: () => chase, side: 'R', auto: d.gunner.auto !== false, every: d.gunner.every || 2.4, max: d.gunner.max || 12, hp: d.gunner.hp || 34, phone: !!R.isPhone?.(), barks });
@@ -542,7 +546,7 @@ export function createHwDrive(R) {
         // (the Mayor cut: boxed in is not the end of it, twice: in a chase of two or more the one at his door is hit by its
         // own friend, the rest lose three seconds over whose fault it was, and he is off again. The third time is caught)
         chase?.on?.('caught', () => {
-          const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < 2 ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
+          const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < 2 ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script && !P.keep).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
           if (near.length < 1) { caught = true; return; }
           boxed++; chase.calm = chase.t + 3; chase.caughtT = 0; chase.caughtSent = false; chase.wreck(near[0].i); near[0].vx += (near[0].x - car.position.x) * 1.6; near[0].vz += (near[0].z - car.position.z) * 1.6;
           try { W.crash?.director?.parts?.burst?.(null, near[0].x, near[0].z, 40, [Math.sin(near[0].h), Math.cos(near[0].h)]); W.crash?.jolt?.(0.7, 0, 0); } catch {}
@@ -617,7 +621,7 @@ export function createHwDrive(R) {
         const L = legs[k], next = legs[k + 1]?.p || null; legK = k;
         if (L.via) {
           await R.goTo(L.p, { type: d.type, id: d.id, radius: 40, stop: false, card: false }, t, { objective, needsCar: true, name: L.p.name,
-            until: () => { if (caught) throw new R.Fail(R.tokens(d.why || `${d.chaser} caught you.`), 'caught'); return skipRest || viaDone(R.me(), L.p, next); } });
+            until: () => { if (caught) throw new R.Fail(R.tokens(d.why || `${d.chaser} caught you.`), 'caught'); return skipRest || (k < (d.strictVias || 0) ? Math.hypot(R.me().x - L.p.x, R.me().z - L.p.z) < 26 : viaDone(R.me(), L.p, next)); } }); // (the Mayor cut: strictVias, the first so many points are really driven to: Lombard's foot, the other way from where the drive ends)
           continue;
         }
         const last = !!L.last;
