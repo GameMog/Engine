@@ -1125,6 +1125,10 @@ async function initApp() {
     debugState.bench = { name, keys: BENCH_PATHS[name] || TOWN_BENCH[name], onGround: BENCH_ON_GROUND.has(name) || !!TOWN_BENCH[name], t: -2, frames: [], gpu: [], work: [] };
   }
 
+  // (warm(), below, can be asked for from here on. kept: how many of its runs have the renderer's target in their keeping now. Two at
+  // once, and each put back what it had found set: the last to end left the other's. So the target is the scene pass's while any
+  // needs it, and nobody's after the last)
+  let warming = 0, kept = 0; const unkeep = () => { const on = kept > 0; renderer.setRenderTarget(on ? scenePass.renderTarget : null); renderer.setMRT(on ? sceneMRT : null); };
   // Expose programmatic API for testing & inspection
   let currentFps = 60;
   window.__NYC_APP = {
@@ -1315,9 +1319,6 @@ async function initApp() {
   // call came up on the car's screen). { hold: false }: the loop not held (a call's office prepared mid-drive): each of
   // its top-level objects compiled in a task of its own, the renderer's target put back as soon as each compileAsync()
   // has taken it (it is read before the compile's first await), the pipelines finished off the loop
-  // (kept: how many of these have the renderer's target in their keeping now. Two at once, and each put back what it had found set:
-  // the last to end left the other's. So the target is the scene pass's while any needs it, and nobody's after the last)
-  let warming = 0, kept = 0; const unkeep = () => { const on = kept > 0; renderer.setRenderTarget(on ? scenePass.renderTarget : null); renderer.setMRT(on ? sceneMRT : null); };
   async function warm(objects, { scene: where = scene, camera = cameraSystem.camera, target = null, hold = true } = {}) {
     const city = new Set(cullingRoots);
     let list = (objects ? [].concat(objects) : scene.children.filter((o) => !city.has(o) && !o.userData.shadowProxy)).filter((o) => o && o.isObject3D);

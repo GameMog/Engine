@@ -144,9 +144,12 @@ export function createCast(W, world) {
       }
       let f = null;
       const job = build(name, c).catch((err) => { console.warn('[storyrun] cast', name, err); return null; });
-      building.set(name, job);
-      try { f = await job; } finally { building.delete(name); }
-      if (!f) return null;
+      // (theirs until they are dressed and listed: whoever asks meanwhile waits for all of it. Waiting for the body alone, a second scene
+      // asking while the first one's was being dressed (a breath between each piece, below) was told there was nobody: the detective
+      // missing from the first scene of all)
+      let told = null; building.set(name, new Promise((r) => { told = r; }));
+      try {
+      f = await job; if (!f) return null;
       // (hwsr characters: a world's cast entry may wear something on every appearance, `wearing: [kind]` (`wear` is the hero's own, pack.js WEARS) (wardrobe.js MAKERS:
       // Park's grey raincoat), shown before the first frame; a set's or a scene's own `wear` is kept apart from it)
       // (the Female Goon Squad's own kit (cast.kitOf) in place of the world's masks: their faces painted now, not masked)
@@ -158,6 +161,7 @@ export function createCast(W, world) {
         if ((cast.kitOf?.(name) || []).length) { f.chin = -0.09; if (f.face) { f.face.tenseHold = 0.6; try { f.face.baked?.smileTo?.(0); } catch {} } } }
       f.variant = c.variant || '';
       live.set(name, f); order.push(name);
+      } finally { building.delete(name); told(); }
       // (past MAX the one used longest ago goes, one a call's pooled office holds (pin) only when every other is held)
       // (C3.1.1, the owner at the hearing: "nobody speaking, lips weren't moving". A set of fifteen (the hearing, the party)
       // went over MAX, and the oldest bodies, the speakers already standing in the set, were let go: their faces dropped
@@ -175,11 +179,15 @@ export function createCast(W, world) {
     async double(name) {
       if (doubles.has(name)) { const f = doubles.get(name); f.root.visible = true; return f; }
       const c = entry(name); if (!c || !(c.glb || c.model)) return null;
+      // (one at a time too: two rooms made ready at once, and he was built twice, his voice moving the face of the one not in the picture)
+      if (building.has('double:' + name)) { await building.get('double:' + name); const f = doubles.get(name); if (f) f.root.visible = true; return f || null; }
+      let told = null; building.set('double:' + name, new Promise((r) => { told = r; })); try {
       let f = null; try { f = await build(name, c); } catch (err) { console.warn('[storyrun] double', name, err); return null; }
       // (the hero's own `wearing` on his double in every set too: Hotel Week's Jake wears his watch from Mission 01 (the
       // owner's approved plant, 2 Dec), seen in Dana's call; a set taking its own wear off leaves it on: f.alwaysWear)
       if (f && Array.isArray(c.wearing)) { f.alwaysWear = c.wearing.filter((k) => typeof k === 'string'); for (const k of f.alwaysWear) try { wearOn(f, k, true); } catch {} }
       if (f) doubles.set(name, f); return f;
+      } finally { building.delete('double:' + name); told(); }
     },
     // a body a call's pooled office stands (sets.js pool()): kept past the cast's MAX while it is pinned, so the office
     // is still whole when its call comes (PH-1's Marge was let go by the opening call's bodies, and her office built

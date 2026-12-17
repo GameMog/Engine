@@ -188,7 +188,7 @@ test('P12: a set is compiled for the target it is drawn into (the scene pass, a 
   assert.match(pr, /async prepare\(defs, \{ tile = false, prime = false, hold = true \} = \{\}\)/);
   assert.match(pr, /sets\.set\(id, S\); built\.add\(S\);/);
   assert.match(pr, /if \(prime && built\.has\(S\) && !direct\) primeFrame\(S\);/);
-  assert.match(sets, /function primeFrame\(S\) \{\s*const a0 = active, f0 = frameCam;\s*active = S; frameCam = \{[^}]*\};\s*try \{ rp\.render\(\); \}[^\n]*finally \{ active = a0; frameCam = f0; \}/);
+  assert.match(sets, /function primeFrame\(S\) \{\s*const a0 = active, f0 = frameCam;\s*active = S; frameCam = \{[^}]*\};[\s\S]*?try \{ [^\n]*rp\.render\(\); \}[^\n]*finally \{ active = a0; frameCam = f0; renderer\.setRenderTarget\(t0\); renderer\.setMRT\?\.\(m0\); \}/);
   assert.match(src('wagmi/storyrun/runner.js'), /await setsOf\(\)\.prepare\(\{ cut: d\.set \}, \{ prime: true \}\)/);
   // (the tile's targets: a tile's picture and its blurred office, the same format and samples as rtOf's)
   const draw = src('wagmi/storyrun/vcall-draw.js');
@@ -282,7 +282,14 @@ test('P13: a call on the car screen mid-drive never holds the loop: its office p
     assert.match(w, /if \(hold\) warming\+\+;/, f); assert.match(w, /if \(hold\) warming--;/, f);
     // (held, the target and MRT stay until the compile is done (three builds the nodes after its first await, reading
     // the MRT then: put back early, the scene pass's pipelines failed 'targets[1]'); not held, put back at once)
-    assert.match(w, /try \{ p = renderer\.compileAsync\(o, camera, where\); if \(hold\) await p; \}[^\n]*\n\s*finally \{ renderer\.setRenderTarget\(rt0\); renderer\.setMRT\(mrt0\); \}\n\s*if \(!hold\) try \{ await p; \}/, f);
+    // (San Francisco's, 16 Dec: two held at once each put back what it had found set, and the last to end left the other's: counted
+    // now, the scene pass's while any needs it and the canvas after the last)
+    assert.match(w, f === 'js/main.js' ? /try \{ p = renderer\.compileAsync\(o, camera, where\); if \(hold\) await p; \}[^\n]*\n\s*finally \{ renderer\.setRenderTarget\(rt0\); renderer\.setMRT\(mrt0\); \}\n\s*if \(!hold\) try \{ await p; \}/
+      : /if \(hold\) kept\+\+;\n[\s\S]*?try \{ p = renderer\.compileAsync\(o, camera, where\); if \(hold\) await p; \}[^\n]*\n\s*finally \{ if \(hold\) kept--; unkeep\(\); \}\n\s*if \(!hold\) try \{ await p; \}/, f);
+    if (f !== 'js/main.js') {
+      const k = m.slice(m.indexOf('  let warming = 0, kept = 0;')).split('\n')[0]; assert.match(k, /const unkeep = \(\) => \{ const on = kept > 0; renderer\.setRenderTarget\(on \? scenePass\.renderTarget : null\); renderer\.setMRT\(on \? sceneMRT : null\); \};/);
+      assert.ok(m.indexOf(k) < m.indexOf('window.__NYC_APP = {'), 'there before anybody can ask for a warm()');
+    }
     assert.match(m, /if \(warming\) return;/, f);
   }
   // (the pool: built and compiled for the tile, not the loop held; its people given back; kept by release(); a call

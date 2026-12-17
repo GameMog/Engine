@@ -15,6 +15,7 @@ import { createTraffic } from './traffic.js';
 import { createPlayerCar } from './playercar.js';
 import { createSteps } from './steps.js';
 import { createAmbience } from './ambience.js';
+import { createWetStreet } from './wetstreet.js';
 import { createMotors } from './motors.js';
 import { warmCrunch } from './crunch.js';
 import { world } from '../world/index.js'; import { importRetry } from '../net.js';
@@ -26,7 +27,7 @@ export function install(W) {
     W.audio = { ctx: null, bus: null, play() { return null; }, loop() { return NOOP; }, duck() {}, force() {}, unlock() {}, volume() {}, ready: false };
     return;
   }
-  let M = null, E = null, city = null, traffic = null, car = null, steps = null, air = null, unlocked = false;
+  let M = null, E = null, city = null, traffic = null, car = null, steps = null, air = null, wet = null, unlocked = false;
   function ensure() {
     if (M) return M;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -47,6 +48,8 @@ export function install(W) {
       city = createCity(M, E); traffic = createTraffic(M, E); car = createPlayerCar(M, E); steps = createSteps(E);
       // (a Hometown town's own air under the street: its hum, far traffic, the L, the water, the night's lit places: ambience.js)
       try { air = createAmbience(M, E, W); } catch (e) { console.warn('[audio] ambience', e); air = null; }
+      // (a story world whose streets are wet: the rain, and tyres through the water: wetstreet.js)
+      try { wet = createWetStreet(M, W); } catch (e) { console.warn('[audio] wet street', e); wet = null; }
     } catch (e) { console.warn('[audio] no sound:', e); M = null; }
     return M;
   }
@@ -125,6 +128,7 @@ export function install(W) {
     force(name) { ensure(); if (air && /^(train|far|lap|glass)$/.test(name)) air.force(name); else city?.force(name); },
     // (the town's own air, for tests: where it thinks it is, its tracks, its train: ambience.js; null outside a Hometown town)
     get air() { return air; },
+    get wet() { return wet; },
     unlock,
     volume(v) { if (ensure()) M.bus.master.gain.setTargetAtTime(Math.max(0, v), M.now(), 0.05); },
     // (for tests: what is sounding)
@@ -242,7 +246,7 @@ export function install(W) {
         onSidewalk: inCar && !!cm.isPointOnSidewalk?.(c.position.x, c.position.z), self: c, highway: still ? null : app.highwayTraffic,
       });
       // (Goonstown B1, slow motion (W.chaos, wagmi/crash/director.js): the engine's note drops with the game's clock)
-      { const st = carState(dt, cabin), sl = W.chaos && W.time ? W.time.scale : 1; if (sl < 0.98) st.speed *= 0.42 + 0.58 * sl; car.update(dt, st); }
+      { const st = carState(dt, cabin), sl = W.chaos && W.time ? W.time.scale : 1; if (sl < 0.98) st.speed *= 0.42 + 0.58 * sl; if (wet) { wet.update(dt, { inCar: cabin, speed: st.speed, slide: st.slide, self: c, cars: still ? null : tr?.cars, buses: still ? null : tr?.buses, blockers: tr?.blockers }); st.wet = wet.wet; } car.update(dt, st); }
       // his feet (the bones' heights over where he stands)
       const B = W.dan?.bones, onFoot = cm.activeMode === 'person' && P.mesh.visible;
       const fy = (b) => (b ? b.matrixWorld.elements[13] - P.position.y : null);

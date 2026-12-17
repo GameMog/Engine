@@ -74,7 +74,8 @@ export function createPlayerCar(M, E, dest = M.bus.sfx, opt = {}) {
   }
   let revAt = 0;
 
-  // s: { on, speed m/s (signed), throttle -1..1, boost, latAcc m/s^2, slide 0..1, rough 0..1 (kerb, pavement, grass), jolt (a kerb's bump) }
+  // s: { on, speed m/s (signed), throttle -1..1, boost, latAcc m/s^2, slide 0..1, rough 0..1 (kerb, pavement, grass), jolt (a kerb's bump),
+  //   wet 0..1 (a wet street, wetstreet.js: tyres that let go there hiss more than they scream) }
   function update(dt, s) {
     follow(s);
     const want = s.voice || null;
@@ -123,7 +124,7 @@ export function createPlayerCar(M, E, dest = M.bus.sfx, opt = {}) {
     ramp(G.gg.gain, on * Math.min(1, v / 8) * (0.06 + 0.4 * rough) * (1 + 0.15 * ev));
     ramp(G.wbp.frequency, 600 + v * 26); ramp(G.wng.gain, on * 0.2 * v01 * v01 * quiet);
     const slip = Math.min(1, Math.max(0, ((s.latAcc || 0) - 13) / 14)) + braking * Math.min(1, Math.max(0, (v - 10) / 14)) * 0.7 + (launch > 0 ? 0.55 : 0) + (s.slide || 0) + (st.stuck > 0.5 ? 0.6 : 0);
-    ramp(G.sqg.gain, on * 0.55 * Math.min(1, slip), 0.03);
+    ramp(G.sqg.gain, on * 0.55 * Math.min(1, slip) * (1 - 0.35 * (s.wet || 0)), 0.03);
     ramp(G.sb1.frequency, 1800 + 400 * Math.min(1, slip)); ramp(G.sb2.frequency, 3100 + 500 * Math.min(1, slip));
     // the cold gas: bursts while it burns
     gasT -= dt;
