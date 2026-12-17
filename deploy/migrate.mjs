@@ -3357,6 +3357,16 @@ export const MIGRATIONS = [
     run: (db, path) => hwSealRecord(db, path, HW_C552_FROM, { story: true, bodies: HW_C552_BODIES, voices: true }),
   },
   {
+    // 17 Dec, Goonstown, the Mayor cut (the owner, 16 Dec: more action from the first minute to the last, a new Mayor of Goonstown,
+    // no longer than it was): the story of all twenty-one missions and nights rewritten round him (storykit/showcase/hotel-week), his
+    // Goon Zoom shows, chases that turn round on the hunter, 431 new lines (voices) and 271 gone; two new bodies, the Mayor and Gary
+    // (HW_MAYOR_BODIES); the streets at night asked for (cine.streets, cine.chaseCam, cine.neon: the engine's, MogCity goonstown-mayor).
+    // From C5.5.2's world (HW_MAYOR_FROM), which is kept. LINK ONLY as it was
+    id: '2026-12-17-goonstown-mayor',
+    async: true,
+    run: (db, path) => hwSealRecord(db, path, HW_MAYOR_FROM, { story: true, bodies: HW_MAYOR_BODIES, voices: true }),
+  },
+  {
     // 7 Dec, Homecoming Code, the owner: "fix Doug's shoulder flap". deploy/migrations/homecoming-code-3: Doug Halloran's
     // suit sleeves' fins (triangles bound wholly to his upper arms that stood out from the shoulder as he moved) pulled in
     // (HotelWeek/tools/sleevefin.mjs on doug-final), his body and phone body new; the world otherwise as
@@ -3724,6 +3734,8 @@ export const HW_C55_FROM = 'efc1115d69250be8bb7d93389b8f0e2b8ac719e0a1ee68dfd5f1
 export const HW_C551_FROM = '904a34688eef3c4c4fd4723d314087641f25e6f2dd6cc5b3548307468e1202ec'; // (C5.5's world)
 export const HW_C552_FROM = 'cd1f55237788aeedafc024e4ef1d88316310089cd665c2bb54b22ae89d2913b0'; // (C5.5.1's world)
 export const HW_C552_BODIES = ['glb:lucy-c552', 'phone:lucy-c552']; // (Mrs. Navarro's neck: HotelWeek/cast/c55/navneck.mjs)
+export const HW_MAYOR_FROM = 'dea3fdc2790f647de2e2faae8761384e72fa30f90d85777b5181a7c1cedaf99e'; // (C5.5.2's world)
+export const HW_MAYOR_BODIES = ['glb:mayor', 'phone:mayor', 'glb:gary', 'phone:gary']; // (the Mayor of Goonstown; Gary from the City)
 export const HW_C55_BODIES = ['glb:mandi-c55', 'phone:mandi-c55', 'glb:jensen-c55b', 'phone:jensen-c55b', 'glb:duke-c55', 'phone:duke-c55']; // (round 3: Jensen's live hair back (jensen-c55b), Duke's mouth)
 /** Goonstown's card with the supercar's nose clean (2026-12-03-goonstown-cards-r59): r58.1's 2K card (from) and its r59 copy (to). */
 export const GOON_CARDS_R59 = {
