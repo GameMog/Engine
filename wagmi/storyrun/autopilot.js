@@ -308,11 +308,13 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     const dd = gps?.dest, straight = dd ? Math.hypot(x - dd.x, z - dd.z) : Infinity;
     // a long leg: on to its last 110 m
     if (!realPace && inCar() && !jumped && t - Math.max(stepT, legT) > jumpAfter && L > 250 && type !== 'tail' && type !== 'pursuit') { jumped = true; const q = fromEnd(r, 110); putCar(q.x, q.z, q.h); note(`jump ${Math.round(L)} m`); return; }
-    if (!inCar() && !jumped && t - stepT > 1.2 && L > (film() ? 90 : 60) && !(realPace && type === 'stealth')) {
+    if (!inCar() && !jumped && t - stepT > 1.2 && L > 60 && !(realPace && type === 'stealth') && !(film() && L < 90)) { // (in a film he walks up to 90 m himself)
       jumped = true;
       // (landing on his way, short of the end: the first spot back along the route a person can stand on)
       let q = null; for (let back = 12; back <= 40 && !q; back += 2) { const c = fromEnd(r, back); if (footOk(c.x, c.z)) q = c; }
-      if (q) cut(() => { P.position.set(q.x, cm.getGroundHeight(q.x, q.z, 'person'), q.z); P.heading = q.h; note(`walk jump ${Math.round(L)} m`); }); else note('walk jump: nowhere to stand near the end');
+      cut(() => {
+      if (q) { P.position.set(q.x, cm.getGroundHeight(q.x, q.z, 'person'), q.z); P.heading = q.h; note(`walk jump ${Math.round(L)} m`); } else note('walk jump: nowhere to stand near the end');
+      });
       return;
     }
     // a world's tail (no ref): the route ends at the car being followed, so it is kept between the step's ring and its

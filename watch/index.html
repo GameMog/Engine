@@ -110,13 +110,17 @@ body:not(.on) #bar { display: none; }
   function load(why) {
     const id = nextId(); S.cur = id; S.state = 'loading'; S.since = performance.now(); S.beat = performance.now(); S.same = ''; log('load', id, why || '');
     if (!(S.loops === 0 && !S.started2)) card(at(id) === 0 ? 'title' : 'chapter', id); S.started2 = true; $('go').closest('.go').style.visibility = 'hidden'; $('sub').textContent = at(id) === 0 ? 'The film is loading.' : $('sub').textContent;
-    const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock'; f.title = 'Goonstown'; f.tabIndex = -1; f.inert = true; f.src = `/?city=sf&pack=${encodeURIComponent(S.pack)}&movie=1&shell=1&nogate${Q.get('x') || ''}`; S.frame = f; $('stage').replaceChildren(f);
+    drop(S.frame);
+    const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock'; f.title = 'Goonstown'; f.tabIndex = -1; f.inert = true; f.src = `/?city=sf&pack=${encodeURIComponent(S.pack)}&movie=1&shell=1&nogate${Q.get('x') || ''}`; S.frame = f; $('stage').append(f);
   }
+  // (the old chapter let go: its sound closed, its page emptied, then the frame itself)
+  function drop(f) { if (!f) return; try { f.contentWindow.WAGMI?.audio?.ctx?.close?.(); } catch {} try { f.contentWindow.location.replace('about:blank'); } catch {} f.style.visibility = 'hidden'; setTimeout(() => f.remove(), 1500); }
   const again = (why, hard) => { const id = S.cur || nextId(), n = (S.tries[id] = (S.tries[id] || 0) + 1); log('again', id, why, n); if (n >= 3 || hard) { const s = saved(); s.done = [...new Set([...(s.done || []), id])]; keep(s); S.tries[id] = 0; } load(why); };
 
   // ---- told by the game ----
   window.mcWatch = { on(type, d) { S.beat = performance.now(); if (d?.key) S.key = d.key;
-    if (type === 'order' && d.order?.length) { S.order = d.order; LS.set('order', d.order); LS.set('key', S.key); list(); }
+    // (copied: one object of the frame kept here would keep the whole of its game in memory after it is gone)
+    if (type === 'order' && d.order?.length) { S.order = JSON.parse(JSON.stringify(d.order)); LS.set('order', S.order); LS.set('key', S.key); list(); }
     else if (type === 'picture') { if (S.state === 'loading') { S.state = 'playing'; S.since = performance.now(); apply(); uncover(); log('picture', d.id, Math.round(performance.now() / 1000)); } }
     else if (type === 'beat') { if (d.id) S.cur = d.id; S.sound = !!d.sound; const k = [d.id, d.i, d.line, d.at].join(); if (k !== S.same) { S.same = k; S.sameT = performance.now(); } now(d); }
     else if (type === 'dark') $('wait').classList.toggle('on', !!d.on && S.state === 'playing');
@@ -146,6 +150,9 @@ body:not(.on) #bar { display: none; }
   $('shield').addEventListener('click', () => { $('list').classList.remove('on'); }); $('shield').addEventListener('dblclick', full);
   addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (!S.started) { if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); begin(); } } return; }
     if (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); hold(!S.held); } else if (e.code === 'KeyF') full(); else if (e.code === 'KeyS') $('subs').click(); else if (e.code === 'KeyM') $('snd').click(); else if (e.code === 'KeyN') { const n = S.order[at(S.cur) + 1]; jump(n ? n.id : S.order[0]?.id); } });
+
+  // (&flip=<s>: a test, every chapter only that many seconds)
+  const FLIP = +Q.get('flip') || 0; if (FLIP) setInterval(() => { if (S.state === 'playing' && performance.now() - S.since > FLIP * 1000) { S.since = performance.now(); try { game()?.movie?.skipChapter('flip'); } catch {} } }, 1000);
 
   // ---- the screen kept awake; a hidden tab holds the film ----
   const awake = () => { try { if (!document.hidden) navigator.wakeLock?.request?.('screen').catch(() => {}); } catch {} };
