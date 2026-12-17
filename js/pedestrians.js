@@ -1992,6 +1992,23 @@ function makeFoot(side) {
   };
 }
 
+// (Mog City, 17 Dec) How a passer-by carries themselves, from their own number (their seed): everybody walked with the same straight back, the same arms hanging down and the head held
+// dead ahead. A little of everything by person: the back, the chin, the hips, the shoulders, how far each arm swings and bends, how far apart and how turned the feet go, glances around;
+// and some with a hand in a pocket, on a bag's strap, or a phone held up in front of them. Only where a story walks the new way (NYC.gaitNew, wagmi/gait.js); PLAIN is the walk as it was
+const PLAIN = { twist: 1, hips: 1, counter: 1.75, side: 0.8, slouch: 0, chin: 0, look: 0, rate: 0, off: 0, nod: 0, swing: [1, 1], elbow: 0.2, fold: 0.55, abd: 0, wide: 1, toe: 1, hold: [null, null] };
+const HOLDS = { phone: { flex: 0.62, abd: 0.02, elbow: 1.78, twist: 0.5 }, pocket: { flex: -0.16, abd: 0.15, elbow: 0.72, twist: 0.75 }, strap: { flex: 0.42, abd: 0.06, elbow: 2.3, twist: 0.35 } };
+function mannerOf(seed, female, girth) {
+  const r = (k) => { const v = Math.sin(seed * 12.9898 + k * 78.233 + 4.7) * 43758.5453; return v - Math.floor(v); }, mid = (k) => (r(k) + r(k + 31)) / 2; // (0..1; mid: most near the middle)
+  const heavy = Math.max(0, (girth - 1) / 0.15), m = {
+    twist: lerp(0.7, 1.5, mid(1)), hips: (female ? lerp(1.3, 2.7, mid(2)) : lerp(0.7, 1.7, mid(2))) + heavy * 0.4, counter: lerp(1.4, 2.5, mid(3)), side: lerp(0.4, 1.5, mid(4)) - heavy * 0.5,
+    slouch: lerp(-0.05, 0.17, r(5) * r(6)) , chin: lerp(-0.07, 0.12, mid(7)), look: lerp(0.15, 0.75, r(8)), rate: lerp(0.35, 0.7, r(9)), off: r(10) * 40, nod: lerp(0.005, 0.03, r(11)),
+    swing: [lerp(0.6, 1.75, mid(12)), lerp(0.6, 1.75, mid(13))], elbow: lerp(0.12, 0.5, r(14) * r(15) + 0.12), fold: lerp(0.5, 1.5, r(16)), abd: lerp(-0.04, 0.09, r(17)), wide: female ? lerp(0.35, 0.95, mid(18)) : lerp(0.75, 1.5, mid(18)), toe: lerp(0.2, 2.6, r(19)), hold: [null, null]
+  };
+  const h = r(20), i = r(21) < 0.7 ? 1 : 0; // (the right hand more often)
+  if (h < 0.13) { m.hold[i] = HOLDS.phone; m.chin += 0.34; m.slouch += 0.05; m.look *= 0.2; } else if (h < 0.28) m.hold[i] = HOLDS.pocket; else if (h < 0.34) m.hold = [HOLDS.pocket, HOLDS.pocket]; else if (h < 0.41) m.hold[i] = HOLDS.strap;
+  return m;
+}
+
 class PersonRig {
   /**
    * @param {object} o - seed (dresses them), scale (height / 1.75 m), female, girth (build, ~0.9-1.15),
@@ -2026,6 +2043,12 @@ class PersonRig {
     // (round 3) how loose this person's arms are in a cheer or a dance (0.8 .. 1.2)
     const hv = Math.sin(seed * 41.37 + 3.1) * 43758.5453;
     this.armLoose = 0.8 + 0.4 * (hv - Math.floor(hv));
+    this.manner = mannerOf(seed, this.female, girth);
+  }
+
+  // (how they carry themselves: their own way, or everybody's as it was)
+  get m() {
+    return window.NYC.gaitNew === true ? this.manner : PLAIN;
   }
 
   get legLength() {
@@ -2046,7 +2069,7 @@ class PersonRig {
       foot.px = _v.x;
       foot.pz = _v.z;
       foot.py = ground(owner, _v.x, _v.z);
-      foot.yaw = yaw + foot.side * GAIT.toeOut;
+      foot.yaw = yaw + foot.side * GAIT.toeOut * this.m.toe;
       foot.swing = false;
       foot.pitch = foot.toe = 0;
       foot.contact = 1;
@@ -2058,7 +2081,7 @@ class PersonRig {
   }
 
   restPoint(foot, x, z, yaw, out) {
-    const d = foot.side * GAIT.spread * this.s;
+    const d = foot.side * GAIT.spread * this.m.wide * this.s;
     return out.set(x + Math.cos(yaw) * d, 0, z - Math.sin(yaw) * d);
   }
 
@@ -2120,7 +2143,7 @@ class PersonRig {
         foot.px = _v.x;
         foot.pz = _v.z;
         foot.py = ground(owner, _v.x, _v.z) + air * 0.85 + 0.04 * s;
-        foot.yaw = this.yaw + foot.side * GAIT.toeOut;
+        foot.yaw = this.yaw + foot.side * GAIT.toeOut * this.m.toe;
         foot.contact = 0;
         this.footAnkle(foot, 0.25, HEEL);
         foot.toe = 0;
@@ -2143,7 +2166,7 @@ class PersonRig {
       for (const foot of this.feet) {
         this.restPoint(foot, x, z, this.yaw, _v);
         if (Math.hypot(foot.px - _v.x, foot.pz - _v.z) > 0.07 * s) unsettled = true;
-        if (Math.abs(wrap(foot.yaw - this.yaw - foot.side * GAIT.toeOut)) > 0.25) unsettled = true;
+        if (Math.abs(wrap(foot.yaw - this.yaw - foot.side * GAIT.toeOut * this.m.toe)) > 0.25) unsettled = true;
         if (foot.swing) unsettled = true;
       }
       if (unsettled) f = GAIT.minCadence;
@@ -2190,11 +2213,11 @@ class PersonRig {
         const sn = Math.sin(yawPred);
         const cs = Math.cos(yawPred);
         const lead = fwdSpeed * tStance * landFrac;
-        const lat = foot.side * GAIT.spread * s;
+        const lat = foot.side * GAIT.spread * this.m.wide * s;
         foot.tx = x + this.vx * tRem + sn * lead + cs * lat;
         foot.tz = z + this.vz * tRem + cs * lead - sn * lat;
         foot.ty = ground(owner, foot.tx, foot.tz);
-        foot.tyaw = yawPred + foot.side * GAIT.toeOut;
+        foot.tyaw = yawPred + foot.side * GAIT.toeOut * this.m.toe;
 
         // Landing pose (heel strike), then the swing from the lift-off pose to it
         const sx = foot.px, sy = foot.py, sz = foot.pz, syaw = foot.yaw;
@@ -2259,8 +2282,9 @@ class PersonRig {
     const swayTarget = cSum > 0.01 ? ((left.contact * latL + right.contact * latR) / cSum) * 0.42 * g * (1 - run * 0.6) : 0;
     this.sway += (swayTarget - this.sway) * (1 - Math.exp(-dt / 0.12));
 
-    this.pelvisYaw = Math.max(-0.13, Math.min(0.13, -0.13 * spreadF * g));
-    this.pelvisRoll = 0.045 * g * (left.contact - right.contact) * (1 - run * 0.5);
+    const M = this.m;
+    this.pelvisYaw = Math.max(-0.13, Math.min(0.13, -0.13 * spreadF * g)) * M.twist;
+    this.pelvisRoll = 0.045 * M.hips * g * (left.contact - right.contact) * (1 - run * 0.5);
     this.pelvisTilt = 0.035 + 0.035 * g + 0.12 * run;
     this.spreadF = spreadF;
     this.setPelvisRotation();
@@ -2368,15 +2392,18 @@ class PersonRig {
     // Chest counter-rotates against the pelvis, leans into the walk; the head stays level, looking ahead
     const idle = 1 - g;
     const breathe = Math.sin(this.time * 1.7) * 0.008 * idle;
+    const M = this.m;
     _qChest.copy(_qPelvis)
-      .multiply(qY(_q, -1.75 * this.pelvisYaw))
-      .multiply(qX(_q, 0.015 + 0.03 * g + 0.14 * run + breathe))
-      .multiply(qZ(_q, -0.8 * this.pelvisRoll));
+      .multiply(qY(_q, -M.counter * this.pelvisYaw))
+      .multiply(qX(_q, 0.015 + 0.03 * g + 0.14 * run + breathe + M.slouch * (1 - 0.6 * run)))
+      .multiply(qZ(_q, -M.side * this.pelvisRoll));
     _chest.copy(j[BONE.CHEST]).sub(j[BONE.PELVIS]).multiplyScalar(s).applyQuaternion(_qPelvis).add(_pelvis);
     this.writeBone(BONE.CHEST, _qChest, _chest);
 
-    const look = Math.sin(this.time * 0.37 + this.seed) * 0.25 * idle * idle;
-    qY(_qa, yaw + look).multiply(qX(_q, 0.05 - 0.1 * run));
+    let look = Math.sin(this.time * 0.37 + this.seed) * 0.25 * idle * idle;
+    // (a glance to a side now and then as they go, and back ahead; the head a touch down at each step)
+    if (M.look) { const a = this.time * M.rate + M.off, n = Math.sin(a) * 0.62 + Math.sin(a * 2.17 + 1.3) * 0.5; look += M.look * n * n * n * g * (1 - run); }
+    qY(_qa, yaw + look).multiply(qX(_q, 0.05 - 0.1 * run + M.chin * (1 - run) + M.nod * g * Math.sin(this.phase * Math.PI * 4)));
     _v.copy(j[BONE.HEAD]).sub(j[BONE.CHEST]).multiplyScalar(s).applyQuaternion(_qChest).add(_chest);
     this.writeBone(BONE.HEAD, _qa, _v);
 
@@ -2384,12 +2411,14 @@ class PersonRig {
     const swingAmp = 0.42 * this.armSwing * g * (1 + run * 0.6);
     for (let i = 0; i < 2; i++) {
       const side = SIDES[i];
-      const flex = 0.06 - side * this.spreadF * swingAmp + idle * 0.02;
-      const abduction = 0.1 + (this.girth - 1) * 0.35 + run * 0.08;
+      const hold = M.hold[i], hw = hold ? 1 - run : 0; // (a hand that is busy: a phone, a pocket, a strap; let go to run)
+      const flex = lerp(0.06 - side * this.spreadF * swingAmp * M.swing[i] + idle * 0.02, hold ? hold.flex + 0.05 * this.spreadF * -side : 0, hw);
+      const abduction = lerp(0.1 + (this.girth - 1) * 0.35 + run * 0.08 + M.abd, hold ? hold.abd + 0.06 + (this.girth - 1) * 0.35 : 0, hw);
       _shoulder.copy(j[LIMB.upperArm[i]]).sub(j[BONE.CHEST]).multiplyScalar(s).applyQuaternion(_qChest).add(_chest);
       _qUpper.copy(_qChest).multiply(qZ(_q, side * (abduction - ARM_BIND_ABDUCTION))).multiply(qX(_q, -flex));
+      if (hw > 0) _qUpper.multiply(qY(_q, -side * hold.twist * hw));
       this.writeBone(LIMB.upperArm[i], _qUpper, _shoulder);
-      const elbow = 0.2 + 0.55 * Math.max(0, flex) + 0.1 * g + run * 1.05;
+      const elbow = lerp(M.elbow + M.fold * Math.max(0, flex) + 0.1 * g + run * 1.05, hold ? hold.elbow : 0, hw);
       _v.copy(j[LIMB.forearm[i]]).sub(j[LIMB.upperArm[i]]).multiplyScalar(s).applyQuaternion(_qUpper).add(_shoulder);
       _q2.copy(_qUpper).multiply(qX(_q, -elbow));
       this.writeBone(LIMB.forearm[i], _q2, _v);

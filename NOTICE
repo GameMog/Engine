@@ -99,6 +99,10 @@ and "make_a_call_01" (https://www.tripo3d.ai), generated on the owner's paid Tri
 paid-plan output belongs to the user, commercial use allowed), retargeted onto Dan's rig; the walk with a
 procedural arm swing. The 'ual' walk style (walkUal) is Quaternius's Universal Animation Library
 (Standard) Walk_Loop, CC0 1.0 (https://quaternius.com), retargeted the same way.
+assets/anim/loco-gaits.glb (a world with gaits: 2): the same pack with a person's recorded run and jog in place of the
+preset's: CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), trials 09_10 (the run, the sprint made from
+it, and the jog the game makes from it) and 16_35 (a second jog), free for all uses, not to be resold as data; made one
+even stride each, retargeted the same way. The database was created with funding from NSF EIA-0196217.
 
 
 Bandai Namco Research Motion Dataset (motion capture)

@@ -31,6 +31,7 @@ import { tileHand } from './tilehands.js';
 import { armTo } from '../mission/m3-set.js';
 import { subLine } from '../face.js';
 import { gaitPace } from '../retarget.js';
+import { pathAt, paceAt } from '../gait.js';
 import { setScene as rigScene, charLook } from './charlight.js';
 import { relightSet } from './cinegrade.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
@@ -991,6 +992,18 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     P.blob.scale.set(Math.max(0.45, Math.sqrt(l1) * 2.9 + 0.3) / 0.9, Math.max(0.4, Math.sqrt(l2) * 2.9 + 0.25) / 0.9, 1);
     P.blob.material.opacity = Math.min(1, 0.7 + 0.3 * low);
   }
+  // (a body with its own gait, wagmi/gait.js: it turns to the way it goes over time, its feet stepping round (footlock.js), gets going and pulls up
+  // over half a second, its legs at the pace it has at that moment; the same place at the same time as the plain walk below)
+  const turnBy = (f, h, rate, dt) => { const d = Math.atan2(Math.sin(h - f.root.rotation.y), Math.cos(h - f.root.rotation.y)); f.root.rotation.y += Math.sign(d) * Math.min(Math.abs(d), rate * dt); f.heading = f.root.rotation.y; return Math.abs(d); };
+  function walkOwn(S, P, w, t, dt) {
+    const f = P.fig, el = t - w.t0; if (el < 0) return; const dx = w.to[0] - w.from[0], dz = w.to[1] - w.from[1], D = Math.hypot(dx, dz), hw = Math.atan2(dx, dz) + (w.back ? PI : 0), T = w.secs || 3;
+    if (w.lead == null) { const d = Math.abs(Math.atan2(Math.sin(hw - f.root.rotation.y), Math.cos(hw - f.root.rotation.y))); w.lead = Math.min(T * 0.25, Math.max(0, d - 0.35) / 3.6 * 0.7); }
+    const p = pathAt(D, T - w.lead, el - w.lead), pc = paceAt(p.v, f.gait.gaits, f.gait.s), n = p.v > 2.3 && !w.clip ? 'jog' : w.clip || 'walk';
+    if (!w.going && el < T) { w.going = true; blend(P, n, 0.22); }
+    turnBy(f, hw, 3.6, dt); const x = w.from[0] + (dx / (D || 1)) * p.s, z = w.from[1] + (dz / (D || 1)) * p.s; f.root.position.x = x; f.root.position.z = z; if (P.blob) { P.blob.position.x = x; P.blob.position.z = z; }
+    const g = f.gait.gaits[n]; if (P.action && g) { const fq = Math.max(0.35, pc.f || 0.35); P.action.setEffectiveTimeScale((w.back ? -1 : 1) * fq * (g.secs / g.strides)); f.step = { at: performance.now(), k: Math.max(0.12, Math.min(1.24, p.v / (fq * g.speed * (g.secs / g.strides)))), a: (p.v - (w.lv || 0)) / Math.max(1e-3, dt) }; } w.lv = p.v;
+    if (el >= T) { w.going = false; P.x = w.to[0]; P.z = w.to[1]; P.walk = null; P.hugT0 = t; f.step = null; if (w.then) P.pose = w.then; P.h = typeof P.face === 'number' ? heading(S, P) : f.root.rotation.y; P.turnTo = P.h; pose(S, P, 0.4); for (const Q of S.people.values()) if (typeof Q.face === 'string' && !Q.walk) { Q.h = heading(S, Q); Q.fig.root.rotation.y = Q.h; Q.fig.heading = Q.h; } }
+  }
   function update(S) {
     // (a call's tile or the car screen's picture only: a cutscene's set has its own hand-over, use(), and a set built
     // behind the dip for the next scene takes the hero's double into it to compile him there)
@@ -1007,8 +1020,10 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     if (!held) S.clock = (S.clock || 0) + dt;
     const t = S.clock || 0;
     for (const P of S.people.values()) {
+      if (P.turnTo != null && !P.walk && P.fig && turnBy(P.fig, P.turnTo, 2.8, dt) < 0.01) P.turnTo = null; // (arrived: round to where the scene has them face)
       const w = P.walk; if (!w || !w.to) continue;
       if (w.t0 == null) { w.t0 = t + (w.after || 0); w.from = [P.x, P.z]; w.going = false; }
+      if (P.fig.gait?.gaits.walk) { walkOwn(S, P, w, t, dt); continue; }
       const k = Math.min(1, Math.max(0, (t - w.t0) / (w.secs || 3)));
       if (k > 0 && !w.going && k < 1) { w.going = true; blend(P, w.clip || 'walk', 0.25); }
       // (the gait at the walk's own pace on their legs, so the planted foot stays put: wagmi/retarget.js gaitPace)

@@ -525,6 +525,8 @@ export async function load() {
     if (PEOPLE_LOOKS.includes(def.look) && globalThis.window?.NYC) globalThis.window.NYC.charLook = def.look;
     // (its people drawn the new way (17 Dec: their eyes, hair and cloth, polish.js) where the world carries its lines' faces; every other world's as they were)
     if (globalThis.window?.NYC) globalThis.window.NYC.peopleNew = typeof def.faces === 'string';
+    // (how its people walk and run: gaits: 2, the recorded run, each person's own walk, gait.js, and passers-by with a manner of their own who see each other, js/pedestrians.js, street/crowd.js)
+    if (globalThis.window?.NYC) { const q = globalThis.location?.search || '', two = def.gaits === 2 && !/[?&](layers=0|gait=(1|classic))\b/.test(q); globalThis.window.NYC.gaits = two ? 2 : 1; globalThis.window.NYC.gaitNew = two; }
   } catch (err) { out.why = String(err.message || err); }
   if (!out.ok) { console.warn('[storyrun] world refused:', out.why); hostError('load', `the world did not load: ${out.why}`); plainTitle(); try { globalThis.window?.mcTitleMusic?.stop(1.5); } catch {} return out; }
   if (phoneBodies()) out.phoneBodies = usePhoneBodies(out.def);
@@ -557,6 +559,7 @@ export async function load() {
       // (s2q2: the hero's own arm hang, his cast entry's `hang`, read by retarget.js danOn off the GLTF)
       if (hero.hang && typeof hero.hang === 'object') g.userData.hwHang = hero.hang;
       if (hero.poseFix && typeof hero.poseFix === 'object') g.userData.hwPoseFix = hero.poseFix;
+      if (hero.gait) g.userData.hwGait = hero.gait; // (his own way of walking: wagmi/gait.js)
       g.animations = heroClips(onBody ? onBody(dan, g) : dan.animations, g.animations, heroOwnOf(g));
       // (the skin under the clothes not drawn, as the cast's: wardrobe.js coverSkin)
       try { g.scene.updateMatrixWorld(true); const Wd = await importRetry(() => import('./wardrobe.js')); Wd.coverSkin(g.scene); Wd.coverCloth?.(g.scene); if (hero.brows) Wd.tintBrows(g.scene, hero.brows); if (hero.hair) Wd.tintHair?.(g.scene, hero.hair); } catch (err) { console.warn('[storyrun] hero cover', err); }

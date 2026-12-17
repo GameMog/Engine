@@ -27,6 +27,7 @@
 // &realpace=1: a player's pace, to time what is timed to one (a call waiting `at` s into a drive): no leg, tail or convoy
 // jumped, the cruise 20 m/s (45 mph) where it is 15.
 //   startAutopilot(W, runner, { missionSecs, onTimeout, onUnreachable, reach, realPace }) -> { stop(), log, cheats }
+import { gaitNew } from '../gait.js';
 import * as THREE from 'three/webgpu';
 import { world } from '../world/index.js';
 import { noRoute } from './noroute.js';
@@ -82,6 +83,7 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     for (let i = bi; i < r.length && left > 0; i++) { const L = Math.hypot(r[i][0] - px, r[i][1] - pz); if (L >= left) { px += (r[i][0] - px) / L * left; pz += (r[i][1] - pz) / L * left; left = 0; } else { left -= L; px = r[i][0]; pz = r[i][1]; } }
     return { x: px, z: pz };
   }
+  const _lens = new THREE.Vector3();
   function steerTo(tx, tz, vt) {
     const e = cm.getActiveEntity(), want = Math.atan2(tx - e.position.x, tz - e.position.z), err = wrapA(want - e.heading);
     if (inCar()) {
@@ -91,6 +93,12 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
       cm.setTouchInput('forward', v < slow ? 0.85 : 0); cm.setTouchInput('backward', v > slow + 1.5 ? (v > slow + 5 ? 1 : 0.6) : 0);
       // (on a horse W alone is a trot: a gallop (Shift) wherever the pace wanted is past it, as a rider would)
       if (car.kind === 'horse') cm.setTouchInput('boost', slow > (car.topSpeed || 4.5) + 1 && Math.abs(err) < 0.6 ? 1 : 0);
+    } else if (gaitNew()) {
+      // (the new way, wagmi/gait.js: sent by the stick, as a player sends him, the way seen from the lens. He was moved here as well as by the controller, twice a frame: the street
+      // went by at twice the pace of his legs, and in a fight he floated at his man in his guard)
+      const lens = (cm.cameraSystem || window.__NYC_APP?.cameraSystem)?.camera, w = lens ? lens.getWorldDirection(_lens) : null, r = wrapA(want - (w ? Math.atan2(w.x, w.z) : e.heading));
+      const v = Math.min(footSp, vt > 0 ? Math.max(1.4, vt) : footSp), m = v <= 1.7 ? (0.5 * v) / 1.7 : Math.min(1, 0.5 + (0.5 * (v - 1.7)) / 2.7), f = Math.cos(r) * m, s = -Math.sin(r) * m;
+      cm.setTouchInput('forward', Math.max(0, f)); cm.setTouchInput('backward', Math.max(0, -f)); cm.setTouchInput('right', Math.max(0, s)); cm.setTouchInput('left', Math.max(0, -s)); cm.setTouchInput('boost', 0);
     } else {
       // (on foot the controller walks the way the camera faces, which lags a turn: he is walked along the route
       // himself, at a jog, with the city's collision and his speed set so his gait plays)
@@ -195,8 +203,10 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
       }
       // (a creature's body is bigger than a man's: his reach from its middle grows with it)
       const rr = n.creature ? (n.T?.radius || 0.5) : 0;
-      if (nd > 2.2 + rr) steerTo(n.pos.x, n.pos.z, 4); else { release(); P.heading = Math.atan2(n.pos.x - P.position.x, n.pos.z - P.position.z); }
-      if (t - lastStrike > 0.35 && nd < 3 + rr) { lastStrike = t; combat.debug?.press?.(Math.random() < 0.25 ? 'heavy' : 'strike'); }
+      // (the new way: up to where his blows begin, on his own feet; the fight turns him itself, and a strike runs the last of it in)
+      const near = gaitNew() ? 3.2 : 2.2;
+      if (nd > near + rr) steerTo(n.pos.x, n.pos.z, 4); else { release(); if (!gaitNew()) P.heading = Math.atan2(n.pos.x - P.position.x, n.pos.z - P.position.z); }
+      if (t - lastStrike > 0.35 && nd < (gaitNew() ? 5 : 3) + rr) { lastStrike = t; combat.debug?.press?.(Math.random() < 0.25 ? 'heavy' : 'strike'); }
       // (the clock for the assist starts once he is up to them: a lair's boss is walked up to and fought a while first)
       if (!fightT && (!n.creature || nd < 5 + rr || t - stepT > 25)) fightT = t;
       if (!fightT) return;
@@ -277,7 +287,7 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
       r = nr.route;
     } else noRouteOf.step({ t, key, route: r, target: null, pos: P.position });
     const e = cm.getActiveEntity(), x = e.position.x, z = e.position.z, L = lenOf(r);
-    footSp = 3.6;
+    footSp = gaitNew() ? 4.4 : 3.6; // (the new way: the recorded run's own pace)
     // (&realpace: a stealth on foot is sneaked as a player sneaks it, not jogged and jumped: at a walk (1.7 m/s), and
     // stopped while a lookout's cone (m2-stealth.js: 15 m, 41 degrees each side) takes in the next steps, 10 s at most
     // for each wait, so it is timed as a player would play it. The runner keeps the test drive unseen whatever it does.)

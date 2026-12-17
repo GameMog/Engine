@@ -20,6 +20,7 @@
 // Off with ?retarget=0 (the clips as they were, for comparison). A body that asks for it then has its seated and phone
 // takes put right for its own build (pose-fix.js: Mandi's sit, sitTalk, phone and phoneCall; off with ?posefix=0).
 import { poseFixOf, fixPoses } from './pose-fix.js';
+import { gaitSet, gaitNew } from './gait.js';
 
 // Dan's gaits and the speed each was captured at on his legs (m/s; wagmi/game.js GAITS): a body walked along a path at
 // v plays its gait at v / (speed x its legRatio), so its planted foot stays put (sets.js, runner.js walks)
@@ -36,6 +37,8 @@ export function gaitPace(clip, v, legRatio = 1) { const sp = gaitSpeed(clip); re
 // sprint and idle stay Dan's. Its speed (the planted foot's, on
 // his legs) travels in its extras (loco.speed). loadLoco(loadGLB) once before Dan's clips are read; ?gait=classic: off
 export const LOCO_URL = 'assets/anim/loco-walk.glb';
+export const GAITS_URL = 'assets/anim/loco-gaits.glb';
+const locoUrl = () => (gaitNew() && !/[?&]loco=1\b/.test(globalThis.location?.search || '') ? GAITS_URL : LOCO_URL);
 // the gaits by speed: the pack's list (no jog of its own: the walk blends straight into the run), else Dan's
 export const gaitNames = () => LOCO?.gaits || ['idle', 'walk', 'jog', 'run', 'sprint'];
 // a walk style: a cast entry's walk naming one of these plays its clip as their walk (Mandi's sheet: posture.walk
@@ -44,7 +47,7 @@ export const gaitNames = () => LOCO?.gaits || ['idle', 'walk', 'jog', 'run', 'sp
 export const WALK_STYLES = new Map([['swagger', 'swagger'], ['ual', 'walkUal']]);
 const styledCache = new WeakMap();
 export function walkStyled(THREE, clips, style) {
-  const name = style && WALK_STYLES.get(style); if (!name) return clips;
+  const name = style && WALK_STYLES.get(style); if (!name || clips.own) return clips; // (own: a body with its own gait, gait.js)
   let per = styledCache.get(clips); if (!per) styledCache.set(clips, (per = new Map()));
   if (!per.has(style)) { const st = clips.find((c) => c.name === name); per.set(style, st ? clips.map((c) => { if (c.name !== 'walk') return c; const k = st.clone(); k.name = 'walk'; return k; }) : clips); }
   return per.get(style);
@@ -53,7 +56,7 @@ export const walkSpeedOf = (style) => (style && WALK_STYLES.has(style) && LOCO?.
 let LOCO = null, locoP = null;
 export function loadLoco(loadGLB) {
   if (!gaitOn()) return Promise.resolve(null);
-  return (locoP ||= loadGLB(LOCO_URL).then((g) => { const x = g.parser?.json?.asset?.extras?.loco || {}; LOCO = { clips: g.animations, speed: x.speed || {}, gaits: Array.isArray(x.gaits) ? x.gaits : null }; return LOCO; }, (err) => { console.warn('[retarget] loco', err); return null; }));
+  return (locoP ||= loadGLB(locoUrl()).catch(() => loadGLB(LOCO_URL)).then((g) => { const x = g.parser?.json?.asset?.extras?.loco || {}; LOCO = { clips: g.animations, speed: x.speed || {}, gaits: Array.isArray(x.gaits) ? x.gaits : null, rec: Array.isArray(x.gaits) && x.gaits.includes('sprint') }; return LOCO; }, (err) => { console.warn('[retarget] loco', err); return null; }));
 }
 
 // the long bones and the joint each one points at
@@ -225,7 +228,7 @@ const rigCached = (THREE, g) => { if (!rigs.has(g)) rigs.set(g, rigOf(THREE, g.s
 export function danOn(THREE, danGltf, bodyGltf, clips = danClips(THREE, danGltf.animations), opt = {}) {
   if (!opt.hang && bodyGltf?.userData?.hwHang) opt = { ...opt, hang: bodyGltf.userData.hwHang };
   let per0 = cache.get(bodyGltf); if (!per0) cache.set(bodyGltf, (per0 = new Map()));
-  const hk = opt.hang ? JSON.stringify(opt.hang) : ''; let per = per0.get(hk); if (!per) per0.set(hk, (per = new WeakMap()));
+  const gs = gaitNew() && gaitOn() && (opt.gait || bodyGltf?.userData?.hwGait) || null, hk = (opt.hang ? JSON.stringify(opt.hang) : '') + (gs ? JSON.stringify(gs) : ''); let per = per0.get(hk); if (!per) per0.set(hk, (per = new WeakMap()));
   if (per.has(clips)) return per.get(clips);
   let out = { clips, legRatio: 1, rootScale: 1, deg: {}, on: false };
   try {
@@ -249,6 +252,8 @@ export function danOn(THREE, danGltf, bodyGltf, clips = danClips(THREE, danGltf.
       // skirt; a body fitted offline brings its own, opt.hang)
       try { rc = hangArms(THREE, rc, opt.hang && typeof opt.hang === 'object' ? opt.hang : FORGED_HANG); } catch (err) { console.warn('[retarget] forged hang', err); }
       out = { clips: rc, legRatio, rootScale, deg, on: true, poseFix: fix };
+      // (a person's own gait, where their cast entry has one: the walk and the run rewritten on this body, a jog made: gait.js)
+      if (gs) try { const g = gaitSet(THREE, bodyGltf.scene, dst, rc, gs, { rec: !!LOCO?.rec, ...(opt.gaitOpt || {}) }); if (g) { g.clips.own = true; out.clips = g.clips; out.gait = bodyGltf.userData.gaitSet = g; } } catch (err) { console.warn('[retarget] gait', err); }
     }
   } catch (err) { console.warn('[retarget]', err); }
   per.set(clips, out);

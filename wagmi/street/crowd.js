@@ -9,6 +9,7 @@
 import * as THREE from 'three/webgpu';
 import { Thrown } from './thrown.js';
 import { world } from '../world/index.js';
+import { giveWay, sortSides } from './give-way.js';
 
 const MAX = 560; // the crowd's own people (and up to EXTRA taken over from the city's when knocked down)
 const EXTRA = 48;
@@ -235,7 +236,8 @@ export function createCrowd(W) {
   // a lane in from the curb, mostly keeping to the right of the way they walk (two flows that pass each other)
   function laneFor(p) {
     const [lo, hi] = band(p.b, p.k), mid = (lo + hi) * 0.5;
-    const S = sidesOf(p.b)[p.k], curbRight = (S.ux * S.nz - S.uz * S.nx) * p.dir > 0;
+    // (the curb is on their right where this is under 0: the people kept to the left of the walk. Mended where they walk the new way, NYC.gaitNew; every other world's as it was)
+    const S = sidesOf(p.b)[p.k], curbRight = ((S.ux * S.nz - S.uz * S.nx) * p.dir > 0) !== (window.NYC.gaitNew === true);
     return (curbRight === (Math.random() < 0.85)) ? rand(lo, mid) : rand(mid, hi);
   }
 
@@ -360,6 +362,8 @@ export function createCrowd(W) {
       p.a = Math.min(a1, Math.max(a0, p.a));
       // (not on someone's heels: no one else on this side within GAP of here along it, in about the same lane)
       if (TOWN && people.some((q) => q !== p && q.placed && q.b === n.b && q.k === k && Math.abs(q.a - p.a) < GAP && Math.abs(q.o - p.o) < 1.1)) continue;
+      // (and where they walk the new way: not inside somebody)
+      if (!TOWN && window.NYC.gaitNew === true && people.some((q) => q !== p && q.placed && q.b === n.b && q.k === k && Math.abs(q.a - p.a) < 1 && Math.abs(q.o - p.o) < 0.8)) continue;
       laneXZ(p);
       // (r2: and on its sidewalk here, not where the side's runs out (a drive, a lawn's edge))
       if (MASK && !world.sidewalkAt(p.x, p.z)) continue;
@@ -414,12 +418,14 @@ export function createCrowd(W) {
     if (p.state !== 'flee' && Math.random() < 0.62) {
       const key = `${p.b.id}:${p.k}:${p.dir}`;
       let q = corners.get(key); if (!q) corners.set(key, (q = []));
-      const slot = q.length;
+      // (each a place of their own there: the first that is free, half a step more between them where they walk the new way, NYC.gaitNew. Counted by how many wait, two had one place
+      // as soon as somebody had left)
+      const own = window.NYC.gaitNew === true, used = own ? new Set(q.map((x) => x.cross?.slot)) : null; let slot = q.length; if (own) { slot = 0; while (used.has(slot)) slot++; }
       if (slot < 16) {
         // (in rows of four along the crosswalk's stripes, 0.7 to 2.4 m in from the line of the curb they walked)
-        const line = 0.75 + (slot % 4) * 0.5 + rand(-0.08, 0.08), back = Math.floor(slot / 4) * 0.62 + rand(0, 0.15);
+        const line = 0.75 + (slot % 4) * (own ? 0.62 : 0.5) + rand(-0.08, 0.08), back = Math.floor(slot / 4) * (own ? 0.74 : 0.62) + rand(0, 0.15);
         const c = across(p, line);
-        if (c) { c.key = key; c.back = back; p.cross = c; p.state = 'wait'; p.t = 0; q.push(p); return; }
+        if (c) { c.key = key; c.back = back; c.slot = slot; p.cross = c; p.state = 'wait'; p.t = 0; q.push(p); return; }
       }
     }
     // round the corner: onto the next side (past any too short to walk at this o; r2: in a town, past any with no
@@ -539,6 +545,7 @@ export function createCrowd(W) {
     let budget = jump ? Infinity : 10;
     occ.clear();
     for (const p of people) if (p.placed && !p.body) occAdd(p);
+    if (window.NYC.gaitNew === true) sortSides(people, by); else if (by.size) by.clear();
     drawn.begin();
     for (const p of enabled ? people : []) {
       // placed somewhere near, kept near where he's headed (those left behind out of sight put back ahead), kept out
@@ -578,6 +585,10 @@ export function createCrowd(W) {
     }
     drawn.end();
   }
+
+  // (17 Dec: they see each other where a story's people walk the new way, NYC.gaitNew: street/give-way.js)
+  const by = new Map();
+  const roomFor = (p, S, sp) => { const [lo, hi] = band(p.b, p.k); return giveWay(p, by.get(p.b)?.[p.k], lo, hi, sp, (S.ux * S.nz - S.uz * S.nx) * p.dir > 0 ? 1 : -1); };
 
   function step(p, dt) {
     if (p.body) {
@@ -641,6 +652,7 @@ export function createCrowd(W) {
     // walking (or running from something) along the lane
     let sp = p.walk;
     if (p.state === 'flee') { sp = p.run; p.flee -= dt; if (p.flee <= 0) p.state = 'walk'; }
+    else if (by.size) sp = roomFor(p, S, sp);
     p.v += (sp - p.v) * Math.min(1, dt * (p.state === 'flee' ? 4 : 1.5));
     p.a += p.dir * p.v * dt;
     // round the street furniture ahead: over to whichever side of it has room

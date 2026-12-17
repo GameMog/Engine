@@ -26,6 +26,7 @@ import { unhang, DAN_CLIPS } from './pack.js';
 import { danOn, loadLoco, walkStyled, walkSpeedOf } from '../retarget.js';
 import { polishBody, matchNeck } from './polish.js'; import { importRetry } from '../net.js';
 import { createFootLock, FOOTLOCK } from '../footlock.js';
+import { createGait, downAt, Spring } from '../gait.js';
 import { createShoulders } from '../shoulders.js';
 import { createSeatHold } from './seathold.js';
 import { armTo } from '../mission/m3-set.js';
@@ -294,7 +295,7 @@ export function createCast(W, world) {
     const bones = {}; inner.traverse((o) => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(inner);
     const own = g.animations.slice(), names = new Set(own.map((a) => a.name)), suit = !!(nat && nat[2]);
-    let legRatio = 1, walkSp = 1;
+    let legRatio = 1, walkSp = 1, gait = null;
     // (a Suit moves as the fight's Suits do: their pack, Dan's clips retargeted onto thug.glb's rig (combat/index.js),
     // a name of Dan's played as its Suit clip, standing by default: Dan's own clips only move a Suit's head (the rigs share
     // no other bone name), which left him in the rig's bind pose)
@@ -308,13 +309,14 @@ export function createCast(W, world) {
       if (!nat && c.hang && typeof c.hang === 'object') g.userData.hwHang = c.hang;
       // (hwfix3: the body's own pose fixes, a world's cast field `poseFix` ({ '*': 'hands' }: relaxed fingers), read by danOn)
       if (!nat && !hp && c.poseFix && typeof c.poseFix === 'object') g.userData.hwPoseFix = c.poseFix;
+      if (!nat && c.gait) g.userData.hwGait = c.gait; // (their own way of walking: wagmi/gait.js)
       const dan = await clipsOfDan(), rt = dan && !nat ? danOn(THREE, dan, g) : null;
-      if (rt) legRatio = rt.legRatio;
+      if (rt) legRatio = rt.legRatio; gait = rt?.gait || null; if (gait && arm && arm !== inner) arm.position.y = gait.y0; gait?.toes(inner); // (as high as its gait was made for: the hero's double is a copy of his own body, which game.js has already lifted once)
       // (their walk style, when their entry's walk names one: retarget.js WALK_STYLES)
       const up = rt && Number.isFinite(c.soles) ? Math.max(-0.05, Math.min(0.2, c.soles)) : 0; // (cast `soles`: this body's soles on the floor)
-      const onFloor = (a) => { if (!up) return a; const k = a.clone(); for (const t of k.tracks) if (t.name === 'root.position') t.values = Float32Array.from(t.values, (x, i) => (i % 3 === 1 ? x + up : x)); return k; };
+      const onFloor = (a) => { if (!up) return a; if (a.userData?.floor) return a; /* (its own gait is on the floor already: gait.js) */ const k = a.clone(); for (const t of k.tracks) if (t.name === 'root.position') t.values = Float32Array.from(t.values, (x, i) => (i % 3 === 1 ? x + up : x)); return k; };
       for (const a of rt ? walkStyled(THREE, rt.clips, c.walk) : dan?.animations || []) if (!names.has(a.name)) own.push(onFloor(a));
-      if (rt) walkSp = walkSpeedOf(c.walk) / walkSpeedOf(null);
+      if (rt && !gait) walkSp = walkSpeedOf(c.walk) / walkSpeedOf(null);
     }
     await breath();
     const find = (n) => (n ? THREE.AnimationClip.findByName(own, n) : null);
@@ -359,7 +361,7 @@ export function createCast(W, world) {
     f.clip = clip; f.idleClip = idle || null;
     // (its feet planted where they land, its legs solved to them, its weight shifting standing: wagmi/footlock.js. A
     // Suit's rig (thug.glb) has none of Dan's leg names: left as its clips have it)
-    if (!suit) { let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; f.feet = createFootLock(THREE, root, bones, { seed: h });
+    if (!suit) { let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; f.feet = createFootLock(THREE, root, bones, { seed: h, shoes: gait ? () => gait.shoes : null }); f.gait = gait; if (gait) f.stepper = createGait(THREE, root, bones, { scale: bones.root?.parent?.scale.y || 1 });
       // (its shoulders kept down where the clips shrug them: wagmi/shoulders.js; made now, while its bones are at rest)
       // (and a cast field `shoulders: [lo, hi]` keeps each collarbone that many degrees above level on the street too, not
       // only in a set (sets.js): Det. Doug's standard human, 30 Nov)
@@ -384,7 +386,7 @@ export function createCast(W, world) {
       // (and while they are folded, the forearms laid on this body's own front, armfold.js)
       if (fa && !nat) try { f.fold = createArmFold(inner, root, bones, mixer, fa, { at: c.foldAt, hands: c.foldHands, lat: c.foldLat }); } catch (e) { console.warn('[storyrun] arm fold', name, e); } }
     // (its leg over Dan's: a gait's capture speed times it is the pace its feet stay planted at, sets.js / runner.js walks)
-    f.legRatio = legRatio * walkSp;
+    f.legRatio = legRatio * walkSp; if (gait) Object.defineProperty(f, 'legRatio', { configurable: true, get: () => (gait.gaits.walk ? gait.gaits.walk.speed / walkSpeedOf(null) : legRatio) }); // (its own gait's speed: known once it is first asked to walk)
     // (played: evaluated at once, so its bones are the clip's from the first read, not the state they were first bound in: sets.js blend)
     // (fade > 0: cross-faded from the clip it played last, the way a walk starts and stops; 0, a cut, as before. The action
     // returned (truthy), so a caller can set its pace)
@@ -440,7 +442,7 @@ export function createCast(W, world) {
     // (the weight shift so slowed, a breath in its place: the chest's slow rise and fall, ~0.7 degrees over 4.2 s, after
     // the clip (breathe(), below))
     for (const f of [...live.values(), ...doubles.values()]) if (f.mixer?._actions && !f.lying && !f.posed) for (const a of f.mixer._actions) { const n = a.getClip?.()?.name || ''; if (STILL_IDLE.test(n)) { const want = still ? STILL : 1; if (a.timeScale !== want && (still || a.__still)) { a.timeScale = want; a.__still = still; } } }
-    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); if (globalThis.window?.NYC?.peopleNew) { f.seat?.restore(); f.shoulders?.restore(); f.feet?.restore(); } else { f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); } f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); talkLow(f); heroStance(f); restIdle(f); } catch {}
+    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); if (globalThis.window?.NYC?.peopleNew) { f.seat?.restore(); f.shoulders?.restore(); f.feet?.restore(); } else { f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); } if (f.stepper) stride(f, dt); f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant, down: f.gait ? footDown(f, top) : null }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); talkLow(f); heroStance(f); restIdle(f); } catch {}
   })();
   // every body the cast holds, the doubles too (a probe's: the foot-slip meter)
   cast.figures = () => [...live.values(), ...doubles.values()];
@@ -622,6 +624,15 @@ function trimSleeves(inner, mode) {
   });
   return { moved };
 }
+// (their own gait, wagmi/gait.js: the step as long as the pace asks (f.step, set by whoever walks them: sets.js), a little lean into a start and
+// back out of a stop on a spring; nothing while they stand, sit or fight)
+function stride(f, dt) {
+  f.stepper.restore(); const w = f.step, G = (f._lean ||= { p: new Spring(1.7, 0.7), k: 1 }); const go = w && performance.now() - w.at < 200;
+  G.k += ((go ? w.k : 1) - G.k) * Math.min(1, dt * 8); const p = G.p.step(go ? Math.max(-0.07, Math.min(0.09, Math.atan(w.a / 9.81) * 0.5)) : 0, dt);
+  if (go || Math.abs(p) > 1e-3 || Math.abs(G.k - 1) > 2e-3) f.stepper.apply({ k: G.k, drop: Math.max(0, G.k - 1) * 0.09, pitch: p, h: f.gait.s * 0.95, dt });
+}
+// (which foot their gait has on the ground, while a walk, a jog or a run of its own is what they mostly play)
+function footDown(f, top) { const g = /^(walk|jog|run|sprint)$/.test(top) ? f.gait.gaits[top] : null; if (!g) return null; let best = null, w = 0.5; for (const a of f.mixer._actions) if (a.isRunning() && a.getEffectiveWeight() > w && a.getClip().name === top) { w = a.getEffectiveWeight(); best = a; } return best ? downAt(g, best.time / best.getClip().duration) : null; }
 function topClip(f) {
   let best = null, w = 0;
   for (const a of f.mixer?._actions || []) { if (!a.isRunning()) continue; const k = a.getEffectiveWeight(); if (k > w) { w = k; best = a; } }

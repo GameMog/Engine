@@ -24,6 +24,8 @@
 // held frame). apply(dt, { idle }) runs after everything else that poses the body (a set's arms: f.post).
 //   createFootLock(THREE, root, bones) -> { restore(), apply(dt, o), release(), stats } | null (a rig without the legs)
 // Off with ?footlock=0. The slip it leaves is measured by wagmi/footslip.js (lab/feet.html, and in play).
+const PIVOT = 0.3; // (rad: how far the body turns over a walking foot before the foot turns with it)
+const REST = 0.45; // (m/s: a foot going faster over the ground than this, or than a third of the body, is still on its way down)
 const DOWN = 0.03, UP = 0.06, REACH = 0.2, TURN = 0.45, STEP = 0.24, LIFT = 0.045, OUT = 0.12, JUMP = 0.6, CARRIED = 6.5;
 // the weight shift standing: the hips' travel to the side (m), how long a shift takes (s, per person), its ease in
 const SWAY = { side: 0.016, drop: 0.006, secs: [5.2, 7.8], ease: 1.2 };
@@ -31,7 +33,10 @@ const SWAY = { side: 0.016, drop: 0.006, secs: [5.2, 7.8], ease: 1.2 };
 // "Jake sways way too much" on M01's call)
 export const FOOTLOCK = { on: !/[?&]footlock=0\b/.test(globalThis.location?.search || ''), sway: !/[?&]sway=0\b/.test(globalThis.location?.search || ''), swayK: 1 };
 
-export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
+// (shoes: the body's own soles (gait.js shoesOf), or a function giving them once they are known: a planted foot then rolls over its sole from heel
+// to toe, its ankle going by as much as the roll carries it, and the sole stays where it landed; without them the ankle itself is held)
+// ground (x, z) -> the height of what is under a foot (a hill, a kerb); without it the body's own
+export function createFootLock(THREE, root, bones, { seed = 0, shoes = null, ground = null } = {}) {
   const B = bones, SIDES = ['L', 'R'], leg = (s) => [B['upperleg01_' + s], B['lowerleg01_' + s], B['foot_' + s]];
   if (!B.root || !SIDES.every((s) => leg(s).every(Boolean))) return null;
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -66,11 +71,15 @@ export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
   }
   // a foot's turn on the ground (its forward, flattened), from its world turn
   const yawOfQ = (s, q) => { const f = _t.copy(fwd[s]).applyQuaternion(q); return Math.atan2(f.x, f.z); };
-  let lastRy = 0;
-  function reset() { for (const s of SIDES) { F[s].mode = 'free'; F[s].floor = null; } seen = false; swayW = 0; }
+  // (how far the roll has carried the ankle ahead of where a flat foot would have it: by the foot's pitch, toes up +, degrees)
+  const shoeOf = () => (typeof shoes === 'function' ? shoes() : shoes), fore = { L: null, R: null };
+  const pitchOf = (s, q) => { const S = shoeOf(); if (!S) return 0; fore[s] ||= new THREE.Vector3(0, 0, 1).applyQuaternion(_q2.copy(S[s].Qs).invert()); return (Math.asin(Math.min(1, Math.max(-1, _t.copy(fore[s]).applyQuaternion(q).y))) * 180) / Math.PI; };
+  const rollOf = (s, q) => { const S = shoeOf(); return S ? S[s].travel(pitchOf(s, q)) : 0; };
+  let lastRy = 0, hipY = 0;
+  function reset() { for (const s of SIDES) { F[s].mode = 'free'; F[s].floor = null; } seen = false; swayW = 0; hipY = 0; }
 
   const api = {
-    stats,
+    stats, modes() { return { L: F.L.mode + (F.L.lift && F.L.mode === 'out' ? '+' : ''), R: F.R.mode + (F.R.lift && F.R.mode === 'out' ? '+' : '') }; },
     get planted() { return SIDES.filter((s) => F[s].mode === 'pin').length; },
     // (right after the mixer: the clip's values back where the mixer left this frame's own)
     restore() {
@@ -78,7 +87,9 @@ export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
       if (hips.position.equals(hipWrote)) hips.position.copy(hipUnder); hipWrote.set(NaN, NaN, NaN);
     },
     release() { api.restore(); reset(); },
-    apply(dt, { idle = false, seated = false } = {}) {
+    // down: { L, R }, which foot the gait has on the ground now (gait.js: it knows its own stride), in place of the guess by the ankle's height;
+    // loose: a run, too quick to hold: what is planted is let go, eased, and nothing new is
+    apply(dt, { idle = false, seated = false, down = null, loose = false } = {}) {
       // (seated, or riding in something (a car's seat: the body parented to its anchor): the feet go with it)
       if (!FOOTLOCK.on || !root.visible || !(dt > 0) || seated || (root.parent && !root.parent.isScene)) { reset(); return; }
       root.updateMatrixWorld(true);
@@ -89,6 +100,8 @@ export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
       const speed = seen ? Math.hypot(rp.x - last.x, rp.z - last.z) / dt : 0;
       // (carried: in a car's seat, on a boat, faster than anyone runs: the feet go with the body, nothing to plant)
       const carried = speed > CARRIED;
+      // (a kerb: the body's own height goes up it in one frame; his hips and head go up it as he steps)
+      if (shoes && seen && !jumped) { const dy = rp.y - last.y; if (Math.abs(dy) > 0.04 + 0.5 * speed * dt && Math.abs(dy) < 0.45) hipY -= dy; }
       last.copy(rp); if (jumped || carried) reset(); seen = true; t += dt;
       if (carried) return;
       own.forEach((b, i) => under[i].copy(b.quaternion)); hipUnder.copy(hips.position);
@@ -102,41 +115,55 @@ export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
         hips.parent.worldToLocal(hp); hips.position.copy(hp); hips.updateMatrixWorld(true);
       }
       // where the clip has each ankle and its turn
+      const S = shoeOf();
       for (const s of SIDES) {
         const f = F[s], b = leg(s)[2];
         wp(b, f.clip); b.getWorldQuaternion(f.clipQ);
         if (!fwd[s]) { const e = root.matrixWorld.elements; fwd[s] = new THREE.Vector3(e[8], 0, e[10]).normalize().applyQuaternion(_q.copy(f.clipQ).invert()); }
         f.clipYaw = yawOfQ(s, f.clipQ);
+        f.spd = f.lx == null ? 0 : Math.hypot(f.clip.x - f.lx, f.clip.z - f.lz) / dt; f.lx = f.clip.x; f.lz = f.clip.z;
         const h = f.clip.y - gy;
         f.floor = f.floor == null ? h : Math.min(h, f.floor + dt * 0.03);
         f.rel = h - f.floor;
+        if (S) f.hill = ground ? ground(f.clip.x, f.clip.z) - gy : 0;
+        if (S) f.flat = (ground ? ground(f.clip.x, f.clip.z) : gy) + (down ? S[s].height : S[s].straight)(pitchOf(s, f.clipQ)); // (the ankle's height with the sole on the ground under it)
       }
       const stepping = (s) => F[s].mode === 'out' && F[s].lift;
+      // (he stops with a foot in the air: it comes down with a short step onto where the stand has it, it does not skate there; the other waits for it)
+      for (const s of SIDES) { const f = F[s]; if (!down && f.air && f.mode !== 'pin' && !f.lift) { f.mode = 'out'; f.lift = true; f.u = 0; f.from.copy(f.clip); f.fromYaw = f.clipYaw; stats.steps++; } f.air = !!down && !down[s]; }
       for (const s of SIDES) {
         const f = F[s], o = s === 'L' ? 'R' : 'L';
-        if (f.mode === 'free' && f.rel < DOWN) { f.mode = 'pin'; f.pin.copy(f.clip); f.yaw = f.clipYaw; stats.pins++; }
+        if (loose) { if (f.mode === 'pin') { f.mode = 'out'; f.lift = false; f.u = 0; f.from.copy(f.pin); f.from.x += f.gx; f.from.z += f.gz; f.fromYaw = f.yaw; stats.lets++; } continue; }
+        if (f.mode === 'free' && (down ? down[s] : f.rel < DOWN && (!shoes || f.spd < Math.max(REST, 0.35 * speed)))) { f.mode = 'pin'; f.pin.copy(f.clip); f.yaw = f.clipYaw; f.r0 = rollOf(s, f.clipQ); f.gx = f.gz = 0; stats.pins++; }
         else if (f.mode === 'pin') {
-          const off = Math.hypot(f.clip.x - f.pin.x, f.clip.z - f.pin.z), turn = Math.abs(wrap(f.clipYaw - f.yaw));
-          if (f.rel > UP) { f.mode = 'out'; f.lift = false; f.u = 0; f.from.copy(f.pin); f.fromYaw = f.yaw; stats.lets++; }
+          // (walking round a corner, the foot that carries him turns on its ball as the body comes round over it)
+          if (down) { const dy = wrap(f.clipYaw - f.yaw), r = dy - Math.sign(dy) * Math.min(Math.abs(dy), PIVOT); if (r) { const l = S ? 0.65 * S[s].toe : 0.12, a1 = f.yaw + r; f.pin.x += (Math.sin(f.yaw) - Math.sin(a1)) * l; f.pin.z += (Math.cos(f.yaw) - Math.cos(a1)) * l; f.yaw = a1; } }
+          { const r = rollOf(s, f.clipQ) - f.r0; f.gx = Math.sin(f.yaw) * r; f.gz = Math.cos(f.yaw) * r; }
+          const off = Math.hypot(f.clip.x - f.pin.x - f.gx, f.clip.z - f.pin.z - f.gz), turn = Math.abs(wrap(f.clipYaw - f.yaw));
+          if (down ? !down[s] : f.rel > UP) { f.mode = 'out'; f.lift = false; f.u = 0; f.from.copy(f.pin); f.from.x += f.gx; f.from.z += f.gz; f.fromYaw = f.yaw; stats.lets++; }
           // (a step: one foot at a time, the further first; a foot the body has left far behind goes now whatever)
-          else if ((off > REACH || turn > TURN) && (!stepping(o) || off > 2 * REACH)) {
+          else if ((off > (down ? 1.8 : 1) * REACH || (!down && turn > TURN)) && (!stepping(o) || off > 2 * REACH)) {
             const oo = F[o]; const oOff = oo.mode === 'pin' ? Math.hypot(oo.clip.x - oo.pin.x, oo.clip.z - oo.pin.z) : 0;
             if (oo.mode !== 'pin' || off >= oOff || off > 2 * REACH) { f.mode = 'out'; f.lift = true; f.u = 0; f.from.copy(f.pin); f.fromYaw = f.yaw; stats.steps++; }
           }
         }
       }
-      let any = false;
+      // (the hips by as much as the feet on the ground are off it in the clip: a pose that stands over the floor or in it, a hill, a kerb)
+      let any = false, hd = 0;
+      if (S) { let d = 0, n = 0, lo = 0; for (const s of SIDES) if (F[s].mode === 'pin' || (loose && down?.[s])) { const f = F[s], e = f.flat - f.clip.y, [b1, b2, b3] = leg(s), A = wp(b1, _a), R = (A.distanceTo(wp(b2, _b)) + _b.distanceTo(wp(b3, _c))) * 0.998, hz = (f.pin.x + f.gx - A.x) ** 2 + (f.pin.z + f.gz - A.z) ** 2; d += e; n++; lo = Math.min(lo, e, down ? 0 : f.flat + Math.sqrt(Math.max(0, R * R - hz)) - A.y); } // (as far down as a planted foot a step away needs)
+        { const go = n ? (Math.max(-0.25, Math.min(0.08, lo < 0 ? lo : d / n)) - hipY) * (1 - Math.exp(-dt / 0.07)) : hipY * (Math.exp(-dt / 0.2) - 1); hipY += Math.max(-0.7 * dt, Math.min(0.5 * dt, go)); }
+        if (Math.abs(hipY) > 4e-4) { hd = hipY; const hp = wp(hips, _b); hp.y += hd; hips.parent.worldToLocal(hp); hips.position.copy(hp); hips.updateMatrixWorld(true); } }
       for (const s of SIDES) {
         const f = F[s];
-        if (f.mode === 'free') continue;
+        if (f.mode === 'free') { const held = loose && down?.[s], y = S ? (held ? f.flat : Math.max(f.clip.y + (ground ? f.hill : 0), f.flat)) : 0; if (S && (hd || Math.abs(y - f.clip.y) > 1e-3)) { any = true; /* (a run: each foot onto the ground under it, where the stride has it; one in the air over what it goes over) */ reach(s, _t.set(f.clip.x, y, f.clip.z)); setWorld(leg(s)[2], _q.copy(f.clipQ)); } continue; }
         let yaw;
-        if (f.mode === 'pin') { _p.set(f.pin.x, f.clip.y, f.pin.z); yaw = f.yaw; }
+        if (f.mode === 'pin') { _p.set(f.pin.x + f.gx, S ? f.flat : f.clip.y, f.pin.z + f.gz); yaw = f.yaw; }
         else {
           f.u += dt / (f.lift ? STEP : OUT);
           const k = smooth(f.lift ? (f.u - 0.1) / 0.75 : f.u);
-          _p.copy(f.from).lerp(f.clip, k); _p.y = f.clip.y + (f.lift ? Math.sin(Math.PI * Math.min(1, f.u)) * LIFT : 0);
+          _p.copy(f.from).lerp(f.clip, k); _p.y = (S ? Math.max(f.clip.y, f.flat) : f.clip.y) + (f.lift ? Math.sin(Math.PI * Math.min(1, f.u)) * LIFT : 0);
           yaw = f.fromYaw + wrap(f.clipYaw - f.fromYaw) * k;
-          if (f.u >= 1) f.mode = 'free';
+          if (f.u >= 1) { f.mode = 'free'; f.lift = false; }
         }
         any = true;
         reach(s, _t.copy(_p));
@@ -144,7 +171,7 @@ export function createFootLock(THREE, root, bones, { seed = 0 } = {}) {
         _yq.setFromAxisAngle(_up, wrap(yaw - f.clipYaw));
         setWorld(leg(s)[2], _q.copy(_yq).multiply(f.clipQ));
       }
-      if (any || swayW > 0) { own.forEach((b, i) => wrote[i].copy(b.quaternion)); if (swayW > 0) hipWrote.copy(hips.position); }
+      if (any || swayW > 0 || hd) { own.forEach((b, i) => wrote[i].copy(b.quaternion)); if (swayW > 0 || hd) hipWrote.copy(hips.position); }
     },
   };
   return api;

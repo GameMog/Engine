@@ -57,6 +57,7 @@ export function createStand(THREE, body, bones) {
     if (e.lengthSq() > 1e-8 && p.lengthSq() > 1e-8) { let ang = e.angleTo(p); if (_n.crossVectors(e, p).dot(ax) < 0) ang = -ang; turnWorld(b1, _q.setFromAxisAngle(ax, ang)); }
   }
   return {
+    restore, // (right after the mixer, before anything else is put over the pose: gait.js)
     get on() { return held; },
     apply(w) {
       restore();

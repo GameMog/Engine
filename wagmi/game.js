@@ -14,6 +14,8 @@ import { createStand } from './stand.js';
 import { createPlant } from './plant.js';
 import { createShoulders } from './shoulders.js';
 import { danOn, danClips, gaitOn, loadLoco, gaitSpeed, gaitNames, walkStyled, walkSpeedOf } from './retarget.js';
+import { createGait, paceAt, Spring, LAYERS, FOOT_NEW, gaitNew } from './gait.js';
+import { createFootLock } from './footlock.js';
 import { drive, installDriveMode } from './audio/drivemode.js';
 import { world } from './world/index.js';
 import { CHASE_START } from './chase-start.js';
@@ -712,7 +714,8 @@ installDriveMode(WAGMI);
   const heroStyle = PACK?.ok ? PACK.castOf?.(PACK.heroName)?.walk : null;
   await loadLoco(loadGLB); // (the locomotion pack's walk in place of his: wagmi/retarget.js)
   const gltf = PACK?.ok && PACK.heroGlb ? await PACK.heroGLTF(loadGLB, (dan, g) => { const r = danOn(THREE, dan, g); legRatio = r.legRatio; onBody = true; return walkStyled(THREE, r.clips, heroStyle); }) : await loadGLB('assets/characters/dan.glb');
-  const body = gltf.scene;
+  const body = gltf.scene, own = onBody ? gltf.userData?.gaitSet || null : null; // (own: his own gait, where his cast entry has one: wagmi/gait.js)
+  own?.toes(body);
   // (the export's armature node, the parent of the bone 'root', carries a fixed turn of 12.8 deg that no clip moves: 11
   // deg forward and 6 deg over to his right. Every clip stood him on it, his hips 24 cm ahead of his feet and 12 cm to
   // the side, his chest and head down. Taken out (its scale kept), he stands over his feet; lifted 2 cm, his soles are
@@ -753,6 +756,12 @@ installDriveMode(WAGMI);
   const WALK_HOLD = 1.45;
   const GAITS = [['idle', 0, 1], ...gaitNames().filter((n) => n !== 'idle').map((n) => { const sp = n === 'walk' ? walkSpeedOf(onBody ? heroStyle : null) : gaitSpeed(n); return [n, sp, sp]; })].filter(([n]) => clipOf(n)).map(([n, a, b]) => [n, a * legRatio, n === 'idle' ? b : b * legRatio, n === 'walk' && !gaitNames().includes('jog') ? a * legRatio * WALK_HOLD : 0]);
   let gPhase = 0;
+  // (his own gait: its three paces, each at its own place in a stride, the step stretched to the speed; the layer over the pose; his feet locked
+  // where they land while he starts, stops, turns and walks, in plant.js's place)
+  const OWN = own && own.gaits.walk && own.gaits.jog && own.gaits.run ? own : null, layer = OWN ? createGait(THREE, body, bones, { scale: bones.root.parent.scale.y || 1 }) : null, feet = OWN && LAYERS.feet ? createFootLock(THREE, person.mesh, bones, { seed: 1, shoes: () => OWN.shoes, ground: (x, z) => cm.getGroundHeight(x, z, 'person') }) : null;
+  if (gaitNew() && window.NYC?.DriveModel?.FOOT) Object.assign(window.NYC.DriveModel.FOOT, FOOT_NEW);
+  if (OWN) { GAITS.length = 0; GAITS.push(['idle', 0, 1, 0], ...OWN.names.map((n) => [n, OWN.gaits[n].speed, OWN.gaits[n].speed, 0])); }
+  const G = { k: 1, still: 0, acc: 0, yaw: 0, pitch: new Spring(1.9, 0.62), roll: new Spring(1.7, 0.8), arms: new Spring(2.1, 0.45), chest: 0, head: 0, wv: {} };
   // (no jog between them: the walk holds, its pace up, to WALK_HOLD of its own speed before it blends into the run. In
   // game Mandi's walk (0.85 m/s on her legs) was a quarter run at a walking stick's 1.5 m/s)
   // (a clip's pace at most GAIT_TOP of its own: 1.6, or 1.85 when the run is the top gait (the locomotion pack has no
@@ -877,7 +886,7 @@ installDriveMode(WAGMI);
     // the standing correction over the pose as it is now (a still posed from a held clip frame: full on the idle, off on
     // any other), and the clip's own legs given back (before the car or a scene takes him)
     stand: (dt, clip) => stand.apply(clip === 'idle' ? 1 : 0),
-    unstand() { plant.release(); stand.release(); standW = 0; },
+    unstand() { feet?.release(); plant.release(); stand.release(); layer?.restore(); standW = 0; },
   };
   // a scene's Dan (the cast's clips, mission/cine.js rig) standing on the idle's legs gets it too, by the idle legs'
   // share of the pose: over the clips, before the scene's own touches (his back upright, a hand to the phone)
@@ -911,6 +920,19 @@ installDriveMode(WAGMI);
     const e = Math.min(1, dt * LEAN.ease); leanR += (r - leanR) * e; leanP += (pt - leanP) * e;
     if (Math.abs(leanR) < 1e-4 && Math.abs(leanP) < 1e-4) { if (body.rotation.z || body.rotation.x) { body.rotation.z = 0; body.rotation.x = 0; } leanR = leanP = 0; return; }
     body.rotation.x = leanP; body.rotation.z = leanR;
+  }
+  // (his own gait's weight, gait.js: the body leans over its feet by what the change of pace and the turn ask of it, on a spring, so it settles;
+  // the head goes round to where he is sent before the body gets there and the chest after it; the arms a little behind a change of pace)
+  const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), clampA = (x, a) => Math.max(-a, Math.min(a, x));
+  const OVER = { pitch: 0.5, fwd: 0.15, back: 0.11, roll: 0.5, rollMax: 0.24, chest: [0.28, 0.26, 7], head: [0.62, 0.85, 11], arms: 0.011, armsMax: 0.16 };
+  function weigh(dt, p, v, L, air, rem) {
+    const h = p.heading || 0, w = lastH == null || dt <= 0 ? 0 : Math.atan2(Math.sin(h - lastH), Math.cos(h - lastH)) / dt, a = dt > 0 ? (v - lastV) / dt : 0; lastH = h; lastV = v;
+    G.acc += (a - G.acc) * Math.min(1, dt * 14); G.yaw += (w - G.yaw) * Math.min(1, dt * 14);
+    if (p.inVehicle || (WAGMI.ride?.phase && WAGMI.ride.phase !== 'walk')) return; // (getting in and out of the car, and in it: the driver's)
+    const on = leanOn && LAYERS.lean && !(L && L.fight) && !air && !tracks.length && !p.inVehicle ? rem : 0, mv = cm?.footMove, err = on && mv && mv.mag > 0.05 ? Math.atan2(Math.sin(Math.atan2(mv.x, mv.z) - h), Math.cos(Math.atan2(mv.x, mv.z) - h)) : clampA(G.yaw * 0.12, 0.5) * on;
+    const pitch = G.pitch.step(on * Math.max(-OVER.back, Math.min(OVER.fwd, Math.atan(G.acc / 9.81) * OVER.pitch)), dt), roll = G.roll.step(on * clampA(Math.atan((v * G.yaw) / 9.81) * OVER.roll, OVER.rollMax), dt), arms = G.arms.step(on * clampA(-G.acc * OVER.arms, OVER.armsMax), dt);
+    G.chest += (clampA(err * OVER.chest[0], OVER.chest[1]) - G.chest) * Math.min(1, dt * OVER.chest[2]); G.head += (clampA(err * OVER.head[0], OVER.head[1]) - G.head) * Math.min(1, dt * OVER.head[2]);
+    const m = Math.min(1, W.walk + W.jog + W.run + (W.sprint || 0)) * rem; layer.apply({ k: LAYERS.step ? 1 + (G.k - 1) * m : 1, drop: Math.max(0, G.k - 1) * 0.09 * m, pitch, roll, chest: G.chest, head: G.head, arms, h: OWN.s * 0.95, centre: W.idle * rem, dt });
   }
   // on the phone on foot (a call: storyrun/runner.js): the phoneCall clip's arms, neck and head eased over whatever his
   // legs do (the locomotion pack's: Tripo's make_a_call_01, the phone at his ear), PHONE.ease /s in and out
@@ -951,7 +973,7 @@ installDriveMode(WAGMI);
         WAGMI.directed(dt, p, air); return;
       }
       // (back from it: the loops playing again, whatever it stopped, from the weights it left)
-      if (directed) { directed = false; for (const n of LOCO) { const a = act(n); a.enabled = true; a.play(); W[n] = a.getEffectiveWeight(); } }
+      if (directed) { directed = false; G.wv = {}; for (const n of LOCO) { const a = act(n); a.enabled = true; a.play(); W[n] = a.getEffectiveWeight(); } }
       Q.pre?.(dt, p, air);
       const d = dt * Q.timeScale, L = Q.loco;
       if (L && L.fight && !fwPack) footwork();
@@ -959,11 +981,15 @@ installDriveMode(WAGMI);
       // the street's gaits: which, by speed (the two nearest blended), and how fast its clip runs
       let k = 0; while (k < GAITS.length - 1 && v > GAITS[k + 1][1]) k++;
       const a = GAITS[k], b = GAITS[Math.min(GAITS.length - 1, k + 1)], a0 = a[3] || a[1], f = b === a ? 0 : Math.min(1, Math.max(0, (v - a0) / (b[1] - a0)));
-      const want = {};
-      for (const [n] of GAITS) want[n] = n === a[0] ? 1 - f : n === b[0] ? f : 0;
+      const want = {}, own1 = OWN ? paceAt(v, OWN.gaits, OWN.s) : null;
+      for (const [n] of GAITS) want[n] = own1 ? own1.w[n] : n === a[0] ? 1 - f : n === b[0] ? f : 0;
       // (one phase for the moving gaits: it goes round at the speed over the blend's stride (a clip's stride: its speed
       // times its cycle), its pace clamped as each clip's was (0.6-1.6 of its own); each clip shown at that phase)
-      { let S = 0, D = 0, wt = 0;
+      if (own1) { // (a stride at a time, the left foot's landing at 0; off a stand the foot further back goes first)
+        if (v < 0.06) G.still += dt; else { if (G.still > 0.15) { const L = bones.foot_L.getWorldPosition(_v0), R = bones.foot_R.getWorldPosition(_v1); gPhase = (L.x - R.x) * Math.sin(p.heading) + (L.z - R.z) * Math.cos(p.heading) <= 0 ? 0.82 : 0.32; } G.still = 0; }
+        gPhase = (gPhase + d * own1.f) % 2; G.k += (own1.k - G.k) * Math.min(1, dt * 9);
+        for (const n of OWN.names) { const x = act(n), g = OWN.gaits[n]; x.timeScale = 0; x.time = ((g.at + gPhase / g.strides) % 1) * x.getClip().duration; } }
+      else { let S = 0, D = 0, wt = 0;
         for (const [g, x] of [[a, 1 - f], [b, f]]) if (g[1] && x > 0) { const cy = act(g[0]).getClip().duration; S += g[2] * cy * x; D += cy * x; wt += x; }
         if (wt > 0) { S /= wt; D /= wt; gPhase = (gPhase + (d * Math.max(0.6, Math.min(GAIT_TOP, (v * D) / S || 0))) / D) % 1; }
         for (const [n, th] of GAITS) if (th) { const x = act(n); x.timeScale = 0; x.time = gPhase * x.getClip().duration; } }
@@ -1000,12 +1026,14 @@ installDriveMode(WAGMI);
         t.a.time = t.t; t.a.setEffectiveWeight(t.wt);
         if (t.env >= 0.999) covered = true;
       }
-      for (const n of LOCO) { W[n] += (want[n] - W[n]) * Math.min(1, dt * 10); act(n).setEffectiveWeight(W[n] * rem); }
+      // (his own gait: in and out of it on a soft start too, a little slower as he settles into the stand, so no change of pace tugs him over)
+      if (own1 && !fight) { const w = v < 0.3 ? 8.5 : Math.min(30, 14 + Math.abs(G.acc) * 1.2), e = Math.exp(-w * dt); for (const n of LOCO) { const y = W[n] - (want[n] || 0), t = ((G.wv[n] || 0) + w * y) * dt; G.wv[n] = ((G.wv[n] || 0) - w * t) * e; W[n] = Math.max(0, (want[n] || 0) + (y + t) * e); act(n).setEffectiveWeight(W[n] * rem); } }
+      else for (const n of LOCO) { W[n] += (want[n] - W[n]) * Math.min(1, dt * 10); G.wv[n] = 0; act(n).setEffectiveWeight(W[n] * rem); }
       if (fwOn) act('fight/upper').time = act('fight').time; // (in step with the guard below it)
       mixer.update(d);
       heroShoulders?.restore();
       body.position.y = 0;
-      lean(dt, p, v, L, air);
+      if (layer) { feet?.restore(); stand.restore?.(); layer.restore(); weigh(dt, p, v, L, air, rem); } else lean(dt, p, v, L, air);
       plant.restore();
       // standing still: not stepping, not in the fight's guard, no move on him (a blow, a vault, down, a pick-up), on
       // the ground, not getting in or out of the car; by the idle's share of the pose
@@ -1015,7 +1043,7 @@ installDriveMode(WAGMI);
         standW = Math.min(1, Math.max(0, standW + (still ? dt : -dt) / STAND_EASE));
         stand.apply(smooth(standW) * Math.min(1, W.idle * rem));
         let mv = 0; for (const [n, sp] of GAITS) if (sp) mv += W[n];
-        plant.apply(dt, still, mv * rem);
+        if (feet) { if ((L && L.fight) || air || tracks.length) feet.release(); else { let du = 0, dw = 1e-6; for (const n of OWN.names) { du += W[n] * OWN.gaits[n].duty; dw += W[n]; } du /= dw; feet.apply(dt, { idle: v < 0.05, down: v > 0.06 ? { L: gPhase % 1 < du, R: (gPhase + 0.5) % 1 < du } : null, loose: v > 2.4 || Math.abs(G.yaw) > 3 }); } } else plant.apply(dt, still, mv * rem);
       }
       if (heroShoulders && !p.inVehicle) heroShoulders.apply();
       // the hands' reach, over the pose
