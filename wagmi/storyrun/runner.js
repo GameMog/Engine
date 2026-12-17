@@ -53,7 +53,7 @@ import { createLensGuard, headRoom, bodyRoom } from './lensguard.js'; import { l
 import { closeLock } from './headlock.js';
 import { charLook } from './charlight.js'; import { eyeLevel } from './vcall-plan.js';
 import { gaitPace } from '../retarget.js';
-import { pointsOf, portAim, lensOf, frameProblems, bodyOf, nearest, faceLens } from './framing.js';
+import { pointsOf, portAim, lensOf, frameProblems, bodyOf, nearest, faceLens, headBoneOf } from './framing.js';
 import { createClock, parseClock, parseCountdown, unlockOf, clockText, bandOf as clockBand, dayHour, duskLit, EVENINGS } from './clock.js'; import { createPhoneHud } from './phone-hud.js';
 import { createHotelWeek, HW_STEPS } from './hotelweek.js'; import { unmaskedBefore, unmaskShots } from './act2-rules.js'; import * as wardrobe from './wardrobe.js'; import { createHwDrive, boostFor } from './hw-drive.js'; import { createExploreUI } from './explore-ui.js';
 import { beatOf, gapAfter, readingTime, playTurns, DECODE, cutInto } from '../radio/turns.js'; import { reactPools, callTup, OVERLAP_IN } from './talk.js'; import { importRetry } from '../net.js';
@@ -1516,6 +1516,17 @@ export function createRunner(ctx) {
     if (W.cineStreet) keyL.intensity *= W.cineStreet.key;
     return n;
   }
+  // (the Mayor cut: the lens has a focus (cities/sf/js/street-blur.js): on whoever is talking, else the shot's own subject, else
+  // on what it looks at. Within a shot it is drawn over to the next one to speak; a cut starts on its own. Nothing of it where
+  // that pass is not built, or with ?focus=0)
+  const FOCUS = !/[?&]focus=0\b/.test(globalThis.location?.search || ''), fo = { who: null, si: -1, hb: null, at: 0, d: 4, t: 0 }, _fo = new THREE.Vector3();
+  function focusOn(p, l, who, si) {
+    const B = window.NYC?.StreetBlur; if (!FOCUS || !B?.focus || !B.wanted?.()) return; const t = performance.now(), cut = si !== fo.si || t - fo.t > 500, dt = Math.min(0.1, (t - fo.t) / 1000); fo.t = t;
+    if (cut || who !== fo.who || (!fo.hb && t - fo.at > 400)) { fo.at = t; fo.who = who; fo.si = si; let q = null; try { q = who && shotPeople().find((x) => x.name === who); } catch { /* not staged yet */ } fo.hb = q ? headBoneOf(q.fig) : null; }
+    const dx = l[0] - p[0], dy = l[1] - p[1], dz = l[2] - p[2], n = Math.hypot(dx, dy, dz) || 1; let F = n;
+    if (fo.hb) { fo.hb.getWorldPosition(_fo); const b = ((_fo.x - p[0]) * dx + (_fo.y - p[1]) * dy + (_fo.z - p[2]) * dz) / n; if (b > 0.3 && b < 40) F = b; }
+    fo.d = cut ? F : fo.d + (F - fo.d) * (1 - Math.exp(-dt * 6)); B.focus(fo.d);
+  }
   // (opening: the world's opening (opening()), its shots' place card, title and name cards played as Mog City's opening
   // plays them; never on a mission's cutscene)
   // a cutscene staged in a set (sets.js: Mr. Big's study's way, a room of its own drawn in place of the city's frame),
@@ -2221,6 +2232,7 @@ export function createRunner(ctx) {
             if (!opening && LENS_RULE && s.clear !== false && !(pl && s.port?.clear === false)) { const c = clearStep(clearSt, p, l, pl ? pl.fov : fov, talking || null, s); if (c) { p = c.pos; l = c.look; } }
             D.camera = { pos: [p[0] + hh.x, p[1] + hh.y, p[2]], look: l, fov, roll: 0, shake: hh, ...(pl ? { band: false } : {}) };
             if (setRun?.active) setRun.frame({ pos: D.camera.pos, look: l, fov: pl ? pl.fov : s.fov || 40 });
+            focusOn(p, l, talking || W.shotNow?.subject || null, si);
             { const n = keyLight(p, l, !!s.warm), ssr = ssrOf(); if (ssr) ssr.intensity.value = n < CLOSE ? 0 : ssr0; if (Number.isFinite(s.keyK)) keyL.intensity *= s.keyK; if (s.keyColor) keyL.color.set(s.keyColor); if (Number.isFinite(s.keyDist)) keyL.distance = s.keyDist; if (Number.isFinite(s.keyUp)) keyL.position.y += s.keyUp; neonLight(p, l, s.neon); W.hwShotStance = s.stance || null; W.hwShotChin = Number.isFinite(s.chin) ? s.chin : null; } // (round 2: a shot's own key weight, keyK: a face in a porch's shade not lit as the sunlit wall)
             if (!beat) stepSkip();
             // (its lines said, and the beat before the next shot's first line: a reply lands as the line ends)

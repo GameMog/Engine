@@ -5,7 +5,12 @@
 // streams past and what he looks at stays still: the car he drives, and the cars he is after, boxes in the world whose
 // own pixels are left as they are (they move with the lens; the street does not).
 // Off at a cut, in a set room, standing still, and where the system asks for reduced motion. Built only where the road's
-// mirror is. API, window.NYC.StreetBlur: wanted(), source(tex) -> the node the frame's grade reads, render(renderer, app)
+// mirror is.
+// And the same glass held still: in a cutscene the lens has a focus, focus(metres), on whoever is speaking (runner.js), and
+// what stands off it goes soft, a lamp or a sign behind them a disc of its own light. One gather at half the picture's size
+// (out from each pixel in a sunflower, a neighbour counted where its own disc reaches this far, the near edge of a shoulder
+// let out over what is sharp behind it), laid back over the sharp picture by how far off the focus each point is.
+// API, window.NYC.StreetBlur: wanted(), source(tex) -> the node the frame's grade reads, render(renderer, app)
 // after the city's picture (main.js), set({ k, shutter }), boxes: fn() -> [{ x, y, z, hx, hy, hz, h }] (MAX of them), cut()
 const { THREE } = window.NYC;
 const T = window.NYC.TSL;
@@ -49,8 +54,53 @@ function build(src) {
   })();
   quad = new THREE.QuadMesh(m);
 }
+// ------------------------------------------------------------------ the focus
+const L = { f: null, k: 0, on: false, open: 0.0165, drew: 0 }, UL = { f: uniform(3), open: uniform(0.0165), nf: uniform(new THREE.Vector2(0.35, 60000)), k: uniform(0), px: uniform(new THREE.Vector2(1, 1)) };
+let rtH = null, rtD = null, quadH = null, quadD = null, quadC = null;
+function buildLens(src) {
+  const half = () => new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); rtH = half(); rtD = half();
+  const tC = texture(src.textures[0]), tH = texture(rtH.texture), tZ = texture(src.depthTexture), tD = texture(rtD.texture), MAXR = 9.5; // (px of the half picture)
+  // (the picture at half its size first, each of its points the mean of sixteen: gathered from that, a disc fills in whole
+  // instead of as a spray of dots)
+  { const m = new THREE.NodeMaterial(); m.name = 'LensHalf'; m.depthTest = m.depthWrite = false; m.fragmentNode = Fn(() => { const at = uv(), e = vec2(0.5).div(UL.px), c = (x, y) => min(tC.sample(at.add(vec2(x, y).mul(e))).rgb, vec3(16)); return vec4(c(-0.5, -0.5).add(c(0.5, -0.5)).add(c(-0.5, 0.5)).add(c(0.5, 0.5)).mul(0.25), 1); })(); quadH = new THREE.QuadMesh(m); }
+  // (metres off; the disc a point that far is drawn as, px of the half picture, behind the focus + and before it -; a face's own depth all sharp)
+  const far = (at) => { const d = max(tZ.sample(at).r, 0.0000001); return UL.nf.x.mul(UL.nf.y).div(UL.nf.x.add(d.mul(UL.nf.y.sub(UL.nf.x)))); };
+  const disc = (z) => { const o = z.sub(UL.f), q = UL.f.add(T.sign(o).mul(max(abs(o).sub(UL.f.mul(0.07).add(0.16)), 0))); return clamp(UL.open.mul(UL.px.y).mul(float(1).div(UL.f).sub(float(1).div(max(q, 0.12)))), -MAXR, MAXR).mul(UL.k); };
+  const g = new THREE.NodeMaterial(); g.name = 'LensGather'; g.depthTest = g.depthWrite = false;
+  g.fragmentNode = Fn(() => {
+    const at = uv(), zc = far(at).toVar(), c0 = disc(zc).toVar(), mine = abs(c0).toVar(), sum = tH.sample(at).rgb.toVar(), w = float(1).toVar(), nearW = float(0).toVar(), r = float(1).toVar(), a = float(0).toVar();
+    const texel = vec2(1).div(UL.px);
+    Loop({ start: int(0), end: int(46), type: 'int', condition: '<' }, () => {
+      const q = clamp(at.add(vec2(T.cos(a), sin(a)).mul(r).mul(texel)), 0.001, 0.999), zi = far(q).toVar(), ci = disc(zi).toVar(), size = abs(ci).toVar();
+      // (a point behind this one spreads no further over it than this one is itself out of focus: a sharp face keeps its edge)
+      size.assign(T.select(zi.greaterThan(zc.mul(1.02)), min(size, mine.mul(2)), size));
+      const m = smoothstep(r.sub(0.6), r.add(0.6), size); sum.addAssign(T.mix(sum.div(w), tH.sample(q).rgb, m)); w.addAssign(1);
+      nearW.addAssign(m.mul(step(0.4, ci.negate())));
+      r.addAssign(float(0.98).div(r)); a.addAssign(2.39996323);
+    });
+    return vec4(sum.div(w), clamp(nearW.div(w).mul(2.2), 0, 1));
+  })();
+  quadD = new THREE.QuadMesh(g);
+  const c = new THREE.NodeMaterial(); c.name = 'LensLay'; c.depthTest = c.depthWrite = false;
+  c.fragmentNode = Fn(() => { const at = uv(), e = vec2(0.85).div(UL.px), d = (x, y) => tD.sample(at.add(vec2(x, y).mul(e))), sharp = tC.sample(at), soft = d(-1, -0.4).add(d(0.4, -1)).add(d(1, 0.4)).add(d(-0.4, 1)).mul(0.25), off = abs(disc(far(at))); return vec4(T.mix(sharp.rgb, soft.rgb, max(smoothstep(0.35, 1.5, off), soft.a)), sharp.a); })();
+  quadC = new THREE.QuadMesh(c);
+}
+// the lens drawn over the picture just made, the city's or a set's; its eye the pass's own
+function lens(renderer, app) {
+  const sp = app.postFX?.scenePass, src = sp?.renderTarget, cam = sp?.camera; if (!tOut || !src || !cam?.isPerspectiveCamera || !(L.f > 0)) return false;
+  if (!rt) build(src); if (!rtD) buildLens(src);
+  renderer.getDrawingBufferSize(_size); if (rt.width !== _size.x || rt.height !== _size.y) rt.setSize(_size.x, _size.y); const h = Math.max(2, Math.min(720, _size.y >> 1)), w = Math.max(2, Math.round(_size.x * h / _size.y)); if (rtD.width !== w || rtD.height !== h) { rtD.setSize(w, h); rtH.setSize(w, h); }
+  UL.f.value = L.f; UL.open.value = L.open * Math.min(1.6, Math.max(0.6, 40 / (cam.fov || 40))); UL.k.value = 1; UL.px.value.set(w, h); UL.nf.value.set(cam.near, cam.far);
+  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear }; try { renderer.autoClear = true; renderer.setMRT(null); renderer.setRenderTarget(rtH); quadH.render(renderer); renderer.setRenderTarget(rtD); quadD.render(renderer); renderer.setRenderTarget(rt); quadC.render(renderer); tOut.value = rt.texture; S.drew = true; L.drew++; } finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; }
+  have = false; return true;
+}
+// metres to what is sharp, or null: no focus, everything is
+function focus(m, { open } = {}) { L.f = m > 0.2 && Number.isFinite(m) ? m : null; if (Number.isFinite(open)) L.open = open; L.at = performance.now(); }
+const focused = () => L.f != null && performance.now() - L.at < 400; // (asked again every frame while a shot is up)
+
 let last = 0;
 function render(renderer, app) {
+  if (focused() && lens(renderer, app)) return true;
   const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!tOut || !src) return false; const cam = sp.camera || app.cameraSystem.camera, t0 = performance.now(), dt = Math.min(0.1, Math.max(0.002, (t0 - last) / 1000)); last = t0;
   _vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cam.matrixWorld.decompose(_p, _q, _s);
   // (a cut: the lens somewhere else, or turned hard round: nothing to smear from)
@@ -65,8 +115,8 @@ function render(renderer, app) {
   S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1; return true;
 }
 // (another scene in the pass, a room, a call's grid: its own picture, never the street's last blurred one)
-function away(app) { const src = app?.postFX?.scenePass?.renderTarget; if (tOut && src && S.drew) { tOut.value = src.textures[0]; S.drew = false; } have = false; }
+function away(app, renderer) { if (renderer && focused() && lens(renderer, app)) return; const src = app?.postFX?.scenePass?.renderTarget; if (tOut && src && S.drew) { tOut.value = src.textures[0]; S.drew = false; } have = false; }
 function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); S.on = S.k > 0; } if (Number.isFinite(o.shutter)) S.shutter = o.shutter; return stats(); }
-const stats = () => ({ on: S.on, k: S.k, shutter: S.shutter, drew: S.drew, calm, ms: +S.ms.toFixed(2), frames: S.n });
-window.NYC.StreetBlur = { wanted, source, render, away, set, stats, U, boxes: null, cut: () => { have = false; } };
+const stats = () => ({ on: S.on, k: S.k, shutter: S.shutter, drew: S.drew, focus: L.f, lens: L.drew, calm, ms: +S.ms.toFixed(2), frames: S.n });
+window.NYC.StreetBlur = { wanted, source, render, away, focus, set, stats, U, boxes: null, cut: () => { have = false; } };
 })();
