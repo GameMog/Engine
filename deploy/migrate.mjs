@@ -3393,6 +3393,12 @@ export const MIGRATIONS = [
     run: (db, path) => hwSealRecord(db, path, HW_CAST3_FROM, { story: true, bodies: HW_CAST3_BODIES, voices: false }),
   },
   {
+    // 17 Dec, Goonstown, the cards (GOON_CARDS_MAYOR): the owner, "we should get new artwork with" the Mayor's mask "part of it next to new Jenna", "needs to be high resolution", "put it on":
+    // the cover, the wide one and the square, each only where the row still has the picture it replaces. LINK ONLY as it was, and no word of the page changes
+    id: '2026-12-17-goonstown-cards-mayor',
+    run: (db, path) => goonCardSwap(db, path, GOON_CARDS_MAYOR, 'Mayor card'),
+  },
+  {
     // 7 Dec, Homecoming Code, the owner: "fix Doug's shoulder flap". deploy/migrations/homecoming-code-3: Doug Halloran's
     // suit sleeves' fins (triangles bound wholly to his upper arms that stood out from the shoulder as he moved) pulled in
     // (HotelWeek/tools/sleevefin.mjs on doug-final), his body and phone body new; the world otherwise as
@@ -3808,6 +3814,12 @@ export const GOON_CARDS_C44 = {
   art_wide: { from: GOON_CARDS_C4.art_wide.to, to: '42cdce14e50194adcc1878527fa9700e3213934b193c6357bf7c928fb36504f9' },
 };
 if (GOON_CARDS_C44.art_wide.to === GOON_CARDS_C44.cover.to) throw new Error('Goonstown: the wide may never be the cover\'s bytes');
+/** Goonstown's cards of 17 Dec: the Mayor in his pink mask with his gold key and the new Jenna, at 2560x1440 (the cover and the wide the same picture in other bytes) and the square at 1024; private files. From C4.4's two and C3.3's square. */
+export const GOON_CARDS_MAYOR = {
+  cover: { from: 'de9f0c02c7799a9be335c0c5d844ac715224750f2a90c22187bae1025f07420d', to: 'c2050165dd20e2cf482fbefee65d93fc0a3d67b068a7d628e27d0c8d77df28f0' },
+  art_wide: { from: '42cdce14e50194adcc1878527fa9700e3213934b193c6357bf7c928fb36504f9', to: '87a14123b88ad692e1045f1a510aabdb3ecc38589031b394030cc2fd2b236ebd' },
+  art_icon: { from: '1e85c0f59322120a5635bee96a27c0dbeac19b842486cb7cfc455634ad042516', to: 'e383e7b6632c19321eb21a298b8b923d1dfd89976fcdeadb67759155d74ac42f' },
+};
 export function goonCards2k(db, path) { return goonCardSwap(db, path, GOON_CARDS_2K, '2K'); }
 /** Goonstown's card columns swapped from one set of card bytes (from) to the next (to), each only where the row still has the from bytes. */
 export function goonCardSwap(db, path, MAP, label) {
