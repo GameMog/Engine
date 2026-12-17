@@ -3364,7 +3364,7 @@ export const MIGRATIONS = [
     // From C5.5.2's world (HW_MAYOR_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-mayor',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_MAYOR_FROM, { story: true, bodies: [...HW_MAYOR_BODIES, ...HW_CAST_BODIES], voices: true }),
+    run: (db, path) => hwSealRecord(db, path, HW_MAYOR_FROM, { story: true, bodies: [...new Set([...HW_MAYOR_BODIES, ...HW_CAST_BODIES, ...HW_CAST2_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2'].includes(b)), voices: true }),
   },
   {
     // 17 Dec, Goonstown, the cast: new bodies for Chief Che, Dana, Det. Doug, Duke, Jake, Jenna, Lucy Navarro, Mercer, Price, Rocky, Stitch
@@ -3373,7 +3373,15 @@ export const MIGRATIONS = [
     // From the world before it (HW_CAST_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST_FROM, { story: true, bodies: HW_CAST_BODIES, voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST_FROM, { story: true, bodies: [...new Set([...HW_CAST_BODIES, ...HW_CAST2_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2'].includes(b)), voices: false }),
+  },
+  {
+    // 17 Dec, Goonstown, the cast, round 2: new bodies for Jenna (HW_CAST2_BODIES); every recorded line its own face, one private file
+    // beside the bodies (the world's `faces`: MogCity goonstown-cast, wagmi/face-clip.js), each line made for the head that says it. Nobody
+    // else's entry moves, no word and no clip is new. From the world before it (HW_CAST2_FROM), which is kept. LINK ONLY as it was
+    id: '2026-12-17-goonstown-cast-2',
+    async: true,
+    run: (db, path) => hwSealRecord(db, path, HW_CAST2_FROM, { story: true, bodies: HW_CAST2_BODIES, voices: false }),
   },
   {
     // 7 Dec, Homecoming Code, the owner: "fix Doug's shoulder flap". deploy/migrations/homecoming-code-3: Doug Halloran's
@@ -3747,6 +3755,8 @@ export const HW_MAYOR_FROM = 'dea3fdc2790f647de2e2faae8761384e72fa30f90d85777b51
 export const HW_MAYOR_BODIES = ['glb:mayor', 'phone:mayor', 'glb:gary', 'phone:gary']; // (the Mayor of Goonstown; Gary from the City)
 export const HW_CAST_FROM = '9b2dca9a31dbb5c65fa353ecdd0672deaf34cba92932bdb69e06abd478392780'; // (the Mayor cut's world)
 export const HW_CAST_BODIES = ['glb:che-v1', 'phone:che-v1', 'glb:dana-v1', 'phone:dana-v1', 'glb:doug-v1', 'phone:doug-v1', 'glb:duke-v1', 'phone:duke-v1', 'glb:jake-v2', 'phone:jake-v2', 'glb:jenna-v2', 'phone:jenna-v2', 'glb:lucy-v1', 'phone:lucy-v1', 'glb:mercer-v1', 'phone:mercer-v1', 'glb:price-v1', 'phone:price-v1', 'glb:rocky-v1', 'phone:rocky-v1', 'glb:stitch-v1', 'phone:stitch-v1', 'glb:victor-v1', 'phone:victor-v1', 'glb:faces-e40ec44f']; // (Chief Che, Dana, Det. Doug, Duke, Jake, Jenna, Lucy Navarro, Mercer, Price, Rocky, Stitch and Victor; the lines' faces)
+export const HW_CAST2_FROM = 'b1f28c04350aa301d51be9688d2e67b9252b48480569dc5df4a74cead26b61c2'; // (round 1's world)
+export const HW_CAST2_BODIES = ['glb:jenna-v3', 'phone:jenna-v3']; // (Jenna; the lines' faces)
 export const HW_C55_BODIES = ['glb:mandi-c55', 'phone:mandi-c55', 'glb:jensen-c55b', 'phone:jensen-c55b', 'glb:duke-c55', 'phone:duke-c55']; // (round 3: Jensen's live hair back (jensen-c55b), Duke's mouth)
 /** Goonstown's card with the supercar's nose clean (2026-12-03-goonstown-cards-r59): r58.1's 2K card (from) and its r59 copy (to). */
 export const GOON_CARDS_R59 = {
