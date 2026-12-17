@@ -469,6 +469,24 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const f = P.fig, o = f.root; f.lying = true;
     for (const [b, q] of bindLegs(f)) b.quaternion.copy(q);
     o.rotation.order = 'YXZ'; o.rotation.set(LIE.tilt, P.h || 0, 0); o.position.y = (P.y || 0); o.updateMatrixWorld(true);
+    // (a body with its own lying values (cast `lie`): moved along the bed, the head brought in line with the back, off the
+    // floor or onto the pillow. Both set outright every frame, never added to what was there)
+    const own = f.lieAs;
+    if (own) {
+      if (Number.isFinite(own.up)) { o.position.x = P.x; o.position.z = P.z; o.position.addScaledVector(V(0, 1, 0).transformDirection(o.matrixWorld), Math.max(-0.3, Math.min(0.3, own.up))); o.updateMatrixWorld(true); }
+      const to = (P.y || 0) > 0.3 ? own.bed : own.floor, hb = f.bones?.head;
+      if (Number.isFinite(to) && hb) {
+        if (!f.lieHead) { let sk = null; o.traverse((x) => { if (!sk && x.isSkinnedMesh && x.skeleton && x.skeleton.bones.includes(hb)) sk = x.skeleton; }); f.lieHead = sk ? sk.boneInverses[sk.bones.indexOf(hb)].clone() : new THREE.Matrix4(); }
+        const ax = V(1, 0, 0).transformDirection(o.matrixWorld);
+        for (const [n, k] of [['neck01', 0.5], ['neck02', 0.45], ['neck03', 0.45], ['head', 1]]) {
+          const b = f.bones[n]; if (!b) continue;
+          const up = V(0, 1, 0).transformDirection(new THREE.Matrix4().multiplyMatrices(hb.matrixWorld, f.lieHead)), turn = (to * PI / 180 - Math.asin(Math.max(-1, Math.min(1, up.y)))) * k;
+          if (Math.abs(turn) < 0.002) continue;
+          const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()), w = new THREE.Quaternion().setFromAxisAngle(ax, turn);
+          b.quaternion.premultiply(pq.clone().invert().multiply(w).multiply(pq)); b.updateMatrixWorld(true);
+        }
+      }
+    }
     if (P.lift != null) { o.position.y += P.lift; o.updateMatrixWorld(true); }
     else {
       const B = f.bones || {}; let lo = Infinity;
@@ -1140,6 +1158,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       const bs = o.geometry.boundingSphere; _sp.copy(bs.center).applyMatrix4(o.matrixWorld); const r = bs.radius * o.matrixWorld.getMaxScaleOnAxis();
       if (r > 0.9) continue; // (only small pieces by this rule: a table, a sofa or a counter is the ray's alone)
       const [t, d, L] = segNear(_sp, a, b);
+      if (W.cineGrade && t * L > 0.7 && _sp.y + r * 0.6 < _sc.y - 0.12) continue; // (well under the line to the face: it covers nothing of it)
       if ((t * L < L - 0.28 && d < NEAR + r) || _sp.distanceTo(a) < 0.55 + r) { o.visible = false; S.lensHidden.add(o); note('lens-near', S.id, who, o.name || o.type); }
     }
   }

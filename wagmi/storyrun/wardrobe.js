@@ -619,8 +619,9 @@ function furWhite(fig) {
   const coatSm = !COAT54 || /[?&]coatsmooth=0\b/.test(globalThis.location?.search || '') ? [] : (() => { const out = []; fig.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.furShell && [].concat(o.material).some((m) => m && /^coat$/.test(m.name || ''))) out.push(o); }); return out; })();
   Object.defineProperty(o, 'visible', { get() { return !!this._on; }, set(v) { this._on = !!v; lift.visible = !!v; if (shells) shells.set(!!v); for (const c of coatSm) { const g = c.geometry; if (v) { if (!g.userData.coatN0) { g.userData.coatN0 = g.attributes.normal; g.userData.coatN1 = smoothNormals(g); } if (g.userData.coatN1) g.setAttribute('normal', g.userData.coatN1); } else if (g.userData.coatN0) g.setAttribute('normal', g.userData.coatN0); } for (const m of mats) {
     if (v && !was.has(m)) { was.set(m, [m.opacityNode || null, m.alphaTest, m.color ? m.color.clone() : null]); if (m.color && COAT54) m.color.multiply(new THREE.Color(0.93, 0.965, 1.0)); /* (round 5: white under the warm practicals, not cream) */
-      const nv = abs(dot(normalView, positionViewDirection)), f = texture(m.map, uv().mul(FUR_EDGE.scale)).r, fib = f.sub(0.5).mul(FUR_EDGE.fibre);
-      m.opacityNode = smoothstep(0, FUR_EDGE.band, nv).add(fib).clamp(0, 1); m.alphaTest = FUR_EDGE.cut; m.needsUpdate = true; }
+      const FE = fig.furEdge === false ? null : { ...FUR_EDGE, ...(fig.furEdge && typeof fig.furEdge === 'object' ? fig.furEdge : {}) };
+      if (FE) { const nv = abs(dot(normalView, positionViewDirection)), f = texture(m.map, uv().mul(FE.scale)).r, fib = f.sub(0.5).mul(FE.fibre);
+      m.opacityNode = smoothstep(0, FE.band, nv).add(fib).clamp(0, 1); m.alphaTest = FE.cut; } m.needsUpdate = true; }
     else if (!v && was.has(m)) { const [op, at, col] = was.get(m); m.opacityNode = op; m.alphaTest = at; if (col) m.color.copy(col); was.delete(m); m.needsUpdate = true; } } }, configurable: true });
   return o;
 }
@@ -1944,7 +1945,7 @@ function hemPoints(g) {
 }
 export function coverSkin(inner) {
   const skins = skinOf(inner); if (!skins.length) return 0;
-  const cloth = []; inner.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.material && !SKINLIKE.test(o.material.name || '') && !/^(sneakers|shoes|boots|work-boots|heels|flats|slides|backpack)/.test(o.material.name || '')) cloth.push(o); });
+  const cloth = []; inner.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.material && o.material.userData?.cover !== false /* (jewellery, a coat worn open: no skin is cut under it) */ && !SKINLIKE.test(o.material.name || '') && !/^(sneakers|shoes|boots|work-boots|heels|flats|slides|backpack)/.test(o.material.name || '')) cloth.push(o); });
   if (!cloth.length) return 0;
   // (the garments' points in the skeleton's bind space, hashed by cell; those near a garment's open edge left out)
   const grid = new Map(), C = COVER.cell, key = (x, y, z) => `${Math.floor(x / C)},${Math.floor(y / C)},${Math.floor(z / C)}`;

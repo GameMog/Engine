@@ -9,12 +9,18 @@
 //                                  shapes (digraphs th, ch, sh; a space or a stop is sil), spread evenly over the line
 //   createBakedFace(meshes, opt)   -> { has, set, jaw(k), blink(b), brow(b), look(x, y), frame(o) }: frame() each frame
 //                                  with { dt, mouth 0..1, blink, brow, lookX, lookY, how, talking, text, t, dur };
-//                                  opt { smile: resting smile 0..0.4 (at least REST_SMILE unless stern), open: the jaw's scale, stern }
+//                                  opt { smile: resting smile 0..0.4 (at least REST_SMILE unless stern), open: the jaw's scale, stern };
+//                                  o.own: the line's own face now, by name (face-clip.js): the lips, jaw, cheeks, brows and lids are its
 export const FACE_NAMES = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthClose', 'mouthSmileLeft', 'mouthSmileRight', 'cheekSquintLeft', 'cheekSquintRight',
   'eyeSquintLeft', 'eyeSquintRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'eyeLookUpLeft', 'eyeLookUpRight', 'eyeLookDownLeft', 'eyeLookDownRight',
   'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft', 'eyeLookOutRight', 'eyeWideLeft', 'eyeWideRight', 'mouthFrownLeft', 'mouthFrownRight', 'mouthPucker', 'mouthFunnel'];
 export const VISEMES = ['sil', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U'];
-const ALL = new Set([...FACE_NAMES, ...VISEMES.map((v) => 'viseme_' + v)]);
+// (shapes a head may carry besides the contract's: only a line's own face moves them)
+export const EXTRA_NAMES = ['browDownLeft', 'browDownRight', 'noseSneerLeft', 'noseSneerRight', 'mouthUpperUpLeft', 'mouthUpperUpRight', 'mouthLowerDownLeft', 'mouthLowerDownRight'];
+const ALL = new Set([...FACE_NAMES, ...VISEMES.map((v) => 'viseme_' + v), ...EXTRA_NAMES]);
+// (a line's own face goes over the one made here: all but the gaze; the brows and the cheeks come and go slower than the lips; a blink
+// or a wide eye is the greater of the two; what nothing else ever moves is put back to 0 after it)
+const GAZE = /^eyeLook/, SLOW = /^(brow|cheek|eyeSquint|eyeWide|nose)/, GREATER = /^(eyeBlink|eyeWide)/, FREE = new Set(['mouthPucker', 'mouthFunnel', ...EXTRA_NAMES]);
 // (a smile on a line said so; 'warm' the grin)
 export const SMILE_HOW = { warm: 0.45, tease: 0.38, smug: 0.32 };
 // (Jensen Heist polish 2, B1: a friendlier face at rest for every baked face: the lips' own line, unsmiling, read as a thin
@@ -73,11 +79,12 @@ export function createBakedFace(meshes, { smile = 0, open = 0.45, stern = false,
   const set = (k, x) => { const l = idx.get(k); if (l) for (const [m, i] of l) m.morphTargetInfluences[i] = x; };
   const vis = VISEMES.filter((v) => has('viseme_' + v)), lips = vis.length >= 3;
   const w = Object.fromEntries(vis.map((v) => [v, 0]));
-  const S = { smile: clamp(smile, 0, 0.4), smileNow: clamp(smile, 0, 0.4), jaw: 0, down: 0 };
+  const S = { smile: clamp(smile, 0, 0.4), smileNow: clamp(smile, 0, 0.4), jaw: 0, down: 0, own: null, lip: 0, brow: 0 };
+  const moved = [...idx.keys()].filter((k) => !GAZE.test(k)), at = (k) => { const [m, i] = idx.get(k)[0]; return m.morphTargetInfluences[i]; };
   const F = {
     has, set, visemes: vis,
     // the mouth, 0..1 (face.js's jaw: the voice's envelope times the cap): jawOpen, half of it when the lips shape the words
-    jaw(k) { S.jaw = clamp(k, 0, 1); set('jawOpen', clamp(S.jaw * (0.55 / Math.max(0.2, open)) * (lips ? 0.55 : 1), 0, 0.6)); set('mouthClose', S.jaw < 0.04 ? 0.08 : 0); },
+    jaw(k) { S.jaw = S.lip > 0.1 ? 0 : clamp(k, 0, 1); set('jawOpen', clamp(S.jaw * (0.55 / Math.max(0.2, open)) * (lips ? 0.55 : 1), 0, 0.6)); set('mouthClose', S.jaw < 0.04 ? 0.08 : 0); },
     blink(b) { set('eyeBlinkLeft', clamp(b)); set('eyeBlinkRight', clamp(b)); },
     brow(b) { set('browInnerUp', clamp(b) * 0.8); set('browOuterUpLeft', clamp(b) * 0.4); set('browOuterUpRight', clamp(b) * 0.4); },
     // the eyes: x toward their left (-1 .. 1), y up; a body without the look morphs keeps them still (dark glasses)
@@ -91,22 +98,31 @@ export function createBakedFace(meshes, { smile = 0, open = 0.45, stern = false,
       set('eyeLookUpLeft', Math.max(0, y)); set('eyeLookUpRight', Math.max(0, y)); set('eyeLookDownLeft', dn); set('eyeLookDownRight', dn);
     },
     smileTo(x) { S.smile = clamp(x, 0, 0.6); },
+    get own() { return !!S.own; },
     get state() { return { smile: S.smileNow, jaw: S.jaw, visemes: { ...w } }; },
     // each frame: the smile (a warm line's grin, eased in a quarter second; the resting one else), the lips' shape
-    frame({ dt = 0.016, mouth = 0, how = null, talking = false, text = '', t = 0, dur = 0, k = null, gap = false } = {}) {
+    frame({ dt = 0.016, mouth = 0, how = null, talking = false, text = '', t = 0, dur = 0, k = null, gap = false, own = null } = {}) {
+      // (under a line's own face the one made here is at rest, but for a tense line's smile, let go)
+      const under = !!own || S.lip > 0.1; if (under) { mouth = 0; talking = talking && TENSE_HOW.has(how); }
       // (a tense line: no resting smile under it, the brows up (face.js holds them), the eyes a little wide)
       const tense = talking && TENSE_HOW.has(how);
       const want = tense ? 0 : Math.max(S.smile, talking && SMILE_HOW[how] ? SMILE_HOW[how] : 0) * (talking && mouth > 0.6 ? 0.8 : 1);
       S.smileNow += (want - S.smileNow) * (1 - Math.exp(-dt / 0.25));
       const sm = S.smileNow;
       set('mouthSmileLeft', sm); set('mouthSmileRight', sm); set('cheekSquintLeft', sm * 0.55); set('cheekSquintRight', sm * 0.55); set('eyeSquintLeft', sm * 0.3); set('eyeSquintRight', sm * 0.3);
-      const sad = talking && how === 'sad' ? 0.35 : tense ? 0.18 : 0, scared = talking && how === 'scared' ? 0.4 : tense ? 0.15 : 0;
+      const sad = talking && how === 'sad' ? 0.35 : tense ? 0.18 : 0, scared = under ? 0 : talking && how === 'scared' ? 0.4 : tense ? 0.15 : 0;
       const wide = Math.max(scared, S.down * LID_OPEN_MH);
       set('mouthFrownLeft', sad); set('mouthFrownRight', sad); set('eyeWideLeft', wide); set('eyeWideRight', wide);
       if (lips) {
         // (C4.2: through the words by the speech heard so far (k from face.js voiceOf), closed on the line's pauses)
         const v = talking && !gap && mouth > 0.02 && (k != null || dur > 0) ? visemeAt(text, k != null ? k : t / dur) : 'sil', ke = 1 - Math.exp(-dt / 0.045);
         for (const x of vis) { w[x] += ((x === v ? (x === 'sil' ? 0.3 : clamp(0.35 + mouth * 0.75)) : 0) - w[x]) * ke; set('viseme_' + x, w[x]); }
+      }
+      if (own) S.own = own;
+      if (S.own) {
+        const ease = (x, on, off) => x + ((own ? 1 : 0) - x) * (1 - Math.exp(-dt / (own ? on : off))); S.lip = ease(S.lip, 0.03, 0.06); S.brow = ease(S.brow, 0.1, 0.16);
+        for (const x of moved) { const was = FREE.has(x) ? 0 : at(x), v = S.own[x] || 0; set(x, was + ((GREATER.test(x) ? Math.max(was, v) : v) - was) * (SLOW.test(x) ? S.brow : S.lip)); }
+        if (!own && S.brow < 0.004) { S.own = null; S.lip = S.brow = 0; for (const x of FREE) set(x, 0); }
       }
     },
   };

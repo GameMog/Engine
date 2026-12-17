@@ -34,9 +34,13 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, If, materialColor, texture, uv, uniform, attribute, vec2, vec3, vec4, float, dot, smoothstep, max, mix,
   normalize, normalView, normalViewGeometry, positionViewDirection, tangentView, normalMap, BRDF_Lambert, diffuseContribution, vertexColor,
-  dFdx, dFdy, abs, normalFlat, faceDirection,
+  dFdx, dFdy, abs, normalFlat, faceDirection, bitangentView, length, select,
 } from 'three/tsl'; import { textureLoad } from '../net.js';
-import { charLook, rigDirect } from './charlight.js';
+// (the whole of it, not its new name: for ten minutes after a release a browser may still hold the charlight.js of before, and one name it did
+// not have yet stops every story from starting: without its eye light the people are drawn as they were)
+import * as light from './charlight.js'; const { charLook, rigDirect, RIG } = light, PLUS = !!light.PLUS && !!RIG.eyeDir;
+// (and only where the world asks for its people new (pack.js, NYC.peopleNew: a world that carries its lines' faces): everybody in every other world is drawn as before)
+const plus = () => PLUS && globalThis.window?.NYC?.peopleNew === true;
 import { installPSD } from './psd.js';
 
 /* ------------------------------------------------- the shared detail -- */
@@ -75,6 +79,8 @@ export const POLISH = {
     // depth (m) at which an under layer is fully under, and depth, how dark its light is there; shadow, how much of the
     // light a shadow takes (hair passes some of it: the crown's own cards no black patches on each other); kk and wrap,
     // the sheen's bands (as kk above) and the diffuse's wrap for these cards)
+    // (17 Dec: a MetaHuman groom's cards: the same two bands along the card (its v), quieter, its under layers shaded by their depth)
+    mh: { kk: [90, 0.05, 26, 0.13, 0.1], tint: 0.5, wrap: 0.3, deep: 0.03, depth: 0.5 },
     cards: { mip: 0.3, edge: [0.04, 0.3], edgeMin: 0.3, deep: 0.035, depth: 0.3, depthLight: 0.14, shadow: 0.6, kk: [90, 0.08, 26, 0.2, 0.12], tint: 0.4, wrap: 0.4 } },
   skin: {
     gain: 0.88, sat: 1.08, warm: [1.025, 0.99, 0.975], dark: 0.03, sheen: [0.06, 0.035, 0.025], sheenRough: 0.75,
@@ -95,7 +101,12 @@ export const POLISH = {
     wool: [0.05, 3], coat: [0.06, 2.6], poplin: [0.025, 2.2], jersey: [0.035, 3], fleece: [0.05, 2.8], denim: [0.045, 3], leather: [0.1, 1.4], plain: [0.04, 2.6],
     rough: 0.3,
   },
-  eyes: { rough: 0.2, coat: 0.03, env: 1.35 },
+  eyes: { rough: 0.2, coat: 0.03, env: 1.35,
+    // (17 Dec: depth, the iris under the cornea as a share of its own radius; ring and its reach, the dark edge where the iris meets the
+    // white; far, the light gathered on the iris's far side; lum, the mean an iris is brought up to (Jake's and Doug's were near black);
+    // lid, the upper lid's shade over the ball and, its second, the corners'; bulge, how far the cornea's slope runs ahead of the
+    // ball's; glint, the eye light's window (the cosines its edge runs between) and its strength)
+    iris: { depth: 0.3, ring: 0.45, far: 0.6, lum: 0.1, most: 2.4, lid: [0.5, 0.25], bulge: 0.3, glint: [0.9972, 0.9992, 1.6] } },
   // (a cut jacket's pieces kept: those on these bones)
   mend: { arm: '^(upperarm|lowerarm|wrist|finger)' },
 };
@@ -138,10 +149,16 @@ const OFF = MODE === '0';
 export function despike(o, { over = 0.018, keep = 0.004 } = {}) {
   const g = o.geometry; if (!g || g.userData.hwDespiked) return 0; g.userData.hwDespiked = true;
   const P = g.attributes.position; if (!P || P.count < 60) return 0;
-  g.computeBoundingBox(); const bb = g.boundingBox, sz = new THREE.Vector3(); bb.getSize(sz); const u = Math.max(sz.x, sz.z) / 0.22 || 1;
+  // (17 Dec: the hair's OWN points. A pack's parts share one list of points, so the box was the whole outfit's and the "head's
+  // middle" lay at the belt: Dana's, Priya's, Park's, Rosa's and Jensen's crowns were pulled 5 to 29 cm into their skulls, the
+  // bald patches, and a few points of their clothes with them. And hair much longer than a head is left alone: a fall has no
+  // one middle)
+  const own = new Uint8Array(P.count); if (g.index && plus()) for (const v of g.index.array) own[v] = 1; else own.fill(1);
+  const bb = new THREE.Box3(), q0 = new THREE.Vector3(); for (let v = 0; v < P.count; v++) if (own[v]) bb.expandByPoint(q0.fromBufferAttribute(P, v));
+  const sz = new THREE.Vector3(); bb.getSize(sz); if (plus() && sz.y > 1.4 * Math.max(sz.x, sz.z)) return 0; const u = Math.max(sz.x, sz.z) / 0.22 || 1;
   const c = new THREE.Vector3(); bb.getCenter(c); c.y -= sz.y * 0.25;
   const AZ = 24, EL = 12, n = P.count, cell = new Int32Array(n), R = new Float32Array(n), lists = Array.from({ length: AZ * EL }, () => []);
-  for (let v = 0; v < n; v++) { const dx = P.getX(v) - c.x, dy = P.getY(v) - c.y, dz = P.getZ(v) - c.z, r = Math.hypot(dx, dy, dz); R[v] = r; if (r < 1e-6) { cell[v] = -1; continue; }
+  for (let v = 0; v < n; v++) { if (!own[v]) { cell[v] = -1; continue; } const dx = P.getX(v) - c.x, dy = P.getY(v) - c.y, dz = P.getZ(v) - c.z, r = Math.hypot(dx, dy, dz); R[v] = r; if (r < 1e-6) { cell[v] = -1; continue; }
     const a = Math.floor(((Math.atan2(dx, dz) + Math.PI) / (2 * Math.PI)) * AZ) % AZ, e = Math.min(EL - 1, Math.max(0, Math.floor(((Math.asin(Math.max(-1, Math.min(1, dy / r))) + Math.PI / 2) / Math.PI) * EL)));
     cell[v] = e * AZ + a; lists[cell[v]].push(r); }
   const lim = new Float32Array(AZ * EL).fill(Infinity);
@@ -173,6 +190,7 @@ export function polishBody(inner, { msaa = typeof window === 'undefined' || wind
   { let under = false; inner.traverse((o) => { if (o.isMesh && o.material?.name === 'hairUnder') under = true; });
     if (hair && !under) inner.traverse((o) => { if (o.isMesh && /^hair$/.test(o.material?.name || '') && !isMH(o.material) && !o.material.userData?.metahumanCards) { const k = despike(o); if (k) out.despiked = (out.despiked || 0) + k; } }); }
   if (head && hair) inner.traverse((o) => { if (o.isMesh && isHairMat(o.material) && !isMH(o.material) && !o.material.userData?.metahumanCards && shapeHair(o, head)) out.hair++; });
+  if (head && hair && plus() && !r8) inner.traverse((o) => { if (o.isMesh && o.material?.name === 'hair' && o.material.userData?.metahumanCards && groomDepth(o, head)) out.groom = (out.groom || 0) + 1; });
   if (head && cloth && !r8) { out.cloth = collarWeights(inner); out.mended = mendCoat(inner); }
   // (the skin's band on every primitive its material draws, and the line's two colours once a material)
   const lines = new Map();
@@ -186,7 +204,7 @@ export function polishBody(inner, { msaa = typeof window === 'undefined' || wind
     if (done.has(m)) return done.get(m);
     let n = m;
     if (hair && (CARD.test(m.name || '') || flagged(m)) && (m.alphaTest > 0 || m.transparent)) {
-      n = r8 || m.name === 'hairShell' ? r8Card(m, msaa) : isMH(m) ? softCard(m, msaa, false, false, true) : softCard(m, msaa, isHairMat(m) && !!o.geometry.attributes.tangent, !!o.geometry.userData.hairDepth); out.cards++;
+      n = r8 || m.name === 'hairShell' ? r8Card(m, msaa) : isMH(m) ? softCard(m, msaa, false, !!o.geometry.attributes.hdepth, true) : softCard(m, msaa, isHairMat(m) && !!o.geometry.attributes.tangent, !!o.geometry.userData.hairDepth); out.cards++;
     } else if (skin && m.name === 'skin' && !m.normalMap && m.map) {
       n = r8 ? r8Skin(m) : skinOf(m, lines.get(m) || null, !!head, ageOf(inner, m)); out.skin++;
     } else if (eyes && !r8 && m.name === 'eyes' && m.map && !m.userData?.polished) { // (C3.1: an eye loaded as physical (KHR_materials_specular: Det. Doug's) is wetted too)
@@ -197,7 +215,7 @@ export function polishBody(inner, { msaa = typeof window === 'undefined' || wind
       n = eyeShade(m); out.eyes++;
     } else if (eyes && !r8 && isTear(m)) {
       n = tearLine(m); out.eyes++;
-    } else if (!r8 && charLook() && BODY.test(m.name || '') && !m.isNodeMaterial) {
+    } else if (!r8 && charLook() && isBody(m.name || '') && !m.isNodeMaterial) {
       // (charlook: a hand-built body's own skin (its relief map kept: skinOf leaves it), its clear-coated eyes, its teeth
       // and its garments as the GLB has them, made node materials here so the rig reaches them: the skin on skin's light
       // (its wrap, and on the high tier its layers), the rest as they are)
@@ -254,6 +272,7 @@ function tearLine(m) {
 // (charlook) a GLB's own material as a node material of the same kind, every property carried over (as three's renderer
 // itself converts one: NodeMaterialLibrary.fromMaterial), so the rig can be added to its light
 const BODY = /^(skin|eyes|teethUp|teethLow|teeth|tongue|lashes|brows|slides|boots|shoes|clothes|overshirt|shirt|top|bottom|bikini|dress|jacket|trousers|shorts|skirt)$/;
+const isBody = (name) => BODY.test(name) || (plus() && /^(hairScan|bun)$/.test(name));
 function asNode(m, Cls = null) {
   const C = Cls || (m.isMeshPhysicalMaterial ? THREE.MeshPhysicalNodeMaterial : m.isMeshStandardMaterial ? THREE.MeshStandardNodeMaterial : null);
   if (!C) return m;
@@ -358,11 +377,17 @@ function shapeHair(mesh, head) {
   return true;
 }
 
+// (17 Dec: a groom's depth on its own attribute, its normals and points as they are: hairDepth below, against the same volume)
+function groomDepth(mesh, head) {
+  const g = mesh.geometry; if (g.attributes.hdepth) return true; const P = g.attributes.position; if (!P || !g.index || Object.keys(g.attributes).length > 7) return false;
+  const M = toSkin(mesh, head.skin), AB = new THREE.Vector3(0, -0.32, -0.03);
+  g.setAttribute('hdepth', new THREE.BufferAttribute(hairDepth(P, g.index.array, M, head.HC, AB, AB.lengthSq(), POLISH.hair.mh.deep), 1)); return true;
+}
 // (mandi-hair) how deep each point of a flagged head of hair lies under its outer layer: the volume's radius at the
 // point against the outermost point's in its direction (bins of the direction round the hair's axis, 24 round by 12 up,
 // each the widest of itself and its neighbours), 0 on top and 1 a few centimetres in; the under layers are lit less
 // (cards.depth), so a head of hair reads as layers with shade between them, not one flat wall of strips. Once a geometry.
-function hairDepth(P, index, M, HC, AB, ab2) {
+function hairDepth(P, index, M, HC, AB, ab2, deep = POLISH.hair.cards.deep) {
   const n = P.count, R = new Float32Array(n), B = new Int16Array(n).fill(-1), A = 24, U = 12, top = new Float32Array(A * U);
   const p = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
   for (const v of index) {
@@ -378,7 +403,7 @@ function hairDepth(P, index, M, HC, AB, ab2) {
     let w = 0; for (let du = -1; du <= 1; du++) for (let da = -1; da <= 1; da++) { const uu = u + du; if (uu < 0 || uu >= U) continue; w = Math.max(w, top[uu * A + (a + da + A) % A]); }
     wide[u * A + a] = w;
   }
-  const D = new Float32Array(n), S = POLISH.hair.cards.deep;
+  const D = new Float32Array(n), S = deep;
   for (let v = 0; v < n; v++) if (B[v] >= 0) D[v] = Math.min(1, Math.max(0, (wide[B[v]] - R[v]) / S));
   return D;
 }
@@ -387,7 +412,9 @@ function hairDepth(P, index, M, HC, AB, ab2) {
 // under the MSAA; the low tier keeps the alpha test), their relief and sheen calmed; the hair lit as strands (hairShaded)
 function softCard(m, msaa, strands, deep = false, mh = false) {
   const H = POLISH.hair, isHair = isHairMat(m) && !mh;
-  const n = strands ? new HairMaterial() : new THREE.MeshPhysicalNodeMaterial();
+  // (a groom's cards by their own frame: no tangents and no turned normals needed. Jake's, flagged metahumanCards alone, and Doug's)
+  const groom = plus() && !strands && m.name === 'hair' && m.userData?.metahumanCards === true && !!m.map;
+  const n = strands || groom ? new HairMaterial() : new THREE.MeshPhysicalNodeMaterial();
   for (const k of ['name', 'color', 'map', 'roughness', 'roughnessMap', 'metalness', 'metalnessMap', 'side', 'vertexColors', 'specularIntensity', 'specularColor', 'envMapIntensity'])
     if (m[k] !== undefined && k in n) n[k] = m[k] && m[k].isColor ? m[k].clone() : m[k];
   n.metalness = 0;
@@ -438,6 +465,9 @@ function softCard(m, msaa, strands, deep = false, mh = false) {
   }
   if (isHair) { n.roughness = Math.max(m.roughness ?? 0.6, H.rough); n.specularIntensity = (m.specularIntensity ?? 1) * H.spec * (light ? L7.spec : 1); }
   else if (m.specularIntensity != null && !mh) n.specularIntensity = m.specularIntensity * 0.7;
+  if (groom) { const G = H.mh, lum = (c) => dot(c, vec3(0.2126, 0.7152, 0.0722)); n.cards = G; n.flowNode = bitangentView;
+    n.underNode = deep ? attribute('hdepth', 'float').mul(G.depth).oneMinus() : float(1); n.aoNode = n.underNode;
+    n.strandNode = lum(tex.rgb).add(0.004).div(lum(texture(map).level(4).rgb).add(0.004)).clamp(0.4, 1.8); }
   if (strands) {
     n.side = THREE.DoubleSide; n.normalNode = normalViewGeometry;
     // (the strands in the sheen: a strand lighter than the hair round it catches more of it)
@@ -526,7 +556,7 @@ class HairLighting extends THREE.PhysicalLightingModel {
     const under = (x) => C ? x.mul(builder.material.underNode) : x;
     const ndl = N.dot(L), wrap = ndl.add(H.wrap).div(1 + H.wrap).max(0);
     reflectedLight.directDiffuse.addAssign(under(wrap).mul(lightColor).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
-    const Hv = L.add(V).normalize(), Tn = C ? normalize(tangentView).mul(faceDirection) : normalize(tangentView);
+    const Hv = L.add(V).normalize(), Tn = builder.material.flowNode ? normalize(builder.material.flowNode) : C ? normalize(tangentView).mul(faceDirection) : normalize(tangentView);
     const band = (T, p) => { const th = T.dot(Hv); return th.mul(th).oneMinus().max(0.0001).sqrt().pow(p); };
     const t1 = normalize(Tn.add(N.mul(sh))), t2 = normalize(Tn.sub(N.mul(sh * 1.5)));
     // (no sheen on the side away from the light, nor from a light behind (a rim's light through the hair is not a sheen
@@ -540,7 +570,7 @@ class HairLighting extends THREE.PhysicalLightingModel {
 }
 class HairMaterial extends THREE.MeshPhysicalNodeMaterial {
   static get type() { return 'HairMaterial'; }
-  constructor(p) { super(p); this.strandNode = null; this.kkScale = 1; this.cards = null; this.underNode = null; }
+  constructor(p) { super(p); this.strandNode = null; this.kkScale = 1; this.cards = null; this.underNode = null; this.flowNode = null; }
   setupLightingModel() { return new HairLighting(); }
 }
 
@@ -852,6 +882,8 @@ function liftDark(n) {
   const t = texture(map), b = t.rgb.mul(c);
   // (b + floor * max(0, 1 - b / (2 floor)): floor at black, b itself from 2x the floor up, rising all the way)
   n.colorNode = vec4(b.add(f.mul(max(float(1).sub(b.div(f.mul(2))), vec3(0)))), t.a);
+  // (17 Dec: fibres catch the light at a grazing angle: a sheen's look for one multiply, where the tier has no sheen lobe (hqLayers))
+  if (plus() && !hqOn() && !(n.sheen > 0)) { const e = float(1).sub(normalView.dot(positionViewDirection).clamp(0, 1)).pow(3).mul(0.55).add(1); n.colorNode = vec4(n.colorNode.rgb.mul(e), n.colorNode.a); }
   n.userData = { ...n.userData, floor: CLOTH_FLOOR };
   return n;
 }
@@ -874,7 +906,45 @@ function wetEyes(m) {
   const E = POLISH.eyes, n = new THREE.MeshPhysicalNodeMaterial();
   for (const k of ['name', 'color', 'map', 'alphaTest', 'side', 'transparent', 'vertexColors']) if (m[k] !== undefined) n[k] = m[k] && m[k].isColor ? m[k].clone() : m[k];
   n.roughness = E.rough; n.metalness = 0; n.clearcoat = 1; n.clearcoatRoughness = E.coat; n.envMapIntensity = E.env;
+  if (plus()) { const I = irisesOf(m.map); if (I) irisLayers(n, m, I); }
   return n;
+}
+// (17 Dec) where the iris is on an eye's own picture: [{ c: [u, v], r }], one (a MetaHuman eye: each ball the whole picture) or two
+// (MakeHuman's: both balls on one); null where neither is found (a scan's atlas, a picture that can't be read): the eye as it was.
+// The pupil's dark middle about the place it should be, then the steepest rise outward from it. Once a picture
+const _iris = new WeakMap();
+export function irisesOf(map, read = null) {
+  const img = map?.image; if (!read && !(img?.width > 0)) return null; if (_iris.has(map)) return _iris.get(map);
+  let out = null; const S = 256;
+  try { let px = read; if (!px) { const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(S, S) : Object.assign(document.createElement('canvas'), { width: S, height: S }), cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, S, S); px = cx.getImageData(0, 0, S, S).data; }
+    const at = (u, v) => (Math.min(S - 1, Math.max(0, Math.round(v * S - 0.5))) * S + Math.min(S - 1, Math.max(0, Math.round(u * S - 0.5)))) * 4, L = (u, v) => { const k = at(u, v); return (0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2]) / 255; };
+    const ring = (c, r) => { let s = 0; for (let i = 0; i < 24; i++) s += L(c[0] + Math.cos(i / 24 * 6.2832) * r, c[1] + Math.sin(i / 24 * 6.2832) * r); return s / 24; };
+    const one = (g) => { let sx = 0, sy = 0, n = 0; for (let y = -0.07; y <= 0.07; y += 1 / S) for (let x = -0.07; x <= 0.07; x += 1 / S) if (L(g[0] + x, g[1] + y) < 0.07) { sx += x; sy += y; n++; } if (n < 8) return null;
+      const c = [g[0] + sx / n, g[1] + sy / n]; let best = 0, r = 0; for (let q = 0.07; q < 0.24; q += 0.004) { const d = ring(c, q + 0.012) - ring(c, q - 0.012); if (d > best) { best = d; r = q; } }
+      if (!(best > 0.12 && ring(c, 0.02) < 0.12 && ring(c, r + 0.04) > 0.3)) return null; let s = 0, hot = 0; for (const k of [0.5, 0.6, 0.7, 0.8]) { s += Math.pow(ring(c, r * k), 2.2); for (let i = 0; i < 48; i++) if (L(c[0] + Math.cos(i / 48 * 6.2832) * r * k, c[1] + Math.sin(i / 48 * 6.2832) * r * k) > 0.86) hot++; }
+      // (hot: a highlight painted on the iris itself, Lucy's, Rocky's and Stitch's: theirs get no second one)
+      return { c, r, lum: s / 4, hot: hot > 2 }; };
+    const a = one([0.5, 0.5]); if (a) out = [a]; else { const b = [one([0.7045, 0.294]), one([0.296, 0.702])]; if (b.every(Boolean)) out = b; } } catch { out = null; }
+  _iris.set(map, out); return out;
+}
+// (and the eye drawn with it: the iris seen through the cornea (the picture slid by the way the lens looks in, none at its edge), its dark
+// edge, the light gathered across it from the key, the lids' shade on the ball, and a light of its own in the wet surface. One
+// read of the one picture, as before)
+function irisLayers(n, m, I) {
+  const E = POLISH.eyes.iris, map = m.map, tint = uniform(m.color ? m.color.clone() : new THREE.Color(1, 1, 1)), uv0 = uv(map.channel || 0), cA = vec2(...I[0].c), cB = vec2(...(I[1] || I[0]).c);
+  const c = I.length > 1 ? select(length(uv0.sub(cA)).lessThan(length(uv0.sub(cB))), cA, cB) : cA, r = I.reduce((s, x) => s + x.r, 0) / I.length, lum = I.reduce((s, x) => s + x.lum, 0) / I.length, R = float(r);
+  const N = normalView, V = positionViewDirection, T = normalize(tangentView), B = normalize(bitangentView), slope = vec2(V.dot(T), V.dot(B)).div(V.dot(N).max(0.35));
+  const q0 = uv0.sub(c).div(R), in0 = q0.dot(q0).oneMinus().max(0), uv1 = uv0.sub(slope.mul(in0).mul(r * E.depth)), q = uv1.sub(c).div(R), d = length(q);
+  const iris = smoothstep(0.9, 1.0, d).oneMinus(), pupil = smoothstep(0.24, 0.4, d).oneMinus(), ring = smoothstep(0.7, 0.97, d).mul(smoothstep(1.0, 1.1, d).oneMinus());
+  const K = vec2(RIG.keyDir.dot(T), RIG.keyDir.dot(B)), far = dot(q, K).negate().max(0).mul(smoothstep(0.35, 0.85, d));
+  const hot = I.some((x) => x.hot), lift = hot ? 1 : Math.min(E.most, Math.max(1, E.lum / Math.max(0.004, lum))), gain = mix(float(1), float(lift).mul(far.mul(E.far * 2).add(1)), iris.mul(pupil.oneMinus()));
+  const lid = float(1).sub(smoothstep(0.05, 0.8, N.y).mul(E.lid[0])).sub(smoothstep(0.5, 0.95, abs(N.x)).mul(E.lid[1])).max(0.2);
+  // (the picture's own alpha kept: a MakeHuman eye's clear shell is cut by it)
+  const tx = texture(map, uv1); n.colorNode = vec4(tx.rgb.mul(tint).mul(gain).mul(float(1).sub(ring.mul(hot ? 0 : E.ring))).mul(lid), tx.a);
+  // (the cornea's own slope, for the coat and the glint: it stands out of the ball)
+  const cn = normalize(N.add(T.mul(q0.x).add(B.mul(q0.y)).mul(smoothstep(0, 0.4, in0)).mul(E.bulge))); n.clearcoatNormalNode = cn;
+  const H = normalize(RIG.eyeDir.add(V)); n.emissiveNode = RIG.eyeCol.mul(smoothstep(E.glint[0], E.glint[1], cn.dot(H))).mul(lid).mul(hot ? 0 : E.glint[2]);
+  n.userData = { ...n.userData, iris: I.length };
 }
 
 /* ----------------------------------------------------------- the cloth -- */
@@ -1037,7 +1107,9 @@ export function matchNeck(inner) {
     const m = B.material.clone(); m.color.multiply(new THREE.Color(...ratio));
     const Br = m.roughnessMap ? med(sampleRefs(m.roughnessMap, bu) || [[0.5, 0.5, 0.5]])[1] : null;
     let rough = 1; if (Hr != null && Br != null) { rough = Math.min(1.5, Math.max(0.65, Math.pow(Hr, 1 / 2.2) / Math.max(0.05, Math.pow(Br, 1 / 2.2)))); m.roughness = (m.roughness ?? 1) * rough; }
-    m.userData = { ...m.userData, polished: true, neckMatched: true }; B.material = m;
+    // (17 Dec: marked polished, this skin was passed over by the pass below (polishBody's one()): Det. Doug's neck and hands had none of the
+    // people's rig nor skin's own light while his head had both, a step of tone at the collar whatever its colour. The same as the head's)
+    m.userData = { ...m.userData, polished: true, neckMatched: true }; B.material = plus() && charLook() ? rigged(asNode(m, SkinMaterial)) : m;
     res = { ratio: ratio.map((x) => +x.toFixed(3)), rough: +rough.toFixed(3), ring: ring.length, head: hu.length, body: bu.length, hc: HC.map((x) => +x.toFixed(3)), bc: BC.map((x) => +x.toFixed(3)), ry: +ry.toFixed(3), y0: +y0.toFixed(3), y1: +y1.toFixed(3) }; }
   return res;
 }

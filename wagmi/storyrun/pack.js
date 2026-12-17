@@ -523,6 +523,8 @@ export async function load() {
     Object.assign(out, { ok: true, hash: h, id: def.id, title: def.title, def, hour: storyHour(def) });
     // (its people's look, before any of them is built: charlight.js charLook)
     if (PEOPLE_LOOKS.includes(def.look) && globalThis.window?.NYC) globalThis.window.NYC.charLook = def.look;
+    // (its people drawn the new way (17 Dec: their eyes, hair and cloth, polish.js) where the world carries its lines' faces; every other world's as they were)
+    if (globalThis.window?.NYC) globalThis.window.NYC.peopleNew = typeof def.faces === 'string';
   } catch (err) { out.why = String(err.message || err); }
   if (!out.ok) { console.warn('[storyrun] world refused:', out.why); hostError('load', `the world did not load: ${out.why}`); plainTitle(); try { globalThis.window?.mcTitleMusic?.stop(1.5); } catch {} return out; }
   if (phoneBodies()) out.phoneBodies = usePhoneBodies(out.def);

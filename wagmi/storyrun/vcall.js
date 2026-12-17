@@ -130,7 +130,10 @@ const feedShown = (id, on) => { if (on) feedsOn.add(id); else feedsOn.delete(id)
 // bind-pose bounds of its skinned meshes, the tallest of their sizes, times their scale in the world: a cast scale or a
 // tall export; the skin alone was not always the tallest piece, a head-and-hands skin read a 1.3 m man), once per body;
 // Mog City's own and anything without a skin as an average grown-up's
+// (a body in pieces has no piece as tall as itself: its 1.2 m trunk gave the smallest face there is and the lens came up to a
+// quarter closer, so such a body brings its own, measured on its head: the cast's `webcam`)
 function faceH(fig) {
+  if (fig.webcam) return fig.webcam;
   if (fig.faceH) return fig.faceH;
   let h = 0;
   try {
@@ -161,20 +164,21 @@ const eyesOf = (fig, v) => { if (charLook()) { const m = meshEyes(fig, v); if (m
 // them. Mandi's landmarks put her eyes 12 cm over the eyeballs and her head bone sits at them, so a webcam framed on
 // either had her eyes at 44% of the tile, not the third it asks for
 const _ev = new THREE.Vector3();
+// (with the cast's `webcam`: between both eyes, where a body has a mesh for each; else the first mesh, as ever)
 function meshEyes(fig, v) {
   if (fig._eyeIdx === undefined) {
-    fig._eyeIdx = null;
+    fig._eyeIdx = [];
     fig.root.traverse((o) => {
-      if (fig._eyeIdx || !o.isSkinnedMesh || o.material?.name !== 'eyes' || !o.geometry?.attributes?.position) return;
+      if (!o.isSkinnedMesh || o.material?.name !== 'eyes' || !o.geometry?.attributes?.position) return;
       const ix = o.geometry.index, n = ix ? ix.count : o.geometry.attributes.position.count, pick = [];
       for (let k = 0; k < 24; k++) { const j = Math.floor((k + 0.5) * n / 24); pick.push(ix ? ix.getX(j) : j); }
-      fig._eyeIdx = { mesh: o, pick };
+      fig._eyeIdx.push({ mesh: o, pick });
     });
   }
-  const E = fig._eyeIdx; if (!E || !E.mesh.visible) return null;
+  const L = fig.webcam ? fig._eyeIdx : fig._eyeIdx.slice(0, 1); if (!L.length || !L.every((E) => E.mesh.visible)) return null;
   v.set(0, 0, 0);
-  for (const i of E.pick) { E.mesh.getVertexPosition(i, _ev); v.add(_ev.applyMatrix4(E.mesh.matrixWorld)); }
-  v.multiplyScalar(1 / E.pick.length);
+  for (const E of L) for (const i of E.pick) { E.mesh.getVertexPosition(i, _ev); v.add(_ev.applyMatrix4(E.mesh.matrixWorld)); }
+  v.multiplyScalar(1 / (L.length * L[0].pick.length));
   const h = fig.head(_hv);
   return Math.hypot(v.x - h.x, v.y - h.y, v.z - h.z) < 0.3 ? [v.x, v.y, v.z] : null;
 }

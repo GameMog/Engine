@@ -13,7 +13,8 @@
 //                                    (Jane's) has it for as long as it does.
 //   faceOn(W, P, speaker, opt)       the same for one of the cast's rigs ({ inner, bones }): P.face, P.jaw(k)
 //   voiceOf(W, speaker)              that speaker's voice now ({ level, t, dur, text }) while one of their lines plays,
-//                                    else null (the voices' log says whose line started and when, their analyser how loud)
+//                                    else null (the voices' log says whose line started and when, their analyser how loud);
+//                                    a line with its own face (face-clip.js) also has clip, and at: how far into its recording it is
 //   mouthFollower() · chatter(t) · subLine()
 // W.faces: the faces built (each one's eyes are where the others look when nobody says otherwise).
 // The Suits (thug.glb; 28 Oct, the owner: "looks like a character not person": now men built from the same MakeHuman
@@ -38,7 +39,10 @@ export function voiceOf(W, speaker) {
   const now = performance.now() / 1000, who = String(speaker).toLowerCase();
   for (let i = VO.log.length - 1; i >= Math.max(0, VO.log.length - 3); i--) {
     const e = VO.log[i], l = lineIx.m.get(e.id); if (!l) continue;
-    const t = now - (e.at + (e.wait || 0)), dur = (l.dur || 0) - (e.late || 0);
+    // (a line with its own face (face-clip.js) goes by the sound's clock, where there is sound: a pause holds the two together; cut or
+    // skipped, it is over at once)
+    const clip = VO.faces?.get(e.id) || null, heard = clip && VO.clock ? VO.clock(e) : null; if (clip && e.off) return null;
+    const t = heard != null ? heard - (e.late || 0) : now - (e.at + (e.wait || 0)), dur = (l.dur || 0) - (e.late || 0);
     if (t < -0.05) continue;                       // (waiting for the one before it to finish)
     if (t > dur + 0.08) return null;               // (the newest started is over: so is any before it)
     if (String(l.speaker).toLowerCase() !== who) return null;
@@ -48,7 +52,7 @@ export function voiceOf(W, speaker) {
     if (sp) { const at = t + (e.late || 0); let done = 0; gap = true;
       for (const [a, b] of sp.segs) { if (at >= b) { done += b - a; continue; } if (at > a) { done += at - a; gap = false; } break; }
       k = Math.min(1, done / sp.total); }
-    return { level: VO.level ? VO.level() : 0, t, dur, text: l.text, k, gap, how: e.how || null, ...(e.muted ? { muted: true } : {}) };
+    return { level: VO.level ? VO.level() : 0, t, dur, text: l.text, k, gap, how: e.how || null, ...(clip ? { clip, at: t + (e.late || 0) } : {}), ...(e.muted ? { muted: true } : {}) };
   }
   return null;
 }
@@ -554,7 +558,9 @@ export function createFace(W, { speaker, inner, bones, head = false, open = 0.5,
   const _t = V();
   const pointOf = (x) => { if (typeof x === 'function') x = x(); if (!x) return null; if (x.isVector3) return x; if (x.userData?.face) return x.userData.face.eyes(_t); if (x.isObject3D) return x.getWorldPosition(_t); if (Array.isArray(x)) return _t.set(x[0], x[1], x[2]); return null; };
   const fs = { blink: 0, brow: 0, lookX: 0, lookY: 0, tense: 0 };
-  const L = { t: 0, mouth: mouthFollower(), slow: 0, blinkAt: 1 + Math.random() * 3, blinkT: -1, gaze: 0, gazeAt: 0, mx: 0, my: 0, microAt: 0, ex: 0, ey: 0, hy: 0, hp: 0, brow: 0, browT: -9, manual: -1, jaw: 0 };
+  const L = { t: 0, mouth: mouthFollower(), slow: 0, blinkAt: 1 + Math.random() * 3, blinkT: -1, gaze: 0, gazeAt: 0, mx: 0, my: 0, microAt: 0, ex: 0, ey: 0, hy: 0, hp: 0, brow: 0, browT: -9, manual: -1, jaw: 0, own: null, ownJaw: 0 };
+  // (a line's own face still on this one; and let go of, the mouth shut and the lids up)
+  const owned = () => (BK ? BK.own : L.ownJaw > 0.002), rest = (dt) => { L.ownJaw *= Math.exp(-dt / 0.06); face.jaw(BK ? 0 : L.ownJaw * open); face.set({ blink: 0 }); BK?.frame({ dt }); };
   const face = {
     speaker,
     // (true: it doesn't run itself; whoever holds it sets it: Jane's call bake)
@@ -587,14 +593,18 @@ export function createFace(W, { speaker, inner, bones, head = false, open = 0.5,
       const who = face.speaker, v = voiceOf(W, who), au = W.audio?.ctx?.state === 'running', rec = o.text ? !!W.voice?.has?.(who, o.text) : !!W.voice;
       // (a line said on mute, on a video call: nobody hears it, their mouth still moves with it)
       const raw = v ? (v.muted ? chatter(t) : v.level) : o.talking && (!au || !rec) ? chatter(t) : 0;
+      // (the line's own face now (face-clip.js), by name, a frame ahead: what is drawn is seen a frame later; null: the letters and the loudness)
+      const own = v?.clip && v.t < v.dur ? v.clip.at(v.at + 0.02, (L.own ||= {})) : null;
       const mouth = L.mouth(raw, dt); L.slow += (mouth - L.slow) * (1 - Math.exp(-dt / 0.18));
       // (C3.1.1, the owner: "nobody speaking, lips weren't moving". What a play checks: each recorded line's speaker, seen,
       // and how far their mouth opened over it (W.lipSeen; tools/storyrun/hw-slice.mjs fails a line whose mouth never moved))
       face.mouthNow = mouth;
       if (v && W.cutscene && face.shown?.()) { const M2 = (W.lipSeen ||= new Map()), k = `${speaker}|${v.text}`, e = M2.get(k) || { who: speaker, text: String(v.text || '').slice(0, 50), max: 0, raw: 0, n: 0 }; e.max = Math.max(e.max, mouth); e.raw = Math.max(e.raw, raw); e.n++; M2.set(k, e); if (LIPCHECK && e.n % 15 === 3) mouthSeen(W, speaker, e); }
-      face.jaw(mouth * open);
+      // (a face made here has a jaw, a brow and lids to give it: how far the lips part, shut on a p, b or m, eased out as it ends)
+      if (!BK && (own || L.ownJaw > 0.002)) { L.ownJaw += ((own ? own.jaw || 0 : 0) - L.ownJaw) * (1 - Math.exp(-dt / (own ? 0.02 : 0.06))); face.jaw(L.ownJaw * open); }
+      else face.jaw(mouth * open);
       // blinks: every 2-6 s, now and then two together; 60 ms down, held 30 ms, 90 ms up
-      let b = 0;
+      let b = 0; if (own && (own.eyeBlinkLeft || own.blink || 0) > 0.5) L.blinkAt = Math.max(L.blinkAt, t + 1.2); // (it has just blinked of its own)
       if (L.blinkT < 0 && t >= L.blinkAt) L.blinkT = 0;
       if (L.blinkT >= 0) { L.blinkT += dt; const u = L.blinkT; b = u < 0.06 ? u / 0.06 : u < 0.09 ? 1 : Math.max(0, 1 - (u - 0.09) / 0.09);
         if (u >= 0.18) { L.blinkT = -1; L.blinkAt = t + (Math.random() < 0.12 ? 0.08 : 2 + Math.random() * 4); } }
@@ -622,7 +632,7 @@ export function createFace(W, { speaker, inner, bones, head = false, open = 0.5,
       // (a tense line (urgent, scared, a shout): the brows held up through it and a moment after, eased down over a second)
       const how = v?.how || o.how || null;
       if (talking && TENSE[how]) { L.tense = TENSE[how]; L.tenseT = t; } else if (L.tense && t - (L.tenseT || 0) > 1.2) L.tense = Math.max(0, L.tense - dt);
-      L.brow += (Math.max((q ? 0.75 : 0) + (t - L.browT < 0.5 ? 0.45 : 0), L.tense || 0) - L.brow) * (1 - Math.exp(-dt / 0.12));
+      L.brow += (own ? -L.brow : Math.max((q ? 0.75 : 0) + (t - L.browT < 0.5 ? 0.45 : 0), L.tense || 0) - L.brow) * (1 - Math.exp(-dt / 0.12));
       // (looking down, the lids come down with the eyes)
       // (C3.1.1: what a play checks: a head past HEAD_FAIL off its chest in a scene, whoever turned it)
       if (W.cutscene && ok) { const r = Math.abs(relYaw()); if (r > HEAD_FAIL) { const L2 = (W.neckOver ||= []); if (L2.length < 200) L2.push({ who: speaker, deg: Math.round(r * 57.3), shot: W.shotNow ? `${W.shotNow.step}#${W.shotNow.si}` : null }); } }
@@ -630,9 +640,9 @@ export function createFace(W, { speaker, inner, bones, head = false, open = 0.5,
       // (face.tenseHold, 0..1: a mouth held set through a whole scene, the lips pressed, no brows raised with it (Goonstown
       // Act II: Dana on the women's calls, composed and furious); past 1 the morph pushed further (to 2), for a face whose
       // own rest mouth turns up (Dana's: a faint smile left at 1, the lead 4 Dec))
-      face.set({ blink: Math.max(b, clamp(-L.ey / LOOK, 0, 1) * lidFollow), brow: Math.max(L.brow, wakeK), lookX: L.ex / LOOK, lookY: L.ey / LOOK, tense: Math.max(L.tense || 0, clamp(face.tenseHold || 0, 0, 2)) });
+      face.set({ blink: Math.max(b, clamp(-L.ey / LOOK, 0, 1) * lidFollow, (!BK && own?.blink) || 0), brow: Math.max(L.brow, wakeK, (!BK && own?.brow) || 0), lookX: L.ex / LOOK, lookY: L.ey / LOOK, tense: Math.max(L.tense || 0, clamp(face.tenseHold || 0, 0, 2)) });
       // (a baked face: its smile (a warm line's grin, the resting one) and the lips' shapes with the words)
-      if (BK) BK.frame({ dt, mouth, how: v?.how || o.how || null, talking: !!v || !!o.talking, text: v?.text || o.text || '', t: v ? v.t : 0, dur: v ? v.dur : 0, k: v ? v.k : null, gap: !!v?.gap });
+      if (BK) BK.frame({ dt, mouth, how: v?.how || o.how || null, talking: !!v || !!o.talking, text: v?.text || o.text || '', t: v ? v.t : 0, dur: v ? v.dur : 0, k: v ? v.k : null, gap: !!v?.gap, own });
       return { mouth, blink: b, gaze: L.gaze, brow: L.brow };
     },
     // a blink now (on a cut, a beat)
@@ -646,8 +656,10 @@ export function createFace(W, { speaker, inner, bones, head = false, open = 0.5,
     // their voice (syllables while their subtitle is up with no voice to follow), their eyes on face.look or else the
     // nearest face in front of or beside them within 8 m (the one talking, if it is one of them)
     tick(dt) {
-      if (face.hold || performance.now() - L.manual < 150 || W.paused) return;
-      if (!face.shown()) { if (L.jaw) face.jaw(0); return; }
+      if (face.hold || performance.now() - L.manual < 150) return;
+      // (paused in the middle of a line with its own face: the mouth shut while the sound is held; it goes on from there with it)
+      if (W.paused) { if (owned()) rest(dt); return; }
+      if (!face.shown()) { if (owned()) rest(9); if (L.jaw) face.jaw(0); return; }
       const sub = subLine(), mine = !!sub && sub.who.toLowerCase() === String(face.speaker).toLowerCase();
       if (sub && sub.who && sub.who.toLowerCase() !== LAST.now) { LAST.who = LAST.now; LAST.now = sub.who.toLowerCase(); }
       let look = pointOf(face.look);

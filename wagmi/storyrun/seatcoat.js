@@ -10,6 +10,8 @@ import { Matrix4, Vector3, MeshStandardNodeMaterial, MeshPhysicalNodeMaterial } 
 import { onSeat } from './tuck.js';
 export const SEAT_COAT = { re: /^coat$/, fringe: /^hairShell$/,   // (a coat's fringe: the coat's own mesh's soft shell, never a head's hair shell)
   cap: 0.025, keep: 0.25, pull: 0.6, below: 0.12 };
+// (17 Dec: a coat by its own mark too, extras.seatCoat: Jenna's new one is named 'jacket' so the people's light reaches it)
+const isCoat = (m) => SEAT_COAT.re.test(m?.name || '') || m?.userData?.seatCoat === true;
 const _h = new Vector3();
 const seatCoatOn = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('seatcoat') !== '0'; } catch { return true; } };
 function seatOf(object) { const r = object?.userData?.seatCoat; return r && r.on ? r : null; }
@@ -35,8 +37,8 @@ export function seatCoat(root, on) {
   let neck = null, hip = null; root.traverse((b) => { if (b.isBone && b.name === 'neck01') neck = b; if (b.isBone && (b.name === 'root' || b.name === 'pelvis') && !hip) hip = b; });
   if (!neck || !hip) return 0;
   let n = 0; const st = { on: !!on, neck, hip, root };
-  const coatParents = new Set(); root.traverse((o) => { if (o.isSkinnedMesh && [].concat(o.material).some((m) => m && SEAT_COAT.re.test(m.name || ''))) coatParents.add(o.parent); });
-  root.traverse((o) => { if (!o.isSkinnedMesh) return; const ms = [].concat(o.material).filter((m) => m && (SEAT_COAT.re.test(m.name || '') || (SEAT_COAT.fringe.test(m.name || '') && coatParents.has(o.parent)))); if (!ms.length) return; if (on) { if (!o.userData.seatCoatWas) { o.userData.seatCoatWas = o.material; o.material = Array.isArray(o.material) ? o.material.map((m) => (ms.includes(m) ? foldCoat(m) : m)) : foldCoat(o.material); } } else if (o.userData.seatCoatWas) { const f2 = [].concat(o.material); o.material = o.userData.seatCoatWas; o.userData.seatCoatWas = null; for (const m of f2) if (!([].concat(o.material)).includes(m)) m.dispose?.(); } o.userData.seatCoat = on ? st : null; n++; });
+  const coatParents = new Set(); root.traverse((o) => { if (o.isSkinnedMesh && [].concat(o.material).some((m) => m && isCoat(m))) coatParents.add(o.parent); });
+  root.traverse((o) => { if (!o.isSkinnedMesh) return; const ms = [].concat(o.material).filter((m) => m && (isCoat(m) || (SEAT_COAT.fringe.test(m.name || '') && coatParents.has(o.parent)))); if (!ms.length) return; if (on) { if (!o.userData.seatCoatWas) { o.userData.seatCoatWas = o.material; o.material = Array.isArray(o.material) ? o.material.map((m) => (ms.includes(m) ? foldCoat(m) : m)) : foldCoat(o.material); } } else if (o.userData.seatCoatWas) { const f2 = [].concat(o.material); o.material = o.userData.seatCoatWas; o.userData.seatCoatWas = null; for (const m of f2) if (!([].concat(o.material)).includes(m)) m.dispose?.(); } o.userData.seatCoat = on ? st : null; n++; });
   return n;
 }
 

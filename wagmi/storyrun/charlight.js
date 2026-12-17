@@ -36,7 +36,9 @@ const hiTier = () => typeof window === 'undefined' || (window.NYC?.quality?.tier
 // view space: x to the lens's right, y up, z toward the lens. The key 35 degrees round from the lens and 20 above the
 // eyes (its side flipped to the sun's, apply()); the fill low on the other side, wide; the rim from behind, high
 const dirOf = (yawDeg, upDeg) => { const y = (yawDeg * Math.PI) / 180, u = (upDeg * Math.PI) / 180; return new THREE.Vector3(Math.sin(y) * Math.cos(u), Math.sin(u), Math.cos(y) * Math.cos(u)); };
-const KEY = dirOf(35, 20), FILL = dirOf(-55, 2), RIM = dirOf(-150, 32);
+const KEY = dirOf(35, 20), FILL = dirOf(-55, 2), RIM = dirOf(-150, 32), EYE = dirOf(17, 24);
+// (?people=0: the eyes, the grooms and the cloth as they were before 17 Dec, for a before and after)
+export const PLUS = !(Q && Q.get('people') === '0');
 export const RIG = {
   keyDir: uniform(KEY.clone()), keyCol: uniform(new THREE.Color(0, 0, 0)),
   fillDir: uniform(FILL.clone()), fillCol: uniform(new THREE.Color(0, 0, 0)),
@@ -45,6 +47,10 @@ export const RIG = {
   // Jake's face near black in his room and on his phone (the side key behind his head's turn, the set's window behind him),
   // against Dana's FaceTime tile, lit softly from the front. Diffuse only, no highlight: the face's exposure, not a look)
   frontDir: uniform(new THREE.Vector3(0, Math.sin((10 * Math.PI) / 180), Math.cos((10 * Math.PI) / 180))), frontCol: uniform(new THREE.Color(0, 0, 0)),
+  // (17 Dec, an eye light: the key of a graded scene stands 55 degrees round, and its glint fell on the white of the eye or behind
+  // the lid: an eye with none reads dead. A small soft window near the lens, on the key's side, seen only in the eyes' wet
+  // surface (polish.js irisLayers): it lights nothing)
+  eyeDir: uniform(EYE.clone()), eyeCol: uniform(new THREE.Color(0, 0, 0)),
   // (r59: hair's share of the rig: a groom or a buzz cut under a graded world's raised key and rim read as a pale cap)
   hairK: uniform(1),
   // levels (a directional light's intensity) per frame kind and the time of day: [key, fill, rim]
@@ -111,6 +117,7 @@ export function apply(scene, camera) {
   RIG.keyCol.value.set(tag.keyColor || C.key).multiplyScalar(k);
   RIG.fillCol.value.set(C.fill).multiplyScalar(f);
   RIG.rimCol.value.set(C.rim).multiplyScalar(r);
+  RIG.eyeDir.value.set(EYE.x * lastSide, EYE.y, EYE.z); RIG.eyeCol.value.set(tag.keyColor || C.key).multiplyScalar(kind === 'play' ? 0.5 : 1);
   { const fr = GR?.front?.[kind] || 0; RIG.frontCol.value.set(tag.keyColor || C.key).multiplyScalar(fr); }
 }
 // a scene's weights applied before each of its draws (the city's frame, a set's, a call's tile: each is a render of its

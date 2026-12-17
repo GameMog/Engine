@@ -195,7 +195,7 @@ export async function createVoice(W, out) {
       const secs = buf.duration - late;
       const me = (cur = { src, g, l, end: ctx.currentTime + wait + secs, how: cue?.how || null });
       live.add(me);
-      V.log.push({ id: l.id, ...(ctxd ? { place: ctxd.band || ctxd.room || 'dry' } : {}), at: +(performance.now() / 1000).toFixed(3), late: +late.toFixed(3), wait: +wait.toFixed(3), intro: W.intro?.t != null ? +W.intro.t.toFixed(2) : null, ...(cue?.how ? { how: cue.how } : {}), ...(muted ? { muted: true } : {}) }); if (V.log.length > 60) V.log.shift();
+      V.log.push(me.said = { id: l.id, from: ctx.currentTime + wait - late, ...(ctxd ? { place: ctxd.band || ctxd.room || 'dry' } : {}), at: +(performance.now() / 1000).toFixed(3), late: +late.toFixed(3), wait: +wait.toFixed(3), intro: W.intro?.t != null ? +W.intro.t.toFixed(2) : null, ...(cue?.how ? { how: cue.how } : {}), ...(muted ? { muted: true } : {}) }); if (V.log.length > 60) V.log.shift();
       src.onended = () => { live.delete(me); if (cur === me) cur = null; trim(); };
       ahead(l);
       if (out.via() === 'mixer') W.audio.duck('music', 0.6, wait + secs + 0.2); else W.radio?.duck?.(0.3, wait + secs + 0.2);
@@ -297,6 +297,7 @@ export async function createVoice(W, out) {
     stop(secs = 0.15) {
       cur = null;
       if (V.synthOn && synth) { try { synth.cancel(); } catch {} V.synthOn = false; said = null; }
+      for (const p of live) if (p.said) p.said.off = true; // (cut or skipped: its own face is over with it, face.js voiceOf)
       for (const p of live) try { p.g.gain.setTargetAtTime(0, ctx.currentTime, secs / 3); p.src.stop(ctx.currentTime + secs + 0.05); } catch {}
       live.clear();
     },
@@ -317,6 +318,10 @@ export async function createVoice(W, out) {
       byKey.set(k, l); man.lines.push(l); order.push(l);
       return true;
     },
+    // the lines' own faces (face-clip.js, the world's: storyrun/cast.js), or null; clock(a logged line): how far into its recording it is
+    // by the sound's own clock, as it is heard (a wireless headset is a fifth of a second behind), null while the sound is held
+    faces: null,
+    clock: (e) => (ctx && ctx.state === 'running' && e.from != null ? ctx.currentTime - e.from - Math.min(0.3, ctx.outputLatency || 0) : null),
     warm,
     // (the decoded lines kept: their count and bytes, against the budget)
     mem: () => ({ lines: sizes.size, bytes: held, budget: BUDGET }),

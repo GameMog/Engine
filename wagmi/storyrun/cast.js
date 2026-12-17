@@ -119,6 +119,10 @@ export function createCast(W, world) {
         // (fx: a line heard down a phone, a call's caller or a voicemail, plays through Mog City's phone band: the car phone too)
         if (url && V.clip(l.who, l.text, url, { dur: c?.secs || 0, fx: c?.acoustic || (l.fx === 'phone' ? 'phone' : null) })) n++; // (C3: a clip's manifest `acoustic` holds its place)
       }
+      // (what each line does to the face of who says it, worked out from its recording: one file, the world's `faces`, loaded behind the
+      // rest; till it is in, and with &letters in the address, the mouths are made from the letters and the loudness)
+      const fu = typeof def.faces === 'string' && !V.faces && !/[?&]letters\b/.test(globalThis.location?.search || '') ? world.asset(def.faces) : null;
+      if (fu) importRetry(() => import('../face-clip.js')).then((m) => m.loadFaceClips(fu)).then((f) => { V.faces = f; }).catch((e) => console.warn('[storyrun] faces', e));
       return n;
     },
     async spawn(name, at = null) {
@@ -155,6 +159,7 @@ export function createCast(W, world) {
       // (hwsr characters: a world's cast entry may wear something on every appearance, `wearing: [kind]` (`wear` is the hero's own, pack.js WEARS) (wardrobe.js MAKERS:
       // Park's grey raincoat), shown before the first frame; a set's or a scene's own `wear` is kept apart from it)
       // (the Female Goon Squad's own kit (cast.kitOf) in place of the world's masks: their faces painted now, not masked)
+      if (c.furEdge !== undefined) f.furEdge = c.furEdge;  // (C5.6: a cast's fur-white silhouette cut: false (off) or {band, fibre, cut})
       if (Array.isArray(c.wearing)) { const own = (cast.kitOf?.(name) || []).length > 0; f.alwaysWear = c.wearing.filter((k) => typeof k === 'string' && !(own && NOT_ON_WOMEN.test(k))); for (const k of f.alwaysWear) { try { wearOn(f, k, true); } catch {} await window.NYC?.LateShaders?.breath?.(); } }
       // (Goonstown Act II, the owner, 4 Dec: the Female Goon Squad wherever they are stood, the same look as on their calls:
       // the mask, the beanie, the gloves and her own cut of black leather (act2-rules.js womenKit))
@@ -187,6 +192,7 @@ export function createCast(W, world) {
       let f = null; try { f = await build(name, c); } catch (err) { console.warn('[storyrun] double', name, err); return null; }
       // (the hero's own `wearing` on his double in every set too: Hotel Week's Jake wears his watch from Mission 01 (the
       // owner's approved plant, 2 Dec), seen in Dana's call; a set taking its own wear off leaves it on: f.alwaysWear)
+      if (f && c.furEdge !== undefined) f.furEdge = c.furEdge;
       if (f && Array.isArray(c.wearing)) { f.alwaysWear = c.wearing.filter((k) => typeof k === 'string'); for (const k of f.alwaysWear) try { wearOn(f, k, true); } catch {} }
       if (f) doubles.set(name, f); return f;
       } finally { building.delete('double:' + name); told(); }
@@ -305,7 +311,9 @@ export function createCast(W, world) {
       const dan = await clipsOfDan(), rt = dan && !nat ? danOn(THREE, dan, g) : null;
       if (rt) legRatio = rt.legRatio;
       // (their walk style, when their entry's walk names one: retarget.js WALK_STYLES)
-      for (const a of rt ? walkStyled(THREE, rt.clips, c.walk) : dan?.animations || []) if (!names.has(a.name)) own.push(a);
+      const up = rt && Number.isFinite(c.soles) ? Math.max(-0.05, Math.min(0.2, c.soles)) : 0; // (cast `soles`: this body's soles on the floor)
+      const onFloor = (a) => { if (!up) return a; const k = a.clone(); for (const t of k.tracks) if (t.name === 'root.position') t.values = Float32Array.from(t.values, (x, i) => (i % 3 === 1 ? x + up : x)); return k; };
+      for (const a of rt ? walkStyled(THREE, rt.clips, c.walk) : dan?.animations || []) if (!names.has(a.name)) own.push(onFloor(a));
       if (rt) walkSp = walkSpeedOf(c.walk) / walkSpeedOf(null);
     }
     await breath();
@@ -358,8 +366,13 @@ export function createCast(W, world) {
       f.seat = createSeatHold(THREE, bones);
       // (C3.2, the owner's standing rule: the coat never covers Mandi's face. A cast's `chin` (rad, at most 0.25): the head
       // carried a little up out of a tall collar, every frame after the clip and the gaze (chinUp), so her mouth is clear)
+      if (Number.isFinite(c.webcam)) f.webcam = Math.max(0.16, Math.min(0.32, c.webcam)); // (the height of the face their webcam in a call is set for: vcall.js faceH)
       if (Number.isFinite(c.chin)) f.chin = Math.max(0, Math.min(0.25, c.chin)); if (Number.isFinite(c.gazeYaw)) f.gazeYaw = Math.max(0.2, Math.min(GAZE.yaw, c.gazeYaw)); // (C3.4: a body that turns to whom it looks at sooner: its head never far round from its chest (Mandi over her collar)) // (C3.4: on the hero path too, when the world asks: a gentler knob)
       if (c.stance === 'hero') f.stance = 'hero';
+      // (C5.6, the owner: no armless frame: with Jenna's rebuilt coat (sleeves gathered at the elbow, cast sleeves 'short') her
+      // stance is hands on hips in every shot, not the caped arms-down-inside-the-coat; cast stance 'hips' = hero with hips always)
+      if (c.stance === 'hips') { f.stance = 'hero'; f.stanceHips = true; if (Number.isFinite(c.hipsFwd)) f.hipsFwd = Math.max(-0.05, Math.min(0.3, c.hipsFwd)); if (Number.isFinite(c.hipsDown)) f.hipsDown = Math.max(0.3, Math.min(0.55, c.hipsDown)); if (Number.isFinite(c.hipsOut)) f.hipsOut = Math.max(-0.05, Math.min(0.15, c.hipsOut)); if (Number.isFinite(c.hipsElbow)) f.hipsElbow = Math.max(0.1, Math.min(0.5, c.hipsElbow)); if (Number.isFinite(c.hipsElbowBack)) f.hipsElbowBack = Math.max(0, Math.min(0.4, c.hipsElbowBack)); }
+      f.lieAs = c.lie && typeof c.lie === 'object' ? c.lie : null; // (how this body lies on its back: sets.js lie)
       f.shoulders = createShoulders(THREE, root, bones, { ref: clip('idle'), range: Array.isArray(c.shoulders) && c.shoulders.length === 2 ? c.shoulders.map(Number) : null });
       // (arms folded, held: now and then let go a while, the weight on one hip, then folded again: fidget() below)
       // (hwfix3, the owner's 36/41-45.webp: Dan's 'shift' take on a forged body is a hunch, the head bowed into the collar,
@@ -427,7 +440,7 @@ export function createCast(W, world) {
     // (the weight shift so slowed, a breath in its place: the chest's slow rise and fall, ~0.7 degrees over 4.2 s, after
     // the clip (breathe(), below))
     for (const f of [...live.values(), ...doubles.values()]) if (f.mixer?._actions && !f.lying && !f.posed) for (const a of f.mixer._actions) { const n = a.getClip?.()?.name || ''; if (STILL_IDLE.test(n)) { const want = still ? STILL : 1; if (a.timeScale !== want && (still || a.__still)) { a.timeScale = want; a.__still = still; } } }
-    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); talkLow(f); heroStance(f); restIdle(f); } catch {}
+    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); if (globalThis.window?.NYC?.peopleNew) { f.seat?.restore(); f.shoulders?.restore(); f.feet?.restore(); } else { f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); } f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); talkLow(f); heroStance(f); restIdle(f); } catch {}
   })();
   // every body the cast holds, the doubles too (a probe's: the foot-slip meter)
   cast.figures = () => [...live.values(), ...doubles.values()];
@@ -547,7 +560,7 @@ function heroStance(f) {
   // coat's fronts fall over arm and hand; the elbow kept back)
   // (C3.4, the owner on the fuse wide: "right arm is sticking out": with her hands on her hips her elbows jut out through the
   // sleeveless coat's armholes in any wide or medium. Caped is her stance everywhere now; a shot's stance 'hips' asks for the other)
-  if (FORCE_CAPED || globalThis.WAGMI?.hwShotStance !== 'hips') {
+  if (FORCE_CAPED || (globalThis.WAGMI?.hwShotStance !== 'hips' && !f.stanceHips)) {
     for (const [s0, sg, side] of [[sR, 1, 'R'], [sL, -1, 'L']]) {
       // (in to the thigh and a touch forward, under the coat's front panels: further back the forearm passed out through its back)
       tg.copy(s0).addScaledVector(up, -0.6).addScaledVector(right, sg * -0.05).addScaledVector(fwd, 0.015); /* (not in front of her: 9 cm in had brought the hands to her middle, seen between the open fronts) */
@@ -557,13 +570,15 @@ function heroStance(f) {
     return;
   }
   // (the right hand on the hip: down the side to the top of the pelvis, the elbow out to the side and back)
-  tg.copy(sR).addScaledVector(up, -0.47).addScaledVector(right, 0.06).addScaledVector(fwd, 0.015);
-  pole.copy(sR).addScaledVector(right, 0.4).addScaledVector(up, -0.22).addScaledVector(fwd, -0.16);
+  const hf = f.hipsFwd || 0.015, ho = f.hipsOut ?? 0.06; // (C5.6: Jenna's hands on the front of her hips, ahead of her rebuilt coat's sides: cast hipsFwd/hipsOut)
+  tg.copy(sR).addScaledVector(up, -(f.hipsDown ?? 0.47)).addScaledVector(right, ho).addScaledVector(fwd, hf);
+  const he = f.hipsElbow ?? 0.4, hb = f.hipsElbowBack ?? 0.16; // (C5.6: cast hipsElbow/hipsElbowBack: the elbows less out, further back, so a big fur sleeve doesn't wing)
+  pole.copy(sR).addScaledVector(right, he).addScaledVector(up, -0.22).addScaledVector(fwd, -hb);
   try { armTo(B, 'R', tg, pole, 1, ['upperarm01_', 'lowerarm01_', 'wrist_']); } catch {}
   // (and the left hand on the left hip the same, the elbow out and back: with both elbows out the coat's fronts are held
   // open off her body (they hang from her arms), so it frames her and never falls across her top (the lead, 4 Dec))
-  tg.copy(sL).addScaledVector(up, -0.47).addScaledVector(right, -0.06).addScaledVector(fwd, 0.015);
-  pole.copy(sL).addScaledVector(right, -0.4).addScaledVector(up, -0.22).addScaledVector(fwd, -0.16);
+  tg.copy(sL).addScaledVector(up, -(f.hipsDown ?? 0.47)).addScaledVector(right, -ho).addScaledVector(fwd, hf);
+  pole.copy(sL).addScaledVector(right, -he).addScaledVector(up, -0.22).addScaledVector(fwd, -hb);
   try { armTo(B, 'L', tg, pole, 1, ['upperarm01_', 'lowerarm01_', 'wrist_']); } catch {}
 }
 function trimSleeves(inner, mode) {
