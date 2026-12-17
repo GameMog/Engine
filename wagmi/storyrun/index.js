@@ -31,7 +31,7 @@ import { tell, result as tellResult, log as hostLog } from './host.js';
 import { showTitle, plainTitle, isOwn, ownTitle } from './title.js';
 import { asksDressing, asksApocalypse, HOURS } from './pack.js';
 import { passCard, medalOf, medalRows, medalRank, creditsRoll } from './rules.js';
-import { CREDITS } from '../credits.js';
+import { CREDITS, creditFleet } from '../credits.js';
 import { world as cityWorld } from '../world/index.js';
 import { createDirector } from '../mission/cine.js'; import { installCineGrade } from './cinegrade.js'; import { importRetry } from '../net.js';
 import { keyShotOf, hoodShot, rideOffShot } from './keyshots.js';
@@ -185,6 +185,7 @@ export async function install(W) {
   // heard (its clips, or Mog City's own recordings of a Mog's lines), and the credits.js lines it carries (the models
   // its cars wear and its type, added when they are built; the moves its people play; its bodies' finishing detail)
   const endRoll = () => {
+    creditFleet();
     const mapSec = CREDITS.find((c) => /^The (map|city)/.test(c.heading));
     const place = window.NYC?.PKG?.name ? String(window.NYC.PKG.name).split(',')[0] : (cityWorld.id !== 'pkg' && cityWorld.name) || '';
     const voiced = nClips > 0 || (def.voice?.lines || []).some((l) => l && l.rec && W.voice?.has?.(l.who, l.text));

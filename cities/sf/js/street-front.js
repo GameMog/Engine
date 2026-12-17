@@ -64,6 +64,7 @@ const U = {
   shut: uniform(0.36),   // the share of shops closed for the night
   glow: uniform(1),      // a room's light, over the city's own interior glow
   lamp: uniform(1),      // the tubes and lamps
+  flick: uniform(1),     // a tired sign's flicker
   relief: uniform(1),    // the walls' slope
   grime: uniform(1),
   act: uniform(0),       // 1 from Day Three: the Mayor's bills are up
@@ -380,7 +381,7 @@ function street(c, A, E, B) {
         .ElseIf(on.greaterThan(1.5), () => { inside.assign(inside.mul(float(1).sub(m.a)).add(m.rgb.mul(mix(vec3(0.12), inside, 0.4).mul(dim).mul(0.8)))); })
         .ElseIf(on.greaterThan(0.5), () => {
           // (tubes hang on a smoked sheet, so they keep their colour against a lit shop; one in nine is on its way out)
-          const lamps = step(si, 7.5), tired = step(0.89, fract(r.x.mul(31))), hum = float(1).sub(tired.mul(step(0.35, fract(sin(floor(time.mul(11)).add(a.x.mul(90))).mul(43.7)))).mul(0.85));
+          const lamps = step(si, 7.5), tired = step(0.89, fract(r.x.mul(31))), hum = float(1).sub(tired.mul(step(0.35, fract(sin(floor(time.mul(5)).add(a.x.mul(90))).mul(43.7)))).mul(U.flick).mul(0.85)); // (under three dips a second; none for who asks for less motion)
           inside.mulAssign(mix(1, smoothstep(1.02, 0.86, length(qs.sub(0.5).mul(2).mul(vec2(0.96, 1)))).mul(0.6).oneMinus(), lamps).mul(float(1).sub(m.a.mul(mix(1, 0.85, lamps))))); lit.assign(m.rgb.mul(mix(float(0.34), float(2.6), lamps)).mul(hum).mul(awake).mul(U.lamp));
         });
       const F = F0.mul(F0).mul(F0).toVar(), clear = float(1).sub(F.mul(0.75)), film = float(0.94).sub(smoothstep(0.5, 0, v.sub(yB)).mul(0.14)).sub(runs.mul(0.1)), jambC = mix(bulk.mul(1.2).add(0.01), vec3(0.1, 0.09, 0.08), step1).toVar();
@@ -440,7 +441,7 @@ function doors(mat) {
   })();
 }
 
-function set(o = {}) { if (o.k != null) U.k.value = S.painted ? Math.max(0, Math.min(1, +o.k || 0)) : 0; for (const k of ['shut', 'glow', 'lamp', 'relief', 'grime', 'act', 'hot', 'back']) if (Number.isFinite(o[k])) U[k].value = o[k]; return stats(); }
+function set(o = {}) { U.flick.value = window.NYC.StreetLight?.calm ? 0 : 1; if (o.k != null) U.k.value = S.painted ? Math.max(0, Math.min(1, +o.k || 0)) : 0; for (const k of ['shut', 'glow', 'lamp', 'relief', 'grime', 'act', 'hot', 'back']) if (Number.isFinite(o[k])) U[k].value = o[k]; return stats(); }
 // an odd-shaped building is its whole outline, not boxes (buildings.js): each of its walls (a round front one wall, its small
 // turns taken together) gets the frame a box has, at every vertex: how far along it, as the street reads it, how long it is,
 // its seed and tone, and what it is (a shop wall, or a house's)

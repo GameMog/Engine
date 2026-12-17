@@ -12,7 +12,7 @@ const PINK = '#FF2BD6', TEAL = '#21E6E0', VIOLET = '#9A4DFF', AMBER = '#FFB02E',
 // (invented names only; the Mayor's own are his: a town that collects rent. The pink is the town's own, one sign in three;
 // the rest share the street, so a wall is never all one colour)
 export const SIGNS = [['Nine Ramen', 'Open late', RED], ['Polk Records', 'Vinyl · Tapes', PINK], ['Lark Nails', 'Walk-ins', PINK], ['The Alibi', 'Cocktails', TEAL], ['Lucky Goose', 'Dim sum', AMBER], ['No Vacancy', 'Weekly rates', RED],
-  ['Duke’s', 'Sunflower seeds', AMBER], ['Hotel Rosa', 'Rooms', PINK], ['Goon Pawn', 'No questions', GREEN], ['Velvet Room', 'Till four', PINK], ['Tip Top', 'Donuts', WHITE], ['Madam Vera', 'Psychic', VIOLET],
+  ['Duke’s', 'Sunflower seeds', AMBER], ['Hotel Rosa', 'Rooms', PINK], ['Goon Pawn', 'No questions', GREEN], ['Loud Moth', 'Till four', PINK], ['Tip Top', 'Donuts', WHITE], ['Madam Vera', 'Psychic', VIOLET],
   ['Karaoke', 'Private rooms', TEAL], ['Bail Bonds', 'Chat decides', WHITE], ['Night Owl', 'Pharmacy', GREEN], ['Sal’s Keys', 'Cut while you run', AMBER]];
 export const BLADES = [['BAR', PINK], ['HOTEL', TEAL], ['NOODLES', RED], ['LIQUOR', GREEN], ['TATTOO', PINK], ['CLUB', VIOLET], ['PAWN', AMBER], ['DINER', WHITE]];
 // (the colours in their turn along a street, whichever way it is driven: a pink every third, no neighbours alike)

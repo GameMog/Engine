@@ -121,7 +121,7 @@ export const CREDITS = [
   ] },
   // (a model a Story Kit world's car wears adds its own line when it is built, wagmi/storyrun/vantor.js: empty, and so
   // left out, in Mog City's own game; a Hometown town: its ready-made cars, assets/vehicles/fleet/CREDITS.md)
-  { heading: 'Vehicles', lines: [...(world.id !== 'ny' ? FLEET_LINES() : []), ...HERO_LINES()] },
+  { heading: 'Vehicles', lines: [...(world.id === 'pkg' ? FLEET_LINES() : []), ...HERO_LINES()] },
   // (a world's UI theme adds its typefaces when it is applied, wagmi/storyrun/theme.js: empty in Mog City's own game)
   { heading: 'Type', lines: [] },
   { heading: 'Voices', lines: [
@@ -133,7 +133,14 @@ if (world.id === 'pkg') CREDITS.unshift(...CREDITS.splice(CREDITS.findIndex((c) 
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (url, text) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(text)}</a>` : esc(text));
+// (San Francisco: a story world there may drive the ready-made cars, or only wear one: their authors named as soon as a model of
+// theirs is in, asked for as the credits are shown)
+export function creditFleet() {
+  const F = globalThis.window?.NYC?.Fleet, v = CREDITS.find((c) => c.heading === 'Vehicles');
+  if (SF && F?.data?.models && v && !v.lines.some((l) => l.group === FLEET_GROUP) && Object.keys(F.data.models).some((id) => { try { return !!F.get(id); } catch { return false; } })) v.lines.unshift(...FLEET_LINES());
+}
 export function creditsHTML() {
+  creditFleet();
   // (a town: its name, and its lines naming it, as they are now: a GameMog town's package lands after this module is read)
   if (world.id === 'pkg') { const c = CREDITS.find((x) => x.heading.startsWith('The map: ')); if (c) { c.heading = `The map: ${place()}`; c.lines = PKGLINES(); } }
   return CREDITS.filter((c) => c.lines.length).map((c, i) => `<div class="t${i ? ' g' : ''}">${esc(c.heading)}</div>${c.lines.map((l) =>

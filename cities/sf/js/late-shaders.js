@@ -56,7 +56,9 @@ function ready(ro) {
   return !!p && R.backend.get(p).pipeline != null;
 }
 // (the city's own picture, or a room's, not a reflection's)
-const main = (ro) => { if (ro.mcMain === undefined) ro.mcMain = !home || R._renderTarget === home.target(); return ro.mcMain; };
+// (a reflection's until the city itself asks for it: the two share it, and the mirror is drawn first)
+const main = (ro) => ro.mcMain === true || (ro.mcMain = !home || R._renderTarget === home.target());
+const promote = (ro) => { if (ro.mcMain === true || !main(ro) || !ro.mcJob || ro.mcTwinOf !== undefined) return; const i = second.indexOf(ro.mcJob); if (i >= 0) { second.splice(i, 1); first.push(ro.mcJob); } };
 const left = (ro) => S.hurry || S.dry || (main(ro) ? room : roomMirror) > 0;
 // (those that wait for the same shader: one of them has it made, and the rest are drawn as it comes in)
 function kindOf(ro) { const m = ro.material, k = `${N.getForRenderCacheKey(ro)}|${m.side}|${m.blending}|${m.transparent}|${m.depthWrite}|${m.depthTest}|${m.colorWrite}`; let g = kinds.get(k); if (!g) kinds.set(k, (g = { ready: false, lead: null })); return g; }
@@ -91,7 +93,7 @@ function get(object, material, scene, camera, lightsNode, context, clip, passId)
   const map = O.getChainMap(passId); K[0] = object; K[1] = material; K[2] = context; K[3] = lightsNode;
   let ro = map.get(K);
   if (ro === undefined) { ro = O.mcGet(object, material, scene, camera, lightsNode, context, clip, passId); const there = ready(ro); if (!there || !left(ro)) wait(ro, passId, there); else fresh = ro; return ro; }
-  ro.camera = camera; ro.updateClipping(clip); if (ro.mcLate === true) return ro;
+  ro.camera = camera; ro.updateClipping(clip); if (ro.mcLate === true) { promote(ro); return ro; }
   let force = false;
   if (ro.needsGeometryUpdate) { ro.setGeometry(object.geometry); if (ro.initialGeometryCacheKey !== ro.getGeometryCacheKey()) force = true; }
   if (ro.version !== material.version || ro.needsUpdate || force) {

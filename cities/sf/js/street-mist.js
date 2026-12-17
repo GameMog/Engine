@@ -99,7 +99,7 @@ function moving(x, z) {
   if (count === still && S.count === still) return; for (const a of [aP, aC]) a.needsUpdate = true; geo.instanceCount = S.count = count;
 }
 // (one lamp in eleven has a tired ballast, street-light.js: the air round it goes with its pool on the road)
-function flicker(t) { if (!tired.length) return; const B = aC.array; for (const l of tired) { const q = Math.sin(t * (9 + l.f * 60)) + Math.sin(t * 23.7 + l.f * 90) > 0.9 ? 0.25 : 1; B[l.i] = l.k * q; B[l.i + 1] = 0.72 * l.k * q; B[l.i + 2] = 0.42 * l.k * q; } aC.needsUpdate = true; }
+function flicker(t) { if (!tired.length) return; const B = aC.array; for (const l of tired) { const q = window.NYC.StreetLight.dip(l.f, t); B[l.i] = l.k * q; B[l.i + 1] = 0.72 * l.k * q; B[l.i + 2] = 0.42 * l.k * q; } aC.needsUpdate = true; }
 const _cc = new THREE.Color(), _up = new THREE.Vector3(), _s = new THREE.Vector2(); let gatherAt = 0;
 function render(renderer, app, lens, now = false) {
   if ((!(S.k > 0.001) && !now) || !app?.postFX?.scenePass) return false;
@@ -121,7 +121,7 @@ function hook(app) {
 }
 // (its shaders made ahead of its first night, streets.js: one empty frame of it)
 function warm(app) { if (!wanted() || rt || !app?.postFX?.scenePass?.renderTarget?.depthTexture) return; try { build(app); hook(app); geo.instanceCount = 1; render(app.renderer, app, app.cameraSystem.camera, true); gatherAt = 0; } catch (e) { console.warn('[streets] mist', e); } }
-function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); U.k.value = S.k; if (S.k > 0) hook(window.__NYC_APP); } if (Number.isFinite(o.s)) U.s.value = o.s; if (Number.isFinite(o.lamp)) U.lamp.value = o.lamp; return stats(); }
+function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); U.k.value = S.k; if (S.k > 0) hook(window.__NYC_APP); else tM.value = standIn; /* (not its last picture, stuck to the glass) */ } if (Number.isFinite(o.s)) U.s.value = o.s; if (Number.isFinite(o.lamp)) U.lamp.value = o.lamp; return stats(); }
 const stats = () => ({ k: S.k, s: U.s.value, lights: S.count, size: [S.w, S.h], ms: +S.ms.toFixed(2), frames: S.n });
 window.NYC.StreetMist = { wanted, at, set, warm, stats, U, add: (id, fn, live = false) => { S.sources.set(id, { fn, live }); return () => S.sources.delete(id); }, get rt() { return rt; } };
 })();

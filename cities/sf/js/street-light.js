@@ -142,6 +142,10 @@ function findLamps(app) {
 }
 function eachLamp(x0, z0, x1, z1, fn) { for (let a = Math.floor(x0 / CELL); a <= Math.floor(x1 / CELL); a++) for (let b = Math.floor(z0 / CELL); b <= Math.floor(z1 / CELL); b++) { const c = cells.get(`${a},${b}`); if (c) for (const L of c) fn(L); } }
 
+// (a tired lamp's dips: never more than three in one second, nor any for a player whose system asks for less motion. street-mist.js's air too)
+let calm = false; try { const q = matchMedia('(prefers-reduced-motion: reduce)'); calm = q.matches; q.addEventListener?.('change', (e) => { calm = e.matches; }); } catch (e) { /* old */ }
+const dip = (f, t) => (!calm && Math.sin(t * (5 + f * 30)) + Math.sin(t * 13.1 + f * 90) > 0.9 ? 0.25 : 1);
+
 const _d = new THREE.Vector3(), _cc = new THREE.Color();
 function render(renderer, app) {
   if (!S.on || !(U.k.value > 0.001) || !app?.scene) return false;
@@ -154,7 +158,7 @@ function render(renderer, app) {
   eachLamp(win.x0 - 20, win.z0 - 20, win.x1 + 20, win.z1 + 20, (L) => {
     const e = L.o.instanceMatrix.array, y = e[L.i * 16 + 13]; if (Math.abs(y - L.y) > 0.6) return; // (knocked down)
     // (one lamp in eleven has a tired ballast)
-    const tired = L.f < 0.09 ? (Math.sin(t * (9 + L.f * 60)) + Math.sin(t * 23.7 + L.f * 90) > 0.9 ? 0.25 : 1) : 1, k = 5.2 * S.lamp * (0.85 + L.f * 0.3) * tired;
+    const tired = L.f < 0.09 ? dip(L.f, t) : 1, k = 5.2 * S.lamp * (0.85 + L.f * 0.3) * tired;
     put({ x: L.x, z: L.z, hx: 21, kind: 0, h: 6.2, r: W[0] * k, g: W[1] * k, b: W[2] * k });
   });
   for (const fn of S.sources.values()) { try { fn(put, win, t); } catch (e) { /* one source never stops the others */ } }
@@ -169,5 +173,5 @@ const stats = () => ({ on: S.on, k: U.k.value, gain: U.gain.value, count, lamps:
 
 // (the light over a place, for what is not a lit surface, a puff of steam: its colour, the window's edge faded; xz a vec2 node)
 const sample = (xz) => Fn(() => { const q = xz.sub(U.org).div(SPAN), e = min(min(q.x, q.y), min(float(1).sub(q.x), float(1).sub(q.y))); return tL.sample(q).level(0).rgb.mul(smoothstep(0.0, 0.07, e)).mul(U.k).mul(U.gain); })();
-window.NYC.StreetLight = { wanted, object, sample, set, render, stats, U, lamps, eachLamp, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; }, get win() { return win; } };
+window.NYC.StreetLight = { wanted, dip, get calm() { return calm; }, object, sample, set, render, stats, U, lamps, eachLamp, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; }, get win() { return win; } };
 })();

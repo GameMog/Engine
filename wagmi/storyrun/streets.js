@@ -43,6 +43,7 @@ export function createStreets(W) {
     // fading up in front of him)
     if (inSet !== S.inSet || (T != null && Math.abs(T - (T0 ?? T)) > 0.12)) S.cut = 4; T0 = T; S.k = S.cut > 0 ? (S.cut--, want) : ease(S.k, want); S.inSet = inSet; if (!inSet) S.sky = Math.max(S.k, W.hwClock?.eve || 0); // (a story's own evening: all of its sky, however few of the lamps are on)
     if (W.hwClock) W.hwClock.streets = S.k;
+    const room = inSet || !!W.storySets?.feeding; if (room && !S.room && ls?.roomTarget) ls.roomEnvironment(); S.room = room; // (as a room or a caller's office comes up, its light is this hour's)
     S.scene += ((W.cutscene ? 1 : 0) - S.scene) * (S.cut > 0 ? 1 : 1 - Math.exp(-dt * 9)); // (a scene's own lens: nightlit.js holds the glow for it)
     const wx = N.Weather?.state; S.rain = wx && (wx.mode === 'rain' || wx.mode === 'drizzle') ? wx.intensity * (1 - (wx.shelter || 0)) * (wx.mode === 'rain' ? 1 : 0.5) : 0;
     M.set({ k: S.k, film: 2.2, pool: 1, rain: S.rain }); L.set({ k: S.k, lamp: 1.7 }); P.set({ k: cube || !cars ? S.k : 0, gain: 1.6 });

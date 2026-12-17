@@ -417,7 +417,7 @@ export function installTailCam(W, o = null) {
   // (a spoken line in the strip of road under the car, not across its bumper; a key's prompt beside the car, not on its lamp)
   if (typeof document !== 'undefined' && !document.getElementById('wg-tailcam-css')) {
     const st = document.createElement('style'); st.id = 'wg-tailcam-css'; document.body.classList.add('wg-tailcam');
-    st.textContent = 'body.wg-tailcam.wg-story:not(.wg-cine):not(.touch-enabled) #wg .wg-line { bottom: 14px; }\n'
+    st.textContent = '@media (min-width: 944px) { body.wg-tailcam.wg-story[data-mode="car"]:not(.wg-cine):not(.touch-enabled) #wg .wg-line { bottom: 14px; } }\n'
       + 'body.wg-tailcam[data-mode="car"]:not(.touch-enabled) #wg-prompt { left: 73% !important; }';
     document.head.appendChild(st);
   }

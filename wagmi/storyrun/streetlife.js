@@ -22,14 +22,16 @@ function puffTex() {
 }
 export function createStreetLife(W, { k = () => 1 } = {}) {
   const N = window.NYC, SL = N?.StreetLight, SM = N?.StreetMist, app = W.app, cm = app?.controllerManager, G = N?.GEO?.roadGraph; if (!SL?.wanted?.() || !cm || !G?.links) return null;
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* old */ }
+  const clock = calm ? float(0) : time; // (for who asks for less motion the plumes stand as they are)
   const uK = uniform(0), n = VENTS * PUFFS;
   // ------------------------------------------------------------------ the steam
   const g = new THREE.PlaneGeometry(1, 1), at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), pr = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', at); g.setAttribute('aP', pr);
   for (let i = 0; i < n; i++) pr.setXYZW(i, (i % PUFFS) / PUFFS + (i * 0.137) % 0.06, ((i * 0.618) % 1) * 2 - 1, ((i * 0.377) % 1) * 6.283, 0.8 + ((i * 0.733) % 1) * 0.5);
-  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: true }), A = attribute('aAt', 'vec4'), P = attribute('aP', 'vec4'), life = fract(P.x.add(time.mul(0.115))), wind = vec2(0.82, 0.57);
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: true }), A = attribute('aAt', 'vec4'), P = attribute('aP', 'vec4'), life = fract(P.x.add(clock.mul(0.115))), wind = vec2(0.82, 0.57);
   const drift = pow(life, 1.5).mul(3.4), wob = sin(life.mul(6.2).add(P.z)).mul(life).mul(0.7);
   m.positionNode = vec3(A.x.add(wind.x.mul(drift)).add(wob), A.y.add(pow(life, 0.85).mul(3.3)).add(0.05), A.z.add(wind.y.mul(drift)).add(cos(life.mul(5.1).add(P.z)).mul(life).mul(0.7)));
-  m.scaleNode = vec2(mix(float(0.8), float(3.4), pow(life, 0.8)).mul(P.w).mul(A.w)); m.rotationNode = P.z.add(time.mul(P.y).mul(0.24));
+  m.scaleNode = vec2(mix(float(0.8), float(3.4), pow(life, 0.8)).mul(P.w).mul(A.w)); m.rotationNode = P.z.add(clock.mul(P.y).mul(0.24));
   const lit = SL.sample(vec2(A.x, A.z)), tx = texture(puffTex(), uv()).a;
   m.colorNode = vec3(0.085, 0.066, 0.12).add(lit.mul(0.11)).min(vec3(0.5)).mul(uK);
   const near = length(cameraPosition.sub(positionWorld));
@@ -52,7 +54,6 @@ export function createStreetLife(W, { k = () => 1 } = {}) {
     c.sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)); for (const v of c) { const i = slots.indexOf(null); if (i < 0) break; if (v.ok === undefined) v.ok = road(v.x, v.z); if (v.ok) { slots[i] = v; write(i, v); } }
   }
   // ------------------------------------------------------------------ the law's lights
-  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* old */ }
   const law = []; const gather = () => { law.length = 0; const S = N.sirens, now = performance.now(); if (S && now - S.t < 600) for (const c of S.list) law.push(c); const c = W.car; if (c?.siren && c.position) law.push({ x: c.position.x, z: c.position.z, h: c.heading }); };
   const swing = (c, t) => (calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 8.4 + (c.x + c.z) * 0.01)); // (0 all red .. 1 all blue: 1.3 a second)
   const each = (fn) => { const t = performance.now() / 1000; for (const c of law.slice(0, 5)) { const b = swing(c, t), r = 1 - b, y = (T?.groundAt?.(c.x, c.z) ?? 0); fn(c, r * r * (3 - 2 * r), b * b * (3 - 2 * b), y); } };

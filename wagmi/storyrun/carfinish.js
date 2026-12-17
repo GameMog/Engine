@@ -357,7 +357,7 @@ export function startCars(W) {
     if (r.fleet) { const F = r.fleet; F.says.b = r.brake; F.says.l = L; F.says.q = R; F.st.x = r.brake; F.st.y = L; F.st.z = R; } if (r.says && his) { const V = r.says.value; V.x = r.brake; V.y = L; V.z = R; }
   }
   function tick(now) {
-    if (stopped) return; requestAnimationFrame(tick); const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; if (W.paused || !(dt > 0)) return;
+    if (stopped) return; requestAnimationFrame(tick); const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; if (!(n.StreetLight.U.k.value > 0.001)) SU.k.value = 0; /* (the street's light put out in one go, in a room or from the menu: they mirror no street) */ if (W.paused || !(dt > 0)) return;
     near.length = 0; const cam = app.cameraSystem.camera.position, car = W.car, st = car?.roadster?.__worn, rig = st?.id ? st.rigs[st.id] : null, worn = rig ? rig.hotel?.group || rig.group : car?.roadster?.group; let k = 0;
     // (the car he wears, and not his own hidden under it, ride.js)
     for (const r of CARS) { const o = r.ref.deref(); if (!o) { r.image?.removeFromParent(); CARS.delete(r); continue; } r.his = under(o, car?.mesh); if ((r.his && o !== worn) || !shown(o)) { r.x = NaN; continue; } read(r, o, dt, car, r.his); r.d = Math.hypot(r.x - cam.x, r.z - cam.z); if (r.d < 190) near.push(r); k++; }
@@ -389,8 +389,9 @@ export function startCars(W) {
     for (const r of near) { if (r.d > 150) break; const s = Math.sin(r.h), c = Math.cos(r.h), b = q * (r.his ? 1.25 : 1), f = r.hl + 15, t = r.hl + 6;
       put({ x: r.x + s * f, z: r.z + c * f, kind: 3, hx: 5.4, hz: 13, a: r.h, h: 1, r: 3.8 * b, g: 3.4 * b, b: 2.8 * b });
       put({ x: r.x - s * t, z: r.z - c * t, kind: 3, hx: 2.7, hz: 3.7, a: r.h + Math.PI, h: 1, r: (1.5 + 6 * r.brake) * q, g: 0.03 * q, b: 0.03 * q });
-      // (a police car's bar going round: red on one side of it, blue on the other, each as it flashes)
-      const B = r.car.deref()?.beacons, red = B?.red?.visible ? B.red.material?.emissiveIntensity || 0 : 0, blue = B?.blue?.visible ? B.blue.material?.emissiveIntensity || 0 : 0; for (const [e, sd, C] of [[red, 1, [1, 0.02, 0.02]], [blue, -1, [0.03, 0.12, 1]]]) if (e > 0.05) { const w = Math.min(2.6, e * 1.3) * q; put({ x: r.x + c * sd * 5.2, z: r.z - s * sd * 5.2, kind: 0, hx: 11, h: 3.2, r: C[0] * w, g: C[1] * w, b: C[2] * w }); } }
+      // (a police car's bar is not thrown on the road as it flashes, which is faster than a large part of the picture may: the law's
+      // light on the street is streetlife.js's, a slow swing from red to blue)
+    }
   });
   requestAnimationFrame(tick);
   // the cars a mission will bring, their shaders written before one of them is seen: each model built once out of sight as the mission

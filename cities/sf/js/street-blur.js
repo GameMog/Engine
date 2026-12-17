@@ -100,8 +100,24 @@ function lens(renderer, app) {
 function focus(m, { open } = {}) { L.f = m > 0.2 && Number.isFinite(m) ? m : null; if (Number.isFinite(open)) L.open = open; L.at = performance.now(); }
 const focused = () => L.f != null && (!!window.WAGMI?.cutscene || performance.now() - L.at < 400); // (asked again every frame while a shot is up; a scene paused, or held on its last frame, keeps it)
 
+// ------------------------------------------------------------------ the grain of the picture
+// (on a screen of two pixels to a point the canvas has one and a quarter, looks.js: the rest is the browser's stretching, and soft.
+// What stands out from its four neighbours stands out a little more, never past the brightest or the darkest of them, so no
+// edge has a ring round it; none of it where the canvas is as fine as the screen)
+const uCrisp = uniform(0), crisp = (src) => Fn(() => {
+  const c = src.rgb.toVar();
+  If(uCrisp.greaterThan(0.01), () => {
+    const at = T.screenUV, e = vec2(1).div(T.screenSize), even = (v) => v.div(max(v.r, max(v.g, v.b)).add(1)), near = (x, y) => even(max(tOut.sample(at.add(e.mul(vec2(x, y)))).rgb, vec3(0))).toVar();
+    const a = even(max(c, vec3(0))).toVar(), n = near(0, -1), s = near(0, 1), w = near(-1, 0), o = near(1, 0), lo = min(a, min(min(n, s), min(w, o))), hi = max(a, max(max(n, s), max(w, o)));
+    const b = clamp(a.add(a.sub(n.add(s).add(w).add(o).mul(0.25)).mul(uCrisp)), lo, hi).toVar(); c.assign(b.div(max(float(1).sub(max(b.r, max(b.g, b.b))), 0.002)));
+  });
+  return c;
+})();
+function fine(renderer) { const k = renderer.getPixelRatio?.() || 1, d = window.devicePixelRatio || 1; uCrisp.value = d > k + 0.02 ? Math.min(0.75, 0.75 * (d / k - 1)) : 0; }
+
 let last = 0;
 function render(renderer, app) {
+  fine(renderer);
   if (focused() && lens(renderer, app)) return true;
   const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!tOut || !src) return false; const cam = sp.camera || app.cameraSystem.camera, t0 = performance.now(), dt = Math.min(0.1, Math.max(0.002, (t0 - last) / 1000)); last = t0;
   _vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cam.matrixWorld.decompose(_p, _q, _s);
@@ -117,8 +133,8 @@ function render(renderer, app) {
   S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1; return true;
 }
 // (another scene in the pass, a room, a call's grid: its own picture, never the street's last blurred one)
-function away(app, renderer) { if (renderer && focused() && lens(renderer, app)) return; const src = app?.postFX?.scenePass?.renderTarget; if (tOut && src && S.drew) { tOut.value = src.textures[0]; S.drew = false; } have = false; }
+function away(app, renderer) { if (renderer) fine(renderer); if (renderer && focused() && lens(renderer, app)) return; const src = app?.postFX?.scenePass?.renderTarget; if (tOut && src && S.drew) { tOut.value = src.textures[0]; S.drew = false; } have = false; }
 function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); S.on = S.k > 0; } if (Number.isFinite(o.shutter)) S.shutter = o.shutter; return stats(); }
 const stats = () => ({ on: S.on, k: S.k, shutter: S.shutter, drew: S.drew, focus: L.f, lens: L.drew, calm, ms: +S.ms.toFixed(2), frames: S.n });
-window.NYC.StreetBlur = { wanted, source, render, away, focus, set, stats, U, boxes: null, cut: () => { have = false; } };
+window.NYC.StreetBlur = { wanted, source, crisp, render, away, focus, set, stats, U, boxes: null, cut: () => { have = false; } };
 })();

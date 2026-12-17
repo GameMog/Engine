@@ -33,7 +33,7 @@ const ORDER = [2, 5, 4, 2, 0, 1, 2, 5, 4, 3]; // (+y, what the boot, the roof an
 const _p = new THREE.Vector3();
 function render(renderer, app) {
   if (window.NYC.afterMirror) window.NYC.afterMirror(); // (the road's picture is drawn: the cars left out of it back, wagmi/storyrun/carfinish.js)
-  if (!S.on || !(U.k.value > 0.001) || !app?.controllerManager) return false;
+  if (!S.on || !S.dressed || !(U.k.value > 0.001) || !app?.controllerManager) return false; // (and only for a car that wears it)
   const cm = app.controllerManager, e = cm.getActiveEntity?.(), M = window.NYC.StreetMirror; if (cm.activeMode !== 'car' || !e?.mesh || !M?.cam || M.list.length < 5) return false;
   const t0 = performance.now(); if (!rt) build();
   e.mesh.getWorldPosition(_p); cam.position.set(_p.x, _p.y + UP, _p.z); cam.updateMatrixWorld(true);

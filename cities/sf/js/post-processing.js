@@ -59,7 +59,9 @@ function createPostProcessing(renderer, sceneColor, reflections, depth, camera, 
   // The camera inverse already includes reversed Z. Resolved depth makes fog
   // independent of material count/overdraw. The sky keeps its physical shader above the marine horizon.
   const fogged = Fn(() => {
-    const color = sceneColor.rgb.add(reflections.rgb).toVar();
+    // (a story world's lit streets on a screen finer than the canvas: the picture's own detail brought up a little, street-blur.js)
+    const LENS = window.NYC.StreetBlur, crisp = LENS && LENS.crisp && LENS.wanted() ? LENS.crisp(sceneColor) : sceneColor.rgb;
+    const color = crisp.add(reflections.rgb).toVar();
     If(fogEnabled.greaterThan(0.5), () => {
       const clip = vec4(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)), depth.r, 1);
       const view = inverseProjection.mul(clip).toVar();

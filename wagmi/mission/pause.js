@@ -400,6 +400,8 @@ export function createPause(ui) {
       panel.innerHTML = `<div class="t">Return to title</div><div class="ln">Back to the start screen. This mission starts over from the opening.</div><div style="height:10px"></div>
         <button class="opt${inPanel && sub === 0 ? ' sel' : ''}" data-yes="1">Return to title</button><button class="opt${inPanel && sub === 1 ? ' sel' : ''}" data-no="1">Cancel</button>`;
     }
+    // (a page longer than its panel: the keys bring the row they are on into it)
+    if (inPanel) try { panel.querySelector('.opt.sel')?.scrollIntoView({ block: 'nearest' }); } catch { /* old */ }
   }
   const draw = () => { drawMenu(); drawPanel(); };
   // the Sound panel's rows: its sliders (with the game's mixer), then the car radio's Mog Music on / off and, while on,
