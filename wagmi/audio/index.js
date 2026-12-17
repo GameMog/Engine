@@ -246,7 +246,7 @@ export function install(W) {
         onSidewalk: inCar && !!cm.isPointOnSidewalk?.(c.position.x, c.position.z), self: c, highway: still ? null : app.highwayTraffic,
       });
       // (Goonstown B1, slow motion (W.chaos, wagmi/crash/director.js): the engine's note drops with the game's clock)
-      { const st = carState(dt, cabin), sl = W.chaos && W.time ? W.time.scale : 1; if (sl < 0.98) st.speed *= 0.42 + 0.58 * sl; if (wet) { wet.update(dt, { inCar: cabin, speed: st.speed, slide: st.slide, self: c, cars: still ? null : tr?.cars, buses: still ? null : tr?.buses, blockers: tr?.blockers }); st.wet = wet.wet; } car.update(dt, st); }
+      { const st = carState(dt, cabin), sl = W.chaos && W.time ? W.time.scale : 1; if (sl < 0.98) st.speed *= 0.42 + 0.58 * sl; if (wet) { wet.update(dt, { inCar: cabin, speed: st.speed, slide: st.slide, y: pe.position.y, self: c, cars: still ? null : tr?.cars, buses: still ? null : tr?.buses, blockers: tr?.blockers }); st.wet = wet.wet; } car.update(dt, st); }
       // his feet (the bones' heights over where he stands)
       const B = W.dan?.bones, onFoot = cm.activeMode === 'person' && P.mesh.visible;
       const fy = (b) => (b ? b.matrixWorld.elements[13] - P.position.y : null);

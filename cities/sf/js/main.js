@@ -1262,8 +1262,7 @@ async function initApp() {
       job.push(o);
     });
 
-    renderer.setRenderTarget(scenePass.renderTarget);
-    renderer.setMRT(sceneMRT);
+    kept++; unkeep(); // (the scene pass's for as long as this runs: a warm() asked for meanwhile, a story's signs, puts this back and not the canvas)
     const compile = async (object) => {
       // Each compile starts in a task of its own: compileAsync() keeps one precompilation state on the renderer,
       // which must not be mid-step for two of them in the same microtask checkpoint
@@ -1285,8 +1284,7 @@ async function initApp() {
       }
     };
     await Promise.all(Array.from({ length: COMPILE_POOL }, worker));
-    renderer.setMRT(null);
-    renderer.setRenderTarget(null);
+    kept--; unkeep();
     for (const o of culled) o.frustumCulled = true;
   }
 

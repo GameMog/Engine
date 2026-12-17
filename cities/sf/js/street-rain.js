@@ -142,7 +142,8 @@ function update(dt, camera, weather) {
   if (U.spray.value > 0.02 && dt > 0) {
     const TS = app.trafficSystem, near = (x, z) => (x - p.x) ** 2 + (z - p.z) ** 2 < 3600;
     if (me?.mesh?.visible) throwUp(me, me.position.x, me.position.y, me.position.z, me.heading, Math.sin(me.heading) * me.speed, Math.cos(me.heading) * me.speed, me.body?.halfLength || 2.3, me.body?.halfWidth || 0.95, 1, dt);
-    for (const v of TS?.cars || []) if (near(v.x, v.z) && v.speed > 7) throwUp(v, v.x, v.y, v.z, v.yaw, Math.sin(v.yaw) * v.speed, Math.cos(v.yaw) * v.speed, v.half || 2.3, v.halfWidth || 0.95, 0.5, dt);
+    // (edge: one taken off the street as the night thins it keeps its place and its speed, and threw up spray with no car there)
+    for (const v of TS?.cars || []) if (v.edge && near(v.x, v.z) && v.speed > 7) throwUp(v, v.x, v.y, v.z, v.yaw, Math.sin(v.yaw) * v.speed, Math.cos(v.yaw) * v.speed, v.half || 2.3, v.halfWidth || 0.95, 0.5, dt);
     for (const v of TS?.blockers || []) if (Number.isFinite(v?.vx) && near(v.x, v.z)) throwUp(v, v.x, g(v.x, v.z), v.z, v.yaw || 0, v.vx, v.vz, v.halfL || 2.4, v.halfW || 1, 0.9, dt);
   }
   // his car: where it stands, its shape from above (read once for each body he drives), its tail lamps in the spray

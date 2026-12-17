@@ -530,7 +530,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       if (was) S.feed(null); if (FOLD) { FOLD.live(false); FOLD.caller(null); setTimeout(() => FOLD.pip?.(false), 1300); } else ui.caller?.(null);
       for (const [w, k] of fx0) W.voice?.fx?.(w, k);
       chips.remove(); share.remove(); vfe?.remove(); document.body.classList.remove('wg-vlive-on'); W.vcallLive = Math.max(0, (W.vcallLive || 1) - 1);
-      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { await S.release(); } catch (err) { console.warn('[storyrun] vcall live: release', err); } }
+      // (the next scene's room stands ready, built while he drove: this call's offices go, and it stays)
+      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.has?.('cut')) for (const p of far) S.drop(p.id); else await S.release(); } catch (err) { console.warn('[storyrun] vcall live: release', err); } }
     }
   }
   // a call on the car's screen while he drives (a call step's `video`: { office, blur, light }): the caller's office
@@ -630,7 +631,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       cancelAnimationFrame(raf); if (slot) S.feed(null, slot); else if (feedOwner === id || !feeds) { S.feed(null); feedOwner = null; } el.remove();
       if (fig) fig.gaze = null; try { unlook?.(); } catch {}
       // (its office let go, unless a scene has the sets now or another feed still runs: the held call's)
-      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { await S.release(); } catch {} }
+      // (nor the next scene's room, made ready while he drove: only this office then)
+      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.has?.('cut')) S.drop(id); else await S.release(); } catch {} }
     }
   }
   return { play, feed, prefetch, feedDef, poolKey, playPool };

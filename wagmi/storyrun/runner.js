@@ -170,7 +170,7 @@ export function createRunner(ctx) {
   // (the Mayor cut: the neon city, neon.js, and the night that goes with it: clock.js NEON)
   if (hwClock && def0.cine?.neon && !/[?&]neon=0\b/.test(location.search)) { hwClock.neon = true; importRetry(() => import('./neon.js')).then((m) => { W.neon = m.createNeon(W, { phone: !!window.NYC?.quality?.phone, day: () => dayHour(hwClock.T).day }); }).catch((e) => console.warn('[neon]', e)); }
   // (the streets' own light and mirror, with the night: streets.js)
-  if (hwClock) importRetry(() => import('./streets.js')).then((m) => { if (m.streetsWanted(def0)) { W.wetStreets = true; W.streets = m.createStreets(W); } }).catch((e) => console.warn('[storyrun] streets', e));
+  if (hwClock) importRetry(() => import('./streets.js')).then((m) => { if (m.streetsWanted(def0)) { W.streets = m.createStreets(W); W.wetStreets = !!W.streets; } }).catch((e) => console.warn('[storyrun] streets', e));
   if (hwClock && def0.clock?.start && ctx.save?.campaign?.T == null) hwClock.T = hwClock.unlock - (parseCountdown(def0.clock.start) ?? 160);
   if (hwClock && typeof ctx.save?.campaign?.T === 'number') hwClock.T = ctx.save.campaign.T;
   const hwPhone = usesHw ? (W.hwPhone || (W.hwPhone = createPhoneHud(W, { clock: hwClock }))) : null;
@@ -2041,7 +2041,9 @@ export function createRunner(ctx) {
   // (a scene on the street: its people and cars are on their marks by now and some of them never drawn there yet. Waited for with
   // his hands off the keys, and behind a dip to black if it takes longer than a blink; the first shot comes up out of it)
   async function staged(more) {
-    if (!window.NYC?.LateShaders?.live) return; const D = createDirector(W); let dark = false; const dip = setTimeout(() => { dark = true; ui.fade(1, 0.12); }, 90);
+    if (!window.NYC?.LateShaders?.live) return; const D = createDirector(W); let dark = false;
+    // (none while a line is heard out: the first shot waits for it in the open)
+    const dip = W.voice?.left?.() > 0.08 ? 0 : setTimeout(() => { dark = true; ui.fade(1, 0.12); }, 90);
     D.block(true); try { await W.settle(null, 1.5, more); } finally { clearTimeout(dip); D.block(false); if (dark) ui.fade(0, 0.3); }
   }
   async function shotList(shots, t, { skippable = true, beat = false, opening = false, set = null, hold = false } = {}) {

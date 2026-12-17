@@ -119,6 +119,9 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   }
   const grid = createGrid(W); let gridFails = 0;
   const pooling = new Set(); // (pool(): call offices being built now)
+  const raising = new Map(); // (prepare(): a room being built now: id -> { def, job })
+  // (a scene's room is the story's own object; a call's office is written out again by each who asks for it: alike is the same)
+  const alike = (id, a, b) => a === b || (id !== 'cut' && JSON.stringify(a) === JSON.stringify(b));
   const poolWait = new Map(); // (pool(): each office being built now, its promise: a call that rings meanwhile waits for it, whenPooled())
   // (one frame of a set through the city's frame (the draw above), its lens at the room's middle; whoever was drawn is
   // put back)
@@ -1220,6 +1223,14 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.(m.parent && m.parent === fig.root.userData.inSeat ? 'sit' : 'idle'); } catch {}
     moved.delete(fig);
   }
+  // (the people of one set put back where it took them from; one another set has taken since stays there)
+  function empty(S) {
+    for (const P of S.people.values()) {
+      for (const k of P.wear || []) if (!P.fig?.alwaysWear?.includes(k)) wear(P.fig, k, false);
+      P.chin?.removeFromParent(); P.pencil?.removeFromParent(); P.towel?.removeFromParent(); if (P.fig) P.fig.noPlant = false;
+      if (P.fig?.root.parent === S.scene) { giveBack(P.fig); if (P.isHero) P.fig.root.visible = false; }
+    }
+  }
   // (a set's own geometry, materials and drawn textures let go; the library's scans and the shared city layers are
   // kept for the next set)
   // (Hotel Week round 2, the Fold's freezes: the materials are let go only once the next set is compiled (retire, then
@@ -1274,9 +1285,17 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     // drives (vcall.js feed()): its picture is put up once it is ready, the street never frozen for it
     async prepare(defs, { tile = false, prime = false, hold = true } = {}) {
       const built = new Set();
+      // (a room made ready ahead for a scene that was left since, its mission started over or another begun, is never another
+      // scene's: the voicemail in Room 1412 played in City Hall's rotunda, the hearing's people round him)
+      const left = defs?.cut && sets.get('cut'); if (left && left.def !== defs.cut) api.drop('cut');
       for (const [id, def] of Object.entries(defs || {})) {
+        // (its own scene come while it is still being built ahead: that one is waited for, not a second built beside it and the first
+        // never let go)
+        const on = raising.get(id); if (on && alike(id, on.def, def)) await on.job.catch(() => {});
         if (!def || sets.has(id)) continue;
-        const S = await raise(id, def); if (!S) continue;
+        const me = { def, job: raise(id, def) }; raising.set(id, me); let S = null, mine = true;
+        try { S = await me.job; } finally { mine = raising.get(id) === me; if (mine) raising.delete(id); }
+        if (!S) continue; if (!mine) { empty(S); dropSet(S); continue; } // (another scene's was asked for meanwhile)
         sets.set(id, S); built.add(S);
         if (tile && !hold) feedShadows(S);
       }
@@ -1464,6 +1483,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       const fw = ref.fwd || 0, r = ref.right || 0;
       return [base.x + Math.sin(h) * fw - Math.cos(h) * r, base.y + (ref.up || 0), base.z + Math.cos(h) * fw + Math.sin(h) * r];
     },
+    // (one set let go, not the one on the screen nor a call's pooled office: a call over while the next scene's room stands ready)
+    drop(id) { const S = sets.get(id); if (!S || S.pooled || S === active || S.inGrid) return; sets.delete(id); empty(S); dropSet(S); },
     async release() {
       window.NYC?.StreetBlur?.focus?.(null);
       const out = !!active; active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose(); if (out) W.streets?.cut?.();

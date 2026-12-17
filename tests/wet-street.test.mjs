@@ -14,7 +14,7 @@ function mixer() {
   const M = { ctx, live: false, made, R: () => 0.5, now: () => ctx.currentTime, bus: { amb: node('amb'), sfx: node('sfx') }, white: {}, pink: {}, brown: {}, listener: { x: 0, y: 2, z: 0 }, doppler: () => 1,
     gain: (v = 1, to) => { const n = node('gain', { gain: param(v) }); if (to) n.connect(to); return n; }, filt: (t, f, q, to) => { const n = node('filt', { type: t, frequency: param(f), gain: param(0) }); if (to) n.connect(to); return n; }, pan: (v, to) => { const n = node('pan'); if (to) n.connect(to); return n; },
     src: (buf, { rate = 1, to } = {}) => { const n = node('src', { playbackRate: param(rate), start() { this.going = true; }, stop() { this.going = false; } }); if (to) n.connect(to); return n; }, burst: () => node('gain', { gain: param(0) }),
-    spot: () => ({ in: node('gain', { gain: param(1) }), set() {}, off() { this.gone = true; } }) };
+    spot: () => { const s = { in: node('gain', { gain: param(1) }), set(p) { this.at = p; }, off() { this.gone = true; } }; (M.spots ||= []).push(s); return s; } };
   made.length = 0; return M;
 }
 const env = (o) => ({ on: () => true, rain: () => 0, wet: () => 0, shelter: () => 0, talk: () => false, room: () => 1, ...o });
@@ -53,6 +53,18 @@ test('the cars going by: the nearest three on the move, the chase\'s among them,
   run(w, 2, { inCar: true, speed: 20, self: me, cars: [me, cars[1], cars[4]] }); assert.equal(w.debug().built.passing, 0);
 });
 
+test('a car going by is on its own road, not at the sea\'s level; one taken off the street, and his own held by a reset, are not heard', () => {
+  const M = mixer(), me = { position: { x: 0, y: 28, z: 0 } }, w = createWetStreet(M, {}, env({ wet: () => 0.62 })), s = { inCar: true, speed: 20, y: 28, self: me };
+  run(w, 2, { ...s, cars: [{ x: 4, y: 29, z: 4, speed: 12, yaw: 0, edge: {} }], blockers: [{ x: -3, z: -6, vx: 0, vz: 18 }] }); assert.deepEqual(M.spots.filter((p) => p.at).map((p) => p.at[1]).sort(), [28.3, 29.3]);
+  run(w, 2, { ...s, cars: [{ x: 4, y: 29, z: 4, speed: 12, yaw: 0, edge: null }], blockers: [{ x: 0.3, z: 0.2, vx: 0, vz: 20 }] }); assert.equal(w.debug().built.passing, 0);
+});
+
+test('three of the chase round him, and the one that comes the other way is heard all the same', () => {
+  const M = mixer(), w = createWetStreet(M, {}, env({ wet: () => 0.62 })), chase = [5, 6, 7].map((z) => ({ x: 2, z: -z, vx: 0, vz: 20 })), other = { x: -4, y: 0, z: 40, speed: -20, yaw: 0, edge: {} }; let heard = 0;
+  for (let t = 0; t < 4; t += 1 / 30) { other.z = 40 - 20 * t; w.update(1 / 30, { inCar: true, speed: 20, y: 0, blockers: chase, cars: [other] }); if (w.voiceOf(other) > 0.5) heard += 1 / 30; }
+  assert.ok(heard > 0.3, `${heard} s`); // (the seven tenths of a second it is among the nearest three, less the fades)
+});
+
 test('the drops: a loop with no seam, as loud at its end as in its middle, and never past full', () => {
   const ctx = { sampleRate: 22050, createBuffer: (c, len) => { const d = new Float32Array(len); return { getChannelData: () => d }; } }, d = bakeDrops(ctx, { secs: 3 }).getChannelData(0), rms = (a, b) => Math.sqrt(d.slice(a, b).reduce((s, x) => s + x * x, 0) / (b - a)), n = d.length;
   let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); assert.ok(top > 0.89 && top <= 0.901); assert.ok(Math.abs(d[0] - d[n - 1]) < 0.35);
@@ -60,6 +72,6 @@ test('the drops: a loop with no seam, as loud at its end as in its middle, and n
 });
 
 test('where it is wired: asked for by the story\'s pack alone, and the tyres scream less on the wet', () => {
-  assert.match(src('wagmi/storyrun/runner.js'), /if \(m\.streetsWanted\(def0\)\) \{ W\.wetStreets = true; W\.streets = m\.createStreets\(W\); \}/);
+  assert.match(src('wagmi/storyrun/runner.js'), /if \(m\.streetsWanted\(def0\)\) \{ W\.streets = m\.createStreets\(W\); W\.wetStreets = !!W\.streets; \}/, 'and where the streets are drawn: a phone is as it was');
   assert.match(src('wagmi/audio/index.js'), /st\.wet = wet\.wet;/); assert.match(src('wagmi/audio/playercar.js'), /\* \(1 - 0\.35 \* \(s\.wet \|\| 0\)\)/);
 });

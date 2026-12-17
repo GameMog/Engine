@@ -11,13 +11,14 @@
 //   thunder   a long way off, now and then, in a real rain only. No flash goes with it
 // All of it goes down while somebody in the story talks. Nothing here holds a pitch (docs/PRODUCT.md, no music by default).
 //   createWetStreet(M, W, env) -> { update(dt, s), wet, rain, force('thunder' | 'swash'), debug() }
-//     s: { inCar, speed, slide, self, cars, buses, blockers }   (the traffic's lists, js/traffic.js; blockers: the chase's cars)
+//     s: { inCar, speed, slide, y, self, cars, buses, blockers }   (y: the road's height where he is; the traffic's lists, js/traffic.js;
+//        blockers: the chase's cars, which have no height of their own)
 //     env: the game's own state, or a test's: { on, rain, wet, shelter, talk, room } each a function
 // (measured 16 Dec through the whole mixer, A-weighted: the coupe's V8 about -24 dB at any speed; with it, at 45 and at 67 mph, these tyres
-// bring 9 and 6 dB more above 4 kHz and one in the middle; a full rain on foot -32, on the roof over the engine's idle -36, a car
-// hissing by 4 m off -27)
-export const LEVEL = { bed: 0.115, patter: 0.17, roof: 0.16, hiss: 0.07, wash: 0.24, swash: 0.12, pass: 0.2, thunder: 0.6 };
-const TALK = 0.5, ROOM = 0.35, CALL = 0.12, VOICES = 3, REACH = 48; // (REACH: m, how near a car on the move has to be)
+// bring 9 and 6 dB more above 4 kHz and one in the middle; a full rain on foot -31, on the roof over the engine's idle -35, a car
+// hissing by 4 m off -29: three of a chase's round him come to no more than his own engine, PASS_V)
+export const LEVEL = { bed: 0.115, patter: 0.18, roof: 0.19, hiss: 0.07, wash: 0.24, swash: 0.12, pass: 0.14, thunder: 0.6 };
+const TALK = 0.5, ROOM = 0.35, CALL = 0.12, VOICES = 3, REACH = 48, PASS_V = 17; // (REACH: m, how near a car on the move has to be; PASS_V: m/s, past which one is no louder)
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The road's wetness (cityUniforms.uRoadWetness) as a tyre hears it: a damp evening nothing, a shining night all of it. */
 export const wetOf = (w) => sstep(0.3, 0.6, w || 0);
@@ -33,8 +34,9 @@ export function bakeDrops(ctx, { secs = 5, n = 1400, f0 = 1400, f1 = 5200, t0 = 
   const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) {
     const at = Math.floor(r() * len), f = f0 * Math.pow(f1 / f0, r()), tau = (t0 + (t1 - t0) * r()) * sr, a = Math.pow(r(), 3), m = Math.min(len, Math.ceil(tau * 7));
-    const k = Math.exp(-1 / tau), w = 2 * Math.PI * Math.min(0.45, f / sr), c = 2 * k * Math.cos(w), kk = k * k; let y1 = 0, y2 = 0, x = Math.sin(w) * a;
-    for (let j = 0; j < m; j++) { const y = x + c * y1 - kk * y2; x = 0; y2 = y1; y1 = y; d[(at + j) % len] += y + grit * a * (r() * 2 - 1) * Math.exp(-j / (tau * 0.5)); }
+    // (running products, and a cheap noise of its own: both loops in 7 ms where it had been 54, as the first rain begins)
+    const k = Math.exp(-1 / tau), w = 2 * Math.PI * Math.min(0.45, f / sr), c = 2 * k * Math.cos(w), kk = k * k; let y1 = 0, y2 = 0, x = Math.sin(w) * a, e = grit * a, p = at, z = q | 1;
+    for (let j = 0; j < m; j++) { const y = x + c * y1 - kk * y2; x = 0; y2 = y1; y1 = y; z = (Math.imul(z, 1664525) + 1013904223) | 0; d[p] += y + e * (z / 2147483648); e *= kk; if (++p === len) p = 0; }
   }
   for (let i = 0; i < len; i++) { const v = Math.abs(d[i]); if (v > top) top = v; }
   for (let i = 0; i < len; i++) d[i] *= 0.9 / (top || 1);
@@ -95,18 +97,23 @@ export function createWetStreet(M, W = {}, env = {}) {
   const vel = (v) => (Number.isFinite(v.vx) && !Number.isFinite(v.speed) ? [v.vx, v.vz] : [Math.sin(v.yaw || 0) * (v.speed || 0), Math.cos(v.yaw || 0) * (v.speed || 0)]);
   function passing(dt, s, on) {
     if (!P) { if (!(on > 0.02)) return; P = Array.from({ length: VOICES }, voice); }
-    const L = M.listener, near = [];
+    const L = M.listener, near = [], me = s.inCar ? s.self?.position : null;
     if (on > 0.02) for (const list of [s.cars, s.buses, s.blockers]) for (const v of list || []) {
-      if (!v || v === s.self || v.wreck) continue; const d2 = (v.x - L.x) ** 2 + (v.z - L.z) ** 2; if (!(d2 < REACH * REACH)) continue; const q = vel(v); if (q[0] * q[0] + q[1] * q[1] > 9) near.push([v, d2]);
+      // (not one taken off the street as the night thins it, which keeps its place and its speed with no edge under it; nor his own,
+      // which a reset puts among the blockers for a second and a half)
+      if (!v || v === s.self || v.wreck || ('edge' in v && !v.edge) || (me && (v.x - me.x) ** 2 + (v.z - me.z) ** 2 < 1.5)) continue; const d2 = (v.x - L.x) ** 2 + (v.z - L.z) ** 2; if (!(d2 < REACH * REACH)) continue; const q = vel(v); if (q[0] * q[0] + q[1] * q[1] > 9) near.push([v, d2]);
     }
     near.sort((a, b) => a[1] - b[1]); const keep = new Set(near.slice(0, VOICES + 1).map((x) => x[0])); for (const x of P) x.want = x.v && keep.has(x.v) ? 1 : 0;
+    // (the fourth keeps its voice only while the nearest three all have one: three of a chase round him, and whoever came the other way was silent)
+    const fourth = near[VOICES]?.[0]; if (fourth && near.slice(0, VOICES).some(([v]) => !P.some((x) => x.v === v))) for (const x of P) if (x.v === fourth) x.want = 0;
     const has = new Set(P.filter((x) => x.want).map((x) => x.v));
     for (const [v] of near.slice(0, VOICES)) { if (has.has(v)) continue; const f = P.find((x) => !x.v || (!x.want && x.w < 0.02)); if (!f) break; f.v = v; f.want = 1; f.w = 0; f.fresh = true; has.add(v); }
     for (const x of P) {
       x.w += Math.sign(x.want - x.w) * Math.min(Math.abs(x.want - x.w), dt / 0.25); if (!x.want && x.w <= 0) x.v = null;
       if (!x.v) { if (!x.still) { x.still = true; ramp(x.g.gain, 0, 0.05); } continue; } x.still = false;
-      const [vx, vz] = vel(x.v), sp = Math.hypot(vx, vz); x.spot.set([x.v.x, 0.3, x.v.z], x.fresh ? 0 : 0.03); x.fresh = false;
-      ramp(x.s.playbackRate, M.doppler(x.v.x, 0.3, x.v.z, vx, vz), 0.05); ramp(x.lp.frequency, 2600 + sp * 150, 0.1); ramp(x.g.gain, LEVEL.pass * on * x.w * hissOf(sp), 0.05);
+      // (on its own road: the city climbs to 86 m, and from the sea's level nobody heard one go by)
+      const [vx, vz] = vel(x.v), sp = Math.hypot(vx, vz), y = (Number.isFinite(x.v.y) ? x.v.y : Number.isFinite(s.y) ? s.y : 0) + 0.3; x.spot.set([x.v.x, y, x.v.z], x.fresh ? 0 : 0.03); x.fresh = false;
+      ramp(x.s.playbackRate, M.doppler(x.v.x, y, x.v.z, vx, vz), 0.05); ramp(x.lp.frequency, 2600 + sp * 150, 0.1); ramp(x.g.gain, LEVEL.pass * on * x.w * hissOf(Math.min(sp, PASS_V)), 0.05);
     }
   }
 
@@ -146,6 +153,8 @@ export function createWetStreet(M, W = {}, env = {}) {
   return {
     update, get wet() { return is.on ? k.wet * k.car : 0; }, get rain() { return k.rain; },
     force(name) { if (name === 'thunder') thunder(1); if (name === 'swash') swash(1); },
+    // (for tests: how much of a voice a car has, 0..1)
+    voiceOf: (v) => P?.find((x) => x.v === v)?.w || 0,
     debug: () => ({ on: is.on, wet: +k.wet.toFixed(2), rain: +k.rain.toFixed(2), shelter: +k.shelter.toFixed(2), room: +k.room.toFixed(2), car: +k.car.toFixed(2), talk: +k.talk.toFixed(2), built: { rain: !!A, tyres: !!B, passing: P ? P.filter((x) => x.v).length : null }, swashes, rolls }),
   };
 }
