@@ -70,6 +70,9 @@ export function createGrid(W) {
     // that, in the frame's own render (an in-cabin or side view, 19 Nov), left the quad behind it: the tile showed the
     // street, the car's panels or the driver through it, not the caller)
     if (alpha) mat.vertexNode = vec4(positionGeometry.xy.mul(U.cs).add(U.cc), float(0), float(1));
+    // (a story world's lit streets, cities/sf/js/street-*.js: it stands at the lens in the picture's depth too, or it would be
+    // smeared with the street's speed and seen through the street's mist and fog, which go by the depth under it)
+    if (alpha && window.NYC?.StreetBlur?.wanted?.()) { mat.depthWrite = true; mat.depthNode = float(0.9999); mat.alphaTest = 0.02; }
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; if (alpha) mesh.renderOrder = 9999; else comp.add(mesh);
     r = { fg, bg, mesh, U, drawn: false, w: 0, h: 0, cc: new THREE.Vector2(9, 9) };
     if (alpha) {
@@ -179,7 +182,6 @@ export function createGrid(W) {
         const cv = renderer.domElement, W0 = cv.clientWidth || innerWidth, H0 = cv.clientHeight || innerHeight;
         const c = feedClip(f.rect, W0, H0);
         r.cc.set(c.cx, c.cy); r.U.cc.value.copy(r.cc); r.U.cs.value.set(c.sx, c.sy);
-        window.NYC?.StreetBlur?.card?.(slot, c.cx, c.cy, c.sx, c.sy); // (a story world's streets: no speed and no mist on it)
         const host = into || app.scene; r.mesh.userData.keep = true;
         if (r.mesh.parent !== host) host.add(r.mesh);
       }

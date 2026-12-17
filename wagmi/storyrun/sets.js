@@ -1409,7 +1409,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     get activeSet() { return active; },
     figures: () => (active ? [...active.people].map(([n, P]) => [n, P.fig]).filter(([, f]) => f) : []),
     figure(name) { const P = active?.people.get(name === 'player' ? heroName : castName(name) || name); return P ? P.fig : null; },
-    frame(c) { frameCam = c; try { clearLens(c); } catch (e) { if (!clearLens.warned) { clearLens.warned = true; console.warn('[sets] clear lens', e); } } },
+    // (a lens put anywhere new lets go of the last one's focus, cities/sf/js/street-blur.js: a scene's own shots ask for theirs after)
+    frame(c) { frameCam = c; window.NYC?.StreetBlur?.focus?.(null); try { clearLens(c); } catch (e) { if (!clearLens.warned) { clearLens.warned = true; console.warn('[sets] clear lens', e); } } },
     // a video call's tiles (vcall-draw.js): [{ id, rect: [x, y, w, h] css px, cam: { pos, look, fov }, frozen, blur,
     // dim }] drawn in place of the city's frame, or null (back to the city / a single set)
     grid(tiles, opt) { grid.set(tiles, opt); },
@@ -1459,6 +1460,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       return [base.x + Math.sin(h) * fw - Math.cos(h) * r, base.y + (ref.up || 0), base.z + Math.cos(h) * fw + Math.sin(h) * r];
     },
     async release() {
+      window.NYC?.StreetBlur?.focus?.(null);
       active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose();
       for (const S of sets.values()) { for (const o of S.lensHidden || []) o.visible = true; S.lensHidden?.clear?.(); for (const [o, i, m] of S.lensInst?.values() || []) { o.setMatrixAt(i, m); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } S.lensInst?.clear?.(); S.lensProps = null; }
       for (const S of sets.values()) for (const P of S.people.values()) { for (const k of P.wear || []) if (!P.fig?.alwaysWear?.includes(k)) wear(P.fig, k, false); P.chin?.removeFromParent(); P.pencil?.removeFromParent(); if (P.prop && P.prop.parent !== S.scene) { S.scene.add(P.prop); P.prop.scale.set(1, 1, 1); } P.towel?.removeFromParent(); if (P.fig) P.fig.noPlant = false; }

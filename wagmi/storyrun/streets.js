@@ -30,11 +30,11 @@ export function createStreets(W) {
   };
   // (the cars kept sharp while the street streams by: his, and the ones he is after)
   if (N.StreetBlur) N.StreetBlur.boxes = () => {
-    const out = [], c = W.car, ground = (x, z, y) => N.GradeSeparation?.floorAt?.(x, z, y) ?? N.Terrain?.groundAt?.(x, z) ?? y;
+    const out = [], c = W.car, ground = (x, z, y) => N.GradeSeparation?.floorAt?.(x, z, y) ?? N.Terrain?.groundAt?.(x, z) ?? y, slope = (p, h, y) => { const s = Math.sin(h) * 2.4, k = Math.cos(h) * 2.4; return Math.atan2(ground(p.x + s, p.z + k, y) - ground(p.x - s, p.z - k, y), 4.8); };
     // (the box stands level: on a hill it is as much taller as the car's length takes it up and down)
     const add = (x, y, z, h, b, pitch = 0) => { const z0 = b?.z0 ?? -2.6, z1 = b?.z1 ?? 2.6, m = (z0 + z1) / 2, t = b?.top || 2.1; out.push({ x: x + Math.sin(h) * m, y: y + t / 2 + 0.06, z: z + Math.cos(h) * m, hx: (b?.hx || 1.05) + 0.12, hy: t / 2 + 0.12 + Math.min(1.1, Math.abs(Math.sin(pitch || 0)) * (z1 - z0) / 2), hz: (z1 - z0) / 2 + 0.2, h }); };
     if (c?.position && W.app?.controllerManager?.activeMode === 'car') add(c.position.x, c.position.y, c.position.z, c.heading || 0, c.body, c.terrainPitch);
-    const after = W.rampage?.chase?.cars || W.pursuit?.chase?.cars || []; for (const q of after) { const p = q?.position || q, h = q?.heading ?? q?.h; if (out.length < 4 && p && !q.gone && Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(h) && c?.position && Math.hypot(p.x - c.position.x, p.z - c.position.z) < 90) add(p.x, ground(p.x, p.z, Number.isFinite(p.y) ? p.y : c.position.y), p.z, h, q.body); }
+    const after = W.rampage?.chase?.cars || W.pursuit?.chase?.cars || []; for (const q of after) { const p = q?.position || q, h = q?.heading ?? q?.h; if (out.length < 4 && p && !q.gone && Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(h) && c?.position && Math.hypot(p.x - c.position.x, p.z - c.position.z) < 90) add(p.x, ground(p.x, p.z, Number.isFinite(p.y) ? p.y : c.position.y), p.z, h, q.body, slope(p, h, Number.isFinite(p.y) ? p.y : c.position.y)); }
     return out;
   };
   // (steam in the streets, and the law's lights on the walls)

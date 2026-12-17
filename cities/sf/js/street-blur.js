@@ -21,12 +21,6 @@ const wanted = () => !!window.NYC.StreetMirror?.wanted();
 const U = { k: uniform(0), now: uniform(new THREE.Matrix4()), was: uniform(new THREE.Matrix4()), most: uniform(0.045), n: uniform(0, 'int'), eye: uniform(new THREE.Vector3()) };
 const A4 = Array.from({ length: MAX }, () => new THREE.Vector4()), B4 = Array.from({ length: MAX }, () => new THREE.Vector4(0, 0, 0, 1)); let aA = null, aB = null;
 const S = { on: false, k: 0, shutter: 0.5, n: 0, ms: 0, drew: false };
-// (a caller's picture on the car's screen, wagmi/storyrun/vcall-draw.js: drawn over the city at no depth of its own, so it is
-// known by where it stands on the screen: its middle and its half sizes, two at most, gone when it is not drawn)
-const CARD = [uniform(new THREE.Vector4(0, 0, -1, -1)), uniform(new THREE.Vector4(0, 0, -1, -1))], cardAt = [0, 0], cardOf = new Map();
-const onCard = (at) => max(...CARD.map((r) => step(abs(at.x.sub(r.x)), r.z).mul(step(abs(at.y.sub(r.y)), r.w))));
-function card(id, cx, cy, sx, sy) { let i = cardOf.get(id); if (i == null) { i = cardOf.size % 2; cardOf.set(id, i); } CARD[i].value.set(cx * 0.5 + 0.5, 0.5 - cy * 0.5, Math.abs(sx) / 4 + 0.0015, Math.abs(sy) / 4 + 0.0025); cardAt[i] = performance.now(); }
-const oldCards = () => { const t = performance.now(); for (let i = 0; i < 2; i++) if (t - cardAt[i] > 150) CARD[i].value.set(0, 0, -1, -1); };
 let rt = null, quad = null, tOut = null, tIn = null, tDepth = null, have = false; const _size = new THREE.Vector2(), _vp = new THREE.Matrix4(), _was = new THREE.Matrix4(), _p = new THREE.Vector3(), _pw = new THREE.Vector3(), _q = new THREE.Quaternion(), _qw = new THREE.Quaternion(), _s = new THREE.Vector3(), _inv = new THREE.Matrix4();
 
 function source(t) { tOut = texture(t); tIn = t; return tOut; }
@@ -38,8 +32,9 @@ function build(src) {
     const at = uv(), mid = tC.sample(at).toVar(), z = tDepth.sample(at).r.toVar(), out = mid.toVar();
     // (now: this frame's clip space to the last one's by way of the world: one matrix)
     const ndc = vec4(at.x.mul(2).sub(1), float(1).sub(at.y.mul(2)), max(z, 0.0000005), 1), w4 = U.now.mul(ndc).toVar(), P = w4.xyz.div(w4.w).toVar();
-    // (and nothing nearer than arm's length is the street, nor a caller's picture on the car's screen)
-    const still = max(step(length(P.sub(U.eye)), 1.8), onCard(at)).toVar();
+    // (and nothing nearer than arm's length is the street: a caller's picture on the car's screen, which stands at the lens,
+    // wagmi/storyrun/vcall-draw.js)
+    const still = step(length(P.sub(U.eye)), 1.8).toVar();
     Loop({ start: int(0), end: U.n, type: 'int', condition: '<' }, ({ i }) => {
       const a = aA.element(i), b = aB.element(i), d = P.sub(a.xyz), x = d.x.mul(b.w).sub(d.z.mul(b.z)), y = d.z.mul(b.w).add(d.x.mul(b.z));
       still.assign(max(still, step(abs(x), b.x).mul(step(abs(y), b.y)).mul(step(abs(d.y), a.w)).mul(step(0.0000001, z))));
@@ -51,7 +46,7 @@ function build(src) {
       Loop({ start: int(0), end: int(TAPS), type: 'int', condition: '<' }, ({ i }) => {
         const q = at.sub(v.mul(float(i).add(0.5).add(jit).div(TAPS).sub(0.5))), on = clamp(q, 0.001, 0.999), zi = tDepth.sample(on).r;
         // (nothing nearer than this point lends it colour: the car's edge does not bleed into the street behind it)
-        const g = float(1).sub(smoothstep(z.mul(1.12), z.mul(1.35).add(0.0000005), zi)).mul(float(1).sub(onCard(on)));
+        const g = float(1).sub(smoothstep(z.mul(1.12), z.mul(1.35).add(0.0000005), zi));
         sum.addAssign(min(tC.sample(on).rgb, vec3(24)).mul(g)); w.addAssign(g);
       });
       out.assign(vec4(sum.div(w), mid.a));
@@ -70,7 +65,8 @@ function buildLens(src) {
   // instead of as a spray of dots)
   { const m = new THREE.NodeMaterial(); m.name = 'LensHalf'; m.depthTest = m.depthWrite = false; m.fragmentNode = Fn(() => { const at = uv(), e = vec2(0.5).div(UL.px), c = (x, y) => min(tC.sample(at.add(vec2(x, y).mul(e))).rgb, vec3(16)); return vec4(c(-0.5, -0.5).add(c(0.5, -0.5)).add(c(-0.5, 0.5)).add(c(0.5, 0.5)).mul(0.25), 1); })(); quadH = new THREE.QuadMesh(m); }
   // (metres off; the disc a point that far is drawn as, px of the half picture, behind the focus + and before it -; a face's own depth all sharp)
-  const far = (at) => { const d = max(tZ.sample(at).r, 0.0000001); return UL.nf.x.mul(UL.nf.y).div(UL.nf.x.add(d.mul(UL.nf.y.sub(UL.nf.x)))); };
+  // (what stands at the lens itself is a picture on the screen, a caller's: sharp whatever the focus is on)
+  const far = (at) => { const d = max(tZ.sample(at).r, 0.0000001); return T.select(d.greaterThan(0.9), UL.f, UL.nf.x.mul(UL.nf.y).div(UL.nf.x.add(d.mul(UL.nf.y.sub(UL.nf.x))))); };
   const disc = (z) => { const o = z.sub(UL.f), q = UL.f.add(T.sign(o).mul(max(abs(o).sub(UL.f.mul(0.07).add(0.16)), 0))); return clamp(UL.open.mul(UL.px.y).mul(float(1).div(UL.f).sub(float(1).div(max(q, 0.12)))), -MAXR, MAXR).mul(UL.k); };
   const g = new THREE.NodeMaterial(); g.name = 'LensGather'; g.depthTest = g.depthWrite = false;
   g.fragmentNode = Fn(() => {
@@ -106,7 +102,6 @@ const focused = () => L.f != null && (!!window.WAGMI?.cutscene || performance.no
 
 let last = 0;
 function render(renderer, app) {
-  oldCards();
   if (focused() && lens(renderer, app)) return true;
   const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!tOut || !src) return false; const cam = sp.camera || app.cameraSystem.camera, t0 = performance.now(), dt = Math.min(0.1, Math.max(0.002, (t0 - last) / 1000)); last = t0;
   _vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cam.matrixWorld.decompose(_p, _q, _s);
@@ -125,5 +120,5 @@ function render(renderer, app) {
 function away(app, renderer) { if (renderer && focused() && lens(renderer, app)) return; const src = app?.postFX?.scenePass?.renderTarget; if (tOut && src && S.drew) { tOut.value = src.textures[0]; S.drew = false; } have = false; }
 function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); S.on = S.k > 0; } if (Number.isFinite(o.shutter)) S.shutter = o.shutter; return stats(); }
 const stats = () => ({ on: S.on, k: S.k, shutter: S.shutter, drew: S.drew, focus: L.f, lens: L.drew, calm, ms: +S.ms.toFixed(2), frames: S.n });
-window.NYC.StreetBlur = { wanted, source, render, away, focus, card, onCard, set, stats, U, boxes: null, cut: () => { have = false; } };
+window.NYC.StreetBlur = { wanted, source, render, away, focus, set, stats, U, boxes: null, cut: () => { have = false; } };
 })();

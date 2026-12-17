@@ -88,7 +88,7 @@ function render(renderer, app) {
 function set(o = {}) { if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; } if (Number.isFinite(o.haze)) U.haze.value = o.haze; if (o.lights >= 0) S.lights = Math.min(MAX, o.lights | 0); if (o.scale > 0) S.scale = o.scale; if (o.beams != null) S.beams = !!o.beams; return stats(); }
 const stats = () => ({ on: S.on, k: U.k.value, haze: U.haze.value, lights: n, size: [w0, h0], ms: +S.ms.toFixed(2), frames: S.n });
 // (over the frame: its glow, in scene light)
-const over = () => Fn(() => { const c = vec3(0).toVar(); If(U.k.mul(U.here).greaterThan(0.001), () => { c.assign(tex.sample(T.screenUV).rgb.mul(U.k).mul(U.here)); const C = window.NYC.StreetBlur; if (C && C.onCard) c.mulAssign(float(1).sub(C.onCard(T.screenUV))); /* (not over a caller's picture) */ }); return c; })();
+const over = () => Fn(() => { const c = vec3(0).toVar(); If(U.k.mul(U.here).greaterThan(0.001), () => { c.assign(tex.sample(T.screenUV).rgb.mul(U.k).mul(U.here)); }); return c; })();
 // (another scene in the pass, a room, a call's grid: the street's air stays outside)
 const away = () => { U.here.value = 0; };
 window.NYC.StreetMist = { wanted, render, away, set, stats, over, tex, U, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; } };
