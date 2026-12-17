@@ -150,7 +150,7 @@ export function createCast(W, world) {
       // (hwsr characters: a world's cast entry may wear something on every appearance, `wearing: [kind]` (`wear` is the hero's own, pack.js WEARS) (wardrobe.js MAKERS:
       // Park's grey raincoat), shown before the first frame; a set's or a scene's own `wear` is kept apart from it)
       // (the Female Goon Squad's own kit (cast.kitOf) in place of the world's masks: their faces painted now, not masked)
-      if (Array.isArray(c.wearing)) { const own = (cast.kitOf?.(name) || []).length > 0; f.alwaysWear = c.wearing.filter((k) => typeof k === 'string' && !(own && NOT_ON_WOMEN.test(k))); for (const k of f.alwaysWear) try { wearOn(f, k, true); } catch {} }
+      if (Array.isArray(c.wearing)) { const own = (cast.kitOf?.(name) || []).length > 0; f.alwaysWear = c.wearing.filter((k) => typeof k === 'string' && !(own && NOT_ON_WOMEN.test(k))); for (const k of f.alwaysWear) { try { wearOn(f, k, true); } catch {} await window.NYC?.LateShaders?.breath?.(); } }
       // (Goonstown Act II, the owner, 4 Dec: the Female Goon Squad wherever they are stood, the same look as on their calls:
       // the mask, the beanie, the gloves and her own cut of black leather (act2-rules.js womenKit))
       { const kit = (cast.kitOf?.(name) || []).filter((k) => !(f.alwaysWear || []).includes(k)); if (kit.length) { f.alwaysWear = [...(f.alwaysWear || []), ...kit]; for (const k of kit) try { wearOn(f, k, true); } catch {} }
@@ -203,10 +203,13 @@ export function createCast(W, world) {
     const url = nat ? nat[1] : world.asset(c.glb);
     if (!url) { console.warn('[storyrun] no allowed body for', name); return null; }
     const g = await loadGLB(url);
+    // (with the night look a frame is let by between the heavier parts of it, late-shaders.js breath(): one body after another
+    // put together in one go stood the game still as a chase's crew was seated. It is in nobody's sight until the end)
+    const breath = () => window.NYC?.LateShaders?.breath?.();
     const root = new THREE.Group(); root.name = 'storyrun-' + name.replace(/[^A-Za-z0-9]+/g, '-');
     const inner = skClone(g.scene); root.add(inner);
     // (a hand-built body's arm-hang bones levelled, as the hero's: pack.js unhang)
-    unhang(inner);
+    unhang(inner); await breath();
     // (the export's armature turn out, as Dan's: wagmi/game.js)
     const arm = inner.getObjectByName('root')?.parent;
     if (arm && arm !== inner) { arm.quaternion.identity(); arm.position.y += c.model ? 0 : 0.02; }
@@ -227,6 +230,7 @@ export function createCast(W, world) {
     if (!nat && !hp) try { unmask(inner); } catch {}
     // (the skin under its clothes not drawn, so a bent limb's skin doesn't poke through the cloth: wardrobe.js coverSkin)
     if (!nat) try { inner.updateMatrixWorld(true); coverSkin(inner); coverCloth(inner); } catch (err) { console.warn('[storyrun] cover', name, err); }
+    await breath();
     if (!nat && c.brows) try { tintBrows(inner, c.brows); } catch {}
     if (!nat && c.hair) try { tintHair(inner, c.hair); } catch {}
     if (!nat && !hp && c.cloth) try { dyeCloth(inner, c.cloth); } catch {}
@@ -263,6 +267,7 @@ export function createCast(W, world) {
     // (C3.4, the owner: Det. Doug "looks like he is wearing a mask": the body's skin matched to his scanned head's at the neck, polish.js matchNeck)
     if (!nat && c.neckMatch) try { const r = matchNeck(inner); inner.userData.neckMatch = r; if (!r) console.warn('[storyrun] neckMatch: no seam found', name); } catch (err) { console.warn('[storyrun] neckMatch', name, err); }
     if (!nat) try { polishBody(inner); } catch (err) { console.warn('[storyrun] polish', name, err); }
+    await breath();
     // (hwfix2, the owner's 20/31/33.webp: the shirt fronts under Det. Doug's, Price's and Ocampo's jackets read torn, white
     // and grey shards through the jacket's front: the shirt's shell lies within millimetres of the jacket's and the two
     // fight in the depth buffer at a distance. A body's outer garment is drawn a hair nearer than what is under it)
@@ -293,6 +298,7 @@ export function createCast(W, world) {
       for (const a of rt ? walkStyled(THREE, rt.clips, c.walk) : dan?.animations || []) if (!names.has(a.name)) own.push(a);
       if (rt) walkSp = walkSpeedOf(c.walk) / walkSpeedOf(null);
     }
+    await breath();
     const find = (n) => (n ? THREE.AnimationClip.findByName(own, n) : null);
     const clip = suit ? (n) => find(n) || find(SUIT_CLIP[n]) : find;
     const idle = clip(!nat && c.idle === 'shift' ? 'idle' : c.idle) || (suit && find('suitIdle')) || clip('idle') || clip('thugIdle');
@@ -302,7 +308,7 @@ export function createCast(W, world) {
       // no longer shift their weight in step, a still figure doesn't read as a clip on a loop)
       if (!nat) { let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; a.time = (h % 997) / 997 * idle.duration; a.timeScale = 0.92 + ((h >>> 10) % 160) / 1000; }
     }
-    let face = null;
+    let face = null; await breath();
     // (a cast member's face knobs (the pack's cast face { smile, open }): a resting smile on a baked face, the jaw's cap)
     // (C5.5, the owner: Jensen's mouth does not move: on a forged face whose lips the landmark finder misses, the jaw split
     // sits at the default 63 mm under the eyes, at his upper lip, and the lips move together. face.fix { parting, chin,

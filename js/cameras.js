@@ -253,6 +253,10 @@ class CameraSystem {
     this._lens = false;
     this._kick = 0;
     this.lensFov = null;
+    // (a world's own chase view, wagmi/tailcam.js, Goonstown's; null: none, the car's view as it is everywhere else. _tc:
+    // its numbers for this frame)
+    this.tailCam = null;
+    this._tc = null;
     this._desiredPos = new THREE.Vector3();
     this._desiredLook = new THREE.Vector3();
     // Clear view of the player (keepInView): the lens's boom, swing round him and lift, and where it looks
@@ -391,7 +395,7 @@ class CameraSystem {
   // follow cameras use for a preset's fov on it (wagmi/mission/cine.js: a cutscene's hand-back glides to it)
   portK() { return portK(this.camera.aspect); }
   fitFov(fov) { return portFov(fov, this.camera.aspect); }
-  viewFov() { return this._port ? (this.lensFov ?? this.fitFov(this.getActivePreset().fov)) : this.getActivePreset().fov; }
+  viewFov() { return this._port || this._tc ? (this.lensFov ?? this.fitFov(this.getActivePreset().fov)) : this.getActivePreset().fov; }
   // (the follow camera's boom upright: longer, higher, looking lower; all 0 in landscape)
   portRig(entity, k = this.portK()) {
     const r = entity && (entity.type === 'car' ? PORT_RIG.car : entity.type === 'person' ? PORT_RIG.person : null);
@@ -453,6 +457,7 @@ class CameraSystem {
       this.camera.updateProjectionMatrix();
     }
 
+    this._tc = null;
     // (Mog City: a city's own scenic shot for this id, SCENIC, in place of New York's)
     const scenic = SCENIC && SCENIC[this.activePresetId];
     switch (scenic ? 'cityScenic' : this.activePresetId) {
@@ -478,18 +483,27 @@ class CameraSystem {
           const held = Math.min(Math.max(0, this._kick), ch.kick) * DRIVE.hold, D = Math.PI / 360;
           if (wheels) hold = Math.tan(ch.fov * D) / Math.tan((ch.fov + held) * D);
         }
-        let dist = ch
+        // (a world's own chase view, this.tailCam: where the lens stands and looks for this car, this lens and this road)
+        const tc = this._tc = wheels && !pk && this.tailCam
+          ? this.tailCam(entity, { fov: this.camera.fov, base: ch.fov, held: ch.fov + Math.min(Math.max(0, this._kick), ch.kick), v: this.smoothedSpeed, far: Math.min(DRIVE.farMax, this.smoothedSpeed * DRIVE.far), dt, fresh: !this.initialized, orbit: this.orbitYawOffset, spin: this._spin })
+          : null;
+        if (tc) {
+          this.lensFov = this.camera.fov = tc.fov;
+          this.camera.updateProjectionMatrix();
+        }
+        let dist = tc ? tc.dist * this.zoomMultiplier : ch
           ? (entity.chaseDistance * this.zoomMultiplier + ch.pull * this.smoothedSpeed) * hold
           : entity.chaseDistance * this.zoomMultiplier * (1 + Math.min(0.25, this.smoothedSpeed * 0.01));
         // (upright: a longer boom, higher, looking lower)
         const rig = pk ? this.portRig(entity, pk) : null;
         if (rig) dist *= 1 + rig.pull;
         // (the boom and its height as they stand without the damage look: its probe, probeLook)
-        this._chaseRig = { dist, h0: (entity.chaseHeight * this.zoomMultiplier) * hold + (rig ? rig.lift * this.zoomMultiplier : 0), yaw: totalYaw };
+        const h0 = tc ? tc.h0 * this.zoomMultiplier : (entity.chaseHeight * this.zoomMultiplier) * hold;
+        this._chaseRig = { dist, h0: h0 + (rig ? rig.lift * this.zoomMultiplier : 0), yaw: totalYaw };
         if (dl) dist *= 1 - (dl.pull || 0);
-        let height = (entity.chaseHeight * this.zoomMultiplier) * hold + Math.sin(this.orbitPitchOffset + (dl ? dl.pitch || 0 : 0)) * dist * 0.85;
+        let height = h0 + Math.sin(this.orbitPitchOffset + (dl ? dl.pitch || 0 : 0)) * dist * 0.85;
         if (rig) height += rig.lift * this.zoomMultiplier;
-        const horizDist = Math.cos(this.orbitPitchOffset) * dist + (ch ? 0 : speedLag);
+        let horizDist = Math.cos(this.orbitPitchOffset) * dist + (ch ? 0 : speedLag);
 
         // (a car's view through its turns and slides: see DRIVE)
         let boomYaw = totalYaw, lookYaw = totalYaw, far = 0;
@@ -505,8 +519,12 @@ class CameraSystem {
           lookYaw = boomYaw + Math.max(-DRIVE.leadMax, Math.min(DRIVE.leadMax, this._turnRate * DRIVE.lead * k));
           far = Math.min(DRIVE.farMax, this.smoothedSpeed * DRIVE.far);
         } else { this._swing = 0; this._turnRate = 0; this._carHeading = null; }
+        if (tc) { boomYaw += tc.boom; lookYaw += tc.look; } // (into the corner ahead)
         if (dl) { boomYaw += dl.yaw; lookYaw += dl.yaw; }
         this._boomYaw = boomYaw;
+        // (and the whole of it leans with the road under the car, lens and look alike)
+        const lean = tc ? tc.slope * Math.cos(boomYaw - entity.heading) : 0, lc = Math.cos(lean), ls = Math.sin(lean);
+        if (lean) { const b = horizDist; horizDist = b * lc + height * ls; height = height * lc - b * ls; }
 
         desiredPos.set(
           entity.position.x - Math.sin(boomYaw) * horizDist,
@@ -517,8 +535,16 @@ class CameraSystem {
           // A hill between the player and the camera shortens the boom: four samples along it, from the player out (Slop
           // San Francisco's); and the lens over the ground there
           const ax = entity.position.x, ay = entity.position.y + 1.5, az = entity.position.z;
-          let reach = 1;
-          for (const t of [0.25, 0.5, 0.75, 1]) {
+          let reach = 1, up = 0;
+          // (a world's own view: up over the hill behind, not in close to the car, unless it is a wall of one)
+          if (tc) {
+            for (const t of [0.5, 0.75, 1]) {
+              const x = ax + (desiredPos.x - ax) * t, z = az + (desiredPos.z - az) * t;
+              up = Math.max(up, (groundY(x, z) + 0.7 - (ay + (desiredPos.y - ay) * t)) / t);
+            }
+            if (up < 2.5) desiredPos.y += up;
+          }
+          if (!tc || up >= 2.5) for (const t of [0.25, 0.5, 0.75, 1]) {
             const x = ax + (desiredPos.x - ax) * t, y = ay + (desiredPos.y - ay) * t, z = az + (desiredPos.z - az) * t;
             if (groundY(x, z) + CAMERA_CLEARANCE + 0.1 > y) {
               reach = Math.max(0.2, t - 0.25);
@@ -533,8 +559,9 @@ class CameraSystem {
         // side, he stays in the middle of the frame)
         const lookUpBias = entity.type === 'helicopter' ? 0.2 : (entity.type === 'car' ? 0.52 : 1.55);
         // (further ahead at speed, lowered so the view's pitch is mostly the same: see DRIVE)
-        const lookY0 = entity.cameraTargetOffset.y + lookUpBias, ahead = 5.2 + far;
-        const lookY = far > 0 ? lookY0 - (height - lookY0) * (far / (horizDist + 5.2)) * DRIVE.keepPitch : lookY0;
+        const lookY0 = entity.cameraTargetOffset.y + lookUpBias;
+        let ahead = 5.2 + far, lookY = tc ? tc.lookY : far > 0 ? lookY0 - (height - lookY0) * (far / (horizDist + 5.2)) * DRIVE.keepPitch : lookY0;
+        if (lean) { const a = ahead; ahead = a * lc - lookY * ls; lookY = lookY * lc + a * ls; }
         desiredLook.set(
           entity.position.x + Math.sin(lookYaw) * ahead,
           entity.position.y + lookY,
@@ -711,6 +738,7 @@ class CameraSystem {
       }
       const k = 1 - Math.exp(-dt * 8.5);
       this.followBaseY += (entity.position.y - this.followBaseY) * k;
+      if (this._tc) this.followBaseY += this._tc.rise * (1 - k); // (the road's own climb is not trailed, its bumps are)
       // (Mog City: eased round him in polar form, so a big swing keeps the boom's length)
       easePolar(this.followOffset, desiredPos.sub(entity.position), k);
       easePolar(this.followLookOffset, desiredLook.sub(entity.position), k);
@@ -736,10 +764,14 @@ class CameraSystem {
       const cp = this.camera.position;
       cp.y = Math.min(Math.max(cp.y, groundY(cp.x, cp.z) + CAMERA_CLEARANCE), roofY(cp.x, cp.z) - 0.4);
     }
+    // (a world's own chase view has the last word on the look: the car's lowest edge never under the frame's bottom, whatever
+    // put the lens where it is; and its own road in the hand, below)
+    const tail = this._tc && this.followEntity === entity ? this.tailCam : null;
+    if (tail) tail.guard(entity, this.camera, this._look, dt, !this.damageLook && Math.abs(this.orbitYawOffset) < 0.5);
     // (Mog City: a car's own lens trembles a little flat out, from about its top speed up to its boost's: the speed
     // reads without the camera dropping back off it)
     const ch = this._lens && entity.chase;
-    if (ch && ch.shake) {
+    if (ch && ch.shake && !tail) {
       const k = Math.max(0, Math.min(1, (this.smoothedSpeed - ch.vmax * 0.7) / ((ch.vtop || ch.vmax * 1.6) - ch.vmax * 0.7)));
       if (k > 0) {
         const a = ch.shake * k * k, t = elapsed ?? performance.now() / 1000;
@@ -749,7 +781,7 @@ class CameraSystem {
       }
     }
     // (the road under it: a low rumble from a jog's pace up, more in a slide; see DRIVE)
-    if (ch && entity.type === 'car' && entity.kind !== 'horse') {
+    if (ch && entity.type === 'car' && entity.kind !== 'horse' && !tail) {
       const r = Math.max(0, Math.min(1, (this.smoothedSpeed - DRIVE.rumbleV) / 40)) * (1 + 0.8 * (entity.slide || 0) + (entity.hb ? 0.5 : 0));
       if (r > 0) {
         const a = DRIVE.rumble * r, t = elapsed ?? performance.now() / 1000;
@@ -759,6 +791,7 @@ class CameraSystem {
       }
     }
     this.camera.lookAt(this._look);
+    if (tail) tail.finish(entity, this.camera, dt);
   }
 
   // The follow cameras never look at the player through a building nor sit inside one. The boom from his chest (the
@@ -924,6 +957,11 @@ class CameraSystem {
       for (const up of OVER_LIFTS) { const c = clearAt(v.swing, up); if (c >= L - 0.05) { over = up; break; } if (c > bc) { bc = c; bu = up; } }
       // (none clears it all the way: the lift that gets furthest, coming in a little, if that beats pulling right in)
       if (!over && bu && bc >= minBoom + 0.5 && bc > free + 0.5) { over = bu; overFree = bc; }
+    }
+    // (a world's own chase view: up over a car standing between the lens and his tail as well, the boom clear of it or not)
+    if (car && this._tc && (over || free >= L - 0.05)) {
+      const up = this.tailCam.over(entity, cam, near, dt);
+      if (up > over && clearAt(v.swing, up) >= L - 0.05) { over = up; overFree = L; }
     }
     v.over += (over - v.over) * (1 - Math.exp(-dt * (over > v.over ? 7 : 2)));
     if (over) free = overFree;

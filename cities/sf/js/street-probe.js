@@ -6,6 +6,8 @@
 // The car's own materials read it in place of the sky (dress), and the lit windows, the neon and the dark between them
 // slide over its boot and roof as it goes. (After sky-occlusion.js's hero probe, the high tier's, which draws the whole
 // city a face at a time; this one draws ~30 things a face and runs wherever the mirror does, so that one stands down.)
+// (Since carfinish.js and carstreet.js the cars work their street out where the paint is, for every car and with nothing drawn: this
+// is turned on by ?carcube=1 alone, to look at the two side by side.)
 // API, window.NYC.StreetProbe: set({ k, gain, per }), render(renderer, app), dress(root) -> materials dressed, env, stats()
 const { THREE } = window.NYC;
 const T = window.NYC.TSL;
@@ -30,6 +32,7 @@ function build() {
 const ORDER = [2, 5, 4, 2, 0, 1, 2, 5, 4, 3]; // (+y, what the boot, the roof and the glass see from behind, oftenest)
 const _p = new THREE.Vector3();
 function render(renderer, app) {
+  if (window.NYC.afterMirror) window.NYC.afterMirror(); // (the road's picture is drawn: the cars left out of it back, wagmi/storyrun/carfinish.js)
   if (!S.on || !(U.k.value > 0.001) || !app?.controllerManager) return false;
   const cm = app.controllerManager, e = cm.getActiveEntity?.(), M = window.NYC.StreetMirror; if (cm.activeMode !== 'car' || !e?.mesh || !M?.cam || M.list.length < 5) return false;
   const t0 = performance.now(); if (!rt) build();

@@ -80,10 +80,17 @@ function fromOklab([L, A, B]) {
   return rgb.every((v) => v >= -1e-4 && v <= 1.0001) ? rgb.map((v) => Math.min(255, Math.max(0, toSrgb(Math.min(1, Math.max(0, v)))))) : null;
 }
 // the distance of two colours in OKLab (about 0.02 is the least an eye tells apart side by side)
-export const labDist = (a, b) => { const p = oklab(a), q = oklab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+// (a colour asked about again is not worked out again: a world's sixty labels are weighed against each other, and the few
+// hundred colours tried for each were read out of their text a million times, most of a second on the story's first frame)
+const LABS = new Map(), labOf = (c) => { if (typeof c !== 'string') return oklab(c); let v = LABS.get(c); if (!v) { if (LABS.size > 4000) LABS.clear(); LABS.set(c, (v = oklab(c))); } return v; };
+export const labDist = (a, b) => { const p = labOf(a), q = labOf(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 // a hue (radians) at chroma C made to read on `bg`: the lightness raised in steps from 0.62 until it reads (then `up` more),
 // the chroma lowered only as far as sRGB asks at that lightness
+const LIFTED = new Map();
 function liftHue(h, C, up = 0, bg = SUB_WORST, min = MIN) {
+  const k = `${h}|${C}|${up}|${bg}|${min}`; let v = LIFTED.get(k); if (v === undefined) { if (LIFTED.size > 4000) LIFTED.clear(); LIFTED.set(k, (v = liftOne(h, C, up, bg, min))); } return v;
+}
+function liftOne(h, C, up, bg, min) {
   const b = rgbOf(bg);
   let read = null;
   for (let L = 0.62; L <= 0.97; L += 0.005) {
@@ -116,7 +123,7 @@ export function labelColor(color, name = '') {
 // and the Waymo one gold) and the leads keep their own.
 // A cast colour with a hue is placed before a grey one (a grey's hue is only picked: PRICE's navy before KESSLER's grey).
 export const LABEL_APART = 0.09;
-const chromaOf = (c) => { const [, A, B] = oklab(c); return Math.hypot(A, B); };
+const chromaOf = (c) => { const [, A, B] = labOf(c); return Math.hypot(A, B); };
 export function labelSet(map) {
   // (the words are white: a name as near white as two names are to each other would read as the words)
   const out = new Map(), given = ['#FFFFFF'];

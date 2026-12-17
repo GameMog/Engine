@@ -59,7 +59,7 @@ function cameraHarness(entity = {
   window.innerHeight = 900;
   window.NYC = { THREE: { Vector3, PerspectiveCamera } };
   vm.runInNewContext(source, { window, document });
-  const camera = new window.NYC.CameraSystem(canvas, { getActiveEntity: () => entity });
+  const camera = new window.NYC.CameraSystem(canvas, { getActiveEntity: () => entity, nearColliders: () => [] });
   return {
     camera, canvas, controls, window, document, captured, entity,
     pointer(target, type, id, x, y = 0, pointerType = 'touch', button = 0) {

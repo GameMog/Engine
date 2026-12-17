@@ -91,7 +91,9 @@ function applySkyShare(ls) {
   ls.sky.cloudCoverage.value = k > 0 ? mix1(b.cloud, Math.max(b.cloud, s.cloud), k) : b.cloud;
   ls.sky.cloudDensity.value = k > 0 ? mix1(b.density, Math.max(b.density, s.density), k) : b.density;
   cityUniforms.uRoadWetness.value = k > 0 ? mix1(b.wet, window.NYC.neonNight ? Math.max(b.wet, s.wet) : Math.min(DAMP, s.wet), k) : b.wet;
-  if (ls.uFogDensity && b.fog !== null) ls.uFogDensity.value = b.fog * (k > 0 ? mix1(1, s.fog, k) : 1);
+  // (a story world's lit streets have a thicker air of their own, street-sky.js: the weather adds less to it, so a chase reads)
+  const own = window.NYC.StreetSky ? window.NYC.StreetSky.U.off.value : 0, fog = s ? mix1(s.fog, Math.min(s.fog, 1.35), own) : 1;
+  if (ls.uFogDensity && b.fog !== null) ls.uFogDensity.value = b.fog * (k > 0 ? mix1(1, fog, k) : 1);
   if (ls.scene.fog && b.sceneFog !== null) ls.scene.fog.density = b.sceneFog * (k > 0 ? mix1(1, s.fog, k) : 1);
 }
 const mix1 = (a, b, t) => a + (b - a) * t;
@@ -252,6 +254,15 @@ function createWeather(scene, lightingSystem, renderer) {
     geo.instanceCount = Math.round(POOL * m.share);
   }
 
+  // (under a deck over the lens, how far in: asked for a point 3 m under it: a chase camera rides a metre or two under the
+  // deck over it, inside the band roofAt counts as on that deck)
+  function shelterAt(ca, dt) {
+    const G = window.NYC.GradeSeparation;
+    let roofed = false;
+    try { if (G && G.roofAt) { const r = G.roofAt(ca.x, ca.z, ca.y - 3); roofed = Number.isFinite(r) && r > ca.y - 0.5 && r - ca.y < SHELTER_H; } } catch { /* no floors */ }
+    state.shelter += ((roofed ? 1 : 0) - state.shelter) * Math.min(1, dt * 3);
+  }
+
   const T0 = performance.now();
   function update(dt, camera) {
     if (!camera) return;
@@ -264,7 +275,11 @@ function createWeather(scene, lightingSystem, renderer) {
       const k = state.target;
       state.intensity = state.fade <= 0 ? k : state.intensity < k ? Math.min(k, state.intensity + dt / state.fade) : Math.max(k, state.intensity - dt / state.fade);
     }
-    const on = state.mode !== 'clear' && state.intensity > 0.001;
+    // (a story world's lit streets in San Francisco draw their own rain, cities/sf/js/street-rain.js, and their own mist,
+    // street-sky.js: these drops then stand aside; nothing of either anywhere else)
+    const R = window.NYC.StreetRain, own = R && R.wanted() ? R.update(dt, camera, state) : false;
+    if (own) shelterAt(camera.position, dt);
+    const on = state.mode !== 'clear' && state.intensity > 0.001 && !own;
     if (lightingSystem) applySkyShare(lightingSystem);
     mesh.visible = on;
     U.k.value = state.intensity;
@@ -290,13 +305,8 @@ function createWeather(scene, lightingSystem, renderer) {
     U.base.value = floorY;
     // (sheltered: under a deck over the camera, the lower level's or a bridge's, or a tunnel's roof, the drops fade out
     // round it, so it never rains under Lower Wacker; cities/sf/js/grade-separation.js roofAt)
-    const G = window.NYC.GradeSeparation;
-    let roofed = false;
-    // (asked for a point 3 m under the lens: a chase camera rides a metre or two under the deck over it, inside the band
-    // roofAt counts as on that deck)
-    try { if (G && G.roofAt) { const r = G.roofAt(ca.x, ca.z, ca.y - 3); roofed = Number.isFinite(r) && r > ca.y - 0.5 && r - ca.y < SHELTER_H; } } catch { /* no floors */ }
-    state.shelter += ((roofed ? 1 : 0) - state.shelter) * Math.min(1, dt * 3);
-    U.k.value = state.intensity * (1 - state.shelter);
+    shelterAt(ca, dt);
+    U.k.value = state.intensity * (1 - state.shelter) * (state.mode === 'mist' && window.NYC.StreetSky ? 1 - 0.8 * window.NYC.StreetSky.U.off.value : 1);
 
     camera.updateMatrixWorld();
     VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

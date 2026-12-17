@@ -44,11 +44,11 @@ export function createNightLit(W, dressing = {}) {
       g0(id);
       try {
         const n = night(); if (!(n > 0)) return;
-        // (a world whose streets light themselves, streets.js: its grade is its own, clock.js STREETS)
-        if (W.streets && W.streets.k > 0.5) { cg.bloomPass.threshold.value = Math.max(cg.bloomPass.threshold.value, 1.0); return; }
-        cg.exposure.value *= 1 + 0.28 * n;
-        cg.bloomPass.strength.value = Math.min(cg.bloomPass.strength.value, 0.34 - 0.14 * n);
-        cg.bloomPass.threshold.value = Math.max(cg.bloomPass.threshold.value, 1.0 + 0.6 * n);
+        // (a world whose streets light themselves, streets.js: its grade is its own, clock.js STREETS, as far as they are on)
+        const own = 1 - Math.max(0, Math.min(1, W.streets?.k ?? 0)), B = cg.bloomPass, st = B.strength.value, th = B.threshold.value;
+        cg.exposure.value *= 1 + 0.28 * n * own;
+        B.strength.value = st + (Math.min(st, 0.34 - 0.14 * n) - st) * own;
+        B.threshold.value = own < 1 ? Math.max(th, 1.0) + (Math.max(th, 1.0 + 0.6 * n) - Math.max(th, 1.0)) * own : Math.max(th, 1.0 + 0.6 * n);
       } catch (e) { console.warn('[storyrun] night grade', e); }
     };
   }

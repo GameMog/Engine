@@ -148,27 +148,46 @@ const SEAT_ROOM = () => { try { const q = new URLSearchParams(globalThis.locatio
 // (how far a seated body's drawn crown stands over 'room' under its car's roof: > 0 = too high)
 function drawnOver(obj, f, room) {
   obj.updateMatrixWorld(true); f.root.updateMatrixWorld(true);
-  const v = new THREE.Vector3(); let top = null;
-  f.root.traverse((o) => { if (!o.isSkinnedMesh || !o.visible || !o.geometry?.attributes?.position) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 4000));
-    for (let i = 0; i < P.count; i += st) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); if (!top || v.y > top.y) top = v.clone(); } });
-  if (!top) return 0;
+  const top = crownOf(f.root); if (!top) return 0;
   const shown = (o) => { for (let q = o; q && q !== obj; q = q.parent) if (!q.visible || /^storyrun-/.test(q.name || '')) return false; return true; };
   // (a roof runs across the car: a surface over the crown counts only where one stands at about its height over the car's
   // middle too (a headrest or a door's trim under an open top does not))
-  const ysAt = (x, z) => { const ys = [], pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
-    obj.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh || !shown(m) || m.material?.visible === false) return; const P = m.geometry?.attributes?.position, I = m.geometry?.index; if (!P) return; const n = I ? I.count : P.count; if (n > 3e6) return;
-      for (let t = 0; t < n; t += 3) { const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
-        pa.fromBufferAttribute(P, ia).applyMatrix4(m.matrixWorld); pb.fromBufferAttribute(P, ib).applyMatrix4(m.matrixWorld); pc.fromBufferAttribute(P, ic).applyMatrix4(m.matrixWorld);
-        if (Math.max(pa.x, pb.x, pc.x) < x || Math.min(pa.x, pb.x, pc.x) > x || Math.max(pa.z, pb.z, pc.z) < z || Math.min(pa.z, pb.z, pc.z) > z) continue;
-        const d0 = (pb.z - pc.z) * (pa.x - pc.x) + (pc.x - pb.x) * (pa.z - pc.z); if (Math.abs(d0) < 1e-10) continue;
-        const l1 = ((pb.z - pc.z) * (x - pc.x) + (pc.x - pb.x) * (z - pc.z)) / d0, l2 = ((pc.z - pa.z) * (x - pc.x) + (pa.x - pc.x) * (z - pc.z)) / d0, l3 = 1 - l1 - l2; if (l1 < 0 || l2 < 0 || l3 < 0) continue;
-        ys.push(l1 * pa.y + l2 * pb.y + l3 * pc.y); } });
-    return ys; };
-  const loc = obj.worldToLocal(top.clone()), mid = obj.localToWorld(new THREE.Vector3(0, loc.y, loc.z));
-  const here = ysAt(top.x, top.z).filter((y) => y > top.y - 0.3 && y < top.y + 1.2), centre = ysAt(mid.x, mid.z);
+  const loc = obj.worldToLocal(top.clone()), mid = obj.localToWorld(new THREE.Vector3(0, loc.y, loc.z)), over = [], centre = [];
+  obj.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh || !shown(m) || m.material?.visible === false) return; linesUp(m, [[top.x, top.z, over], [mid.x, mid.z, centre]]); });
+  const here = over.filter((y) => y > top.y - 0.3 && y < top.y + 1.2);
   const roofs = here.filter((y) => centre.some((c) => Math.abs(c - y) < 0.1));
   const roofY = roofs.length ? Math.max(...roofs) : null;
   return roofY == null ? 0 : top.y - (roofY - room);
+}
+// (the two halves of it, in plain sums over the models' own arrays: three's one vertex at a time worked out every bone again
+// for each, and every triangle of the car three corners at a time, twice: 60 to 100 ms a look, four looks as each of a
+// chase's crew is seated, the last of them 5 s into the chase)
+// the highest point of a body as it is drawn now
+export function crownOf(root) {
+  const v = new THREE.Vector3(), M = new THREE.Matrix4(), A = new THREE.Matrix4(); let top = null;
+  root.traverse((o) => { if (!o.isSkinnedMesh || !o.visible || !o.geometry?.attributes?.position) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 4000)), I = o.geometry.attributes.skinIndex, Wt = o.geometry.attributes.skinWeight;
+    let at = -1, y1 = top ? top.y : -Infinity;
+    if (!I || !Wt || (o.morphTargetInfluences || []).some((k) => k !== 0)) { for (let i = 0; i < P.count; i += st) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); if (!top || v.y > top.y) top = v.clone(); } return; }
+    // (each bone's whole way from the mesh's own point to the world's height, once)
+    const S = o.skeleton, n = S.bones.length, R = new Float64Array(n * 4); A.multiplyMatrices(o.matrixWorld, o.bindMatrixInverse);
+    for (let b = 0; b < n; b++) { M.multiplyMatrices(S.bones[b].matrixWorld, S.boneInverses[b]).premultiply(A).multiply(o.bindMatrix); const e = M.elements; R[b * 4] = e[1]; R[b * 4 + 1] = e[5]; R[b * 4 + 2] = e[9]; R[b * 4 + 3] = e[13]; }
+    for (let i = 0; i < P.count; i += st) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let h = 0; for (let c = 0; c < 4; c++) { const w = Wt.getComponent(i, c); if (w === 0) continue; const b = I.getComponent(i, c) * 4; h += w * (R[b] * x + R[b + 1] * y + R[b + 2] * z + R[b + 3]); } if (h > y1) { y1 = h; at = i; } }
+    if (at >= 0) { o.getVertexPosition(at, v); v.applyMatrix4(o.matrixWorld); if (!top || v.y > top.y) top = v.clone(); } });
+  return top;
+}
+// the heights at which a mesh stands over each of some points: lines [[x, z, heights]]
+export function linesUp(m, lines) {
+  const P = m.geometry?.attributes?.position, I = m.geometry?.index; if (!P) return; const n = I ? I.count : P.count; if (n > 3e6) return;
+  const e = m.matrixWorld.elements, N = P.count, X = new Float64Array(N), Z = new Float64Array(N), plain = !P.isInterleavedBufferAttribute && !P.normalized && P.itemSize === 3 ? P.array : null;
+  for (let i = 0; i < N; i++) { const x = plain ? plain[i * 3] : P.getX(i), y = plain ? plain[i * 3 + 1] : P.getY(i), z = plain ? plain[i * 3 + 2] : P.getZ(i); X[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; Z[i] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+  const up = (i) => e[1] * P.getX(i) + e[5] * P.getY(i) + e[9] * P.getZ(i) + e[13], ix = I ? I.array : null;
+  for (let t = 0; t + 2 < n; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2, xa = X[a], xb = X[b], xc = X[c], za = Z[a], zb = Z[b], zc = Z[c];
+    for (const [x, z, out] of lines) {
+      if ((xa < x && xb < x && xc < x) || (xa > x && xb > x && xc > x) || (za < z && zb < z && zc < z) || (za > z && zb > z && zc > z)) continue;
+      const d0 = (zb - zc) * (xa - xc) + (xc - xb) * (za - zc); if (Math.abs(d0) < 1e-10) continue;
+      const l1 = ((zb - zc) * (x - xc) + (xc - xb) * (z - zc)) / d0, l2 = ((zc - za) * (x - xc) + (xa - xc) * (z - zc)) / d0, l3 = 1 - l1 - l2; if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+      out.push(l1 * up(a) + l2 * up(b) + l3 * up(c));
+    } }
 }
 export async function seatIn(R, obj, who, mark, heading = 0, wheel = false) {
   if (!who || !R.cast?.spawn) return null;

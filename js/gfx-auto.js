@@ -303,6 +303,9 @@
   // no dropped frames (the intervals at the display's own rate) and the frame's own work (workMs, the engine's loop from
   // its start to the frame handed to the GPU) under 60% of the budget. (The intervals alone can't say a machine has room
   // to spare: with vsync they are 16.7 ms however light the frame.)
+  // (a story world's night look, wagmi/storyrun/looks.js, on quality.look where there is one: it sees every frame first and
+  // gives up its own steps, one at a time. While it has one left on the picture nothing is touched here; once it has none,
+  // or where there is none, this watch is as it always was)
   //   o: { quality, probe, setScale(s), tierDown(next) -> bool, warmup (s, 5) }; update(rawDt, active, workMs)
   function adapt(o) {
     const q = o.quality, p = o.probe || {};
@@ -362,6 +365,7 @@
       get stallSecs() { return Math.round(stallS * 10) / 10; },
       update(rawDt, active = true, workMs = 0) {
         const ms = rawDt * 1000;
+        if (q.look && q.look.frame(rawDt, active && !hiddenNow() && !skipNext, workMs)) { skipNext = false; n = head = 0; slowT = verySlowT = fastT = floorT = goodT = 0; runS = runN = floorStallS = 0; return; }
         // (inactive, hidden, or the first frame back in view: not play, and it breaks a run of stalls)
         if (!active || !(ms > 0) || hiddenNow() || skipNext) { skipNext = false; runS = 0; runN = 0; floorStallS = 0; return; }
         // (a stall's time counted up to 2.5 s: a longer one is a pause, the tab coming back, not the machine)

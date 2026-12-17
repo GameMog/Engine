@@ -306,9 +306,11 @@ export async function warmShots(R, shots, t, note = () => {}) {
   el.style.opacity = '1'; const w0 = performance.now(), W = R.W, was = !!W.cutin, st0 = W.rampage?.state; cutOn(W, true); if (W.rampage) W.rampage.state = 'warm';
   // (C4.1: the dip as short as the compile allows: each lens met for 0.12 s (its stall is the first frame's, whatever its
   // length), the fade's own 0.18 s waited, not 0.2: R2's black beat 1.2 s to about 0.7)
-  try { await new Promise((r) => setTimeout(r, 180)); await Promise.race([R.shots(shots.map((x) => ({ ...x, id: `warm-${x.id}`, dur: 0.12, to: undefined, lookTo: undefined, fovTo: undefined })), t), new Promise((r) => setTimeout(r, 6000))]); }
+  // (with the night look a lens met stalls on nothing: what it found missing is made at full speed behind the black, and waited for)
+  const L = window.NYC?.LateShaders?.live ? window.NYC.LateShaders : null; L?.hurry(true, 'warm');
+  try { await new Promise((r) => setTimeout(r, 180)); await Promise.race([R.shots(shots.map((x) => ({ ...x, id: `warm-${x.id}`, dur: 0.12, to: undefined, lookTo: undefined, fovTo: undefined })), t), new Promise((r) => setTimeout(r, 6000))]); await L?.idle({ max: 4000 }); }
   catch (e) { if (e && e.name === 'Fail') throw e; }
-  finally { el.style.opacity = '0'; cutOn(W, was); if (W.rampage && W.rampage.state === 'warm') W.rampage.state = st0; note('warm', +((performance.now() - w0) / 1000).toFixed(2)); }
+  finally { L?.hurry(false, 'warm'); el.style.opacity = '0'; cutOn(W, was); if (W.rampage && W.rampage.state === 'warm') W.rampage.state = st0; note('warm', +((performance.now() - w0) / 1000).toFixed(2)); }
 }
 
 // (a passenger beside him in his car: the worn model's own seat, R1's Doug; Mandi in R2)

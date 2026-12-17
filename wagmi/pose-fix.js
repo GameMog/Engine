@@ -67,7 +67,9 @@ export function fixPoses(THREE, clips, bodyGltf, fix) {
   const rest = new Map(); arm.traverse((o) => rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }));
   const reset = () => { for (const [o, r] of rest) { o.quaternion.copy(r.q); o.position.copy(r.p); } };
   arm.updateMatrixWorld(true);
-  const wp = (b, v = V()) => b.getWorldPosition(v), wq = (b, q = Q()) => b.getWorldQuaternion(q);
+  // (read off the bone's world as it stands: every move below brings its own bones' up to date, and asking three for them
+  // worked out every parent's again, up to the armature, four fifths of the whole job)
+  const _wv = V(), _ws = V(), wp = (b, v = V()) => v.setFromMatrixPosition(b.matrixWorld), wq = (b, q = Q()) => { b.matrixWorld.decompose(_wv, q, _ws); return q; };
   // (the hand's own frame, read off the rest pose: its fingers' way (wrist to the middle knuckle), its palm's (the way the
   // fingertips curl), in the wrist's frame)
   const hand = {};
@@ -87,8 +89,8 @@ export function fixPoses(THREE, clips, bodyGltf, fix) {
   /* -------------------------------------------------------------- the moves -- */
   const _q = Q(), _p = Q();
   // a bone turned by q in the world (its children with it)
-  function turn(b, q) { const pw = b.parent.getWorldQuaternion(_p); b.quaternion.premultiply(pw.clone().invert().multiply(q).multiply(pw)); b.updateMatrixWorld(true); }
-  function setWorld(b, q) { const pw = b.parent.getWorldQuaternion(_p); b.quaternion.copy(pw.invert().multiply(q)); b.updateMatrixWorld(true); }
+  function turn(b, q) { const pw = wq(b.parent, _p); b.quaternion.premultiply(pw.clone().invert().multiply(q).multiply(pw)); b.updateMatrixWorld(true); }
+  function setWorld(b, q) { const pw = wq(b.parent, _p); b.quaternion.copy(pw.invert().multiply(q)); b.updateMatrixWorld(true); }
   // (the world turn that puts the local basis (a, b) on the world one (A, B))
   function frameQ(a, b, A, Bv) {
     const m1 = new THREE.Matrix4().makeBasis(a, b, a.clone().cross(b)), m2 = new THREE.Matrix4().makeBasis(A, Bv, A.clone().cross(Bv));
@@ -114,7 +116,7 @@ export function fixPoses(THREE, clips, bodyGltf, fix) {
     const w = B['wrist_' + s], tw = B['lowerarm02_' + s], h = hand[s];
     const want = frameQ(h.fd, h.n, F, N);
     if (tw && w.parent === tw) {
-      const L = tw.getWorldQuaternion(Q()).invert().multiply(want), ax = w.position.clone().normalize();
+      const L = wq(tw).invert().multiply(want), ax = w.position.clone().normalize();
       const pr = V(L.x, L.y, L.z), d = pr.dot(ax), twist = Q().set(ax.x * d, ax.y * d, ax.z * d, L.w);
       if (twist.lengthSq() > 1e-10) { twist.normalize(); tw.quaternion.multiply(Q().slerp(twist, 0.5)); tw.updateMatrixWorld(true); }
     }
@@ -331,5 +333,13 @@ const UP_LEAN = 0.03, UP_BACK = 0.02, UP_CHEST = 0.09, UP_HEAD = 0.015, UP_CLAV_
   }
   void restH;
   const star = (c) => (fix['*'] === 'tall' ? (C53() && /^arms/i.test(c.name) ? 'tallArms' : C53() && /^sit/i.test(c.name) && !/lie|crouch|kneel/i.test(c.name) ? 'sitTall' : TALL_CLIPS.test(c.name) && !HANDS_NOT.test(c.name) && !/sit|lie|crouch|kneel|arms/i.test(c.name) ? 'tall' : HANDS_CLIPS.test(c.name) && !HANDS_NOT.test(c.name) ? 'hands' : null) : null);
-  return clips.map((c) => { const kind = fix[c.name] || star(c) || (fix['*'] === 'tall' ? null : fix['*'] === 'hands' ? (HANDS_CLIPS.test(c.name) && !HANDS_NOT.test(c.name) ? 'hands' : null) : fix['*'] && !/sit|lie|crouch|kneel/i.test(c.name) ? fix['*'] : null); if (!kind) return c; try { return bake(c, kind); } catch (err) { console.warn('[pose-fix]', c.name, err); return c; } });
+  return clips.map((c) => { const kind = fix[c.name] || star(c) || (fix['*'] === 'tall' ? null : fix['*'] === 'hands' ? (HANDS_CLIPS.test(c.name) && !HANDS_NOT.test(c.name) ? 'hands' : null) : fix['*'] && !/sit|lie|crouch|kneel/i.test(c.name) ? fix['*'] : null); return kind ? later(c, kind) : c; });
+  // (a clip's keys are put right when it is first played, not all of them as the body is made: it carries the whole pack and
+  // plays five or six of it, and each of a chase's crew stood the game still for half a second as he took his seat)
+  function later(c, kind) {
+    const k = new THREE.AnimationClip(c.name, c.duration, [], c.blendMode); k.userData = { ...(c.userData || {}), poseFix: kind };
+    const put = (v) => { Object.defineProperty(k, 'tracks', { value: v, writable: true, enumerable: true, configurable: true }); return v; };
+    Object.defineProperty(k, 'tracks', { configurable: true, enumerable: true, set: put, get() { try { return put(bake(c, kind).tracks); } catch (err) { console.warn('[pose-fix]', c.name, err); return put(c.tracks); } } });
+    return k;
+  }
 }

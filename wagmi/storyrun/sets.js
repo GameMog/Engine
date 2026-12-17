@@ -158,7 +158,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     K.time = c ? c.text : def.time;
     const room = builder(K, c ? { ...def, time: c.text } : def) || {};
     scene.background = new THREE.Color(room.sky || (night ? '#070A14' : golden ? '#E9C9A0' : '#BFD6EE'));
-    scene.environment = app.scene.environment || null; scene.environmentIntensity = night ? (room.envNight ?? 0.16) : (room.env ?? 0.5);
+    scene.environment = app.lightingSystem?.roomEnvironment?.() || app.scene.environment || null; scene.environmentIntensity = night ? (room.envNight ?? 0.16) : (room.env ?? 0.5);
     // (a room's haze: its air thick enough to show depth, the stage's beams in it)
     if (room.fog) scene.fog = new THREE.FogExp2(room.fog.color || '#10141C', room.fog.density ?? 0.02);
     // the light, as Mr. Big's study is lit and a film's interior is: low sky fill (the corners go dark), the sun

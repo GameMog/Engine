@@ -303,7 +303,8 @@ const facadeAlongZ = varying(
  *   a lit room's tint), drapes at their mean coverage & lamps fade out, so distant towers don't twinkle in motion.
  * - Returns `vec4(roomColor, litEmit)`.
  */
-const evaluateApartmentInterior = Fn(([uCoord, vCoord, winUV, cellId, winWNode, floorHNode, seedNode, warmthNode, litProbNode, fwNode]) => {
+// (drapeFw: cUVx's footprint, for a caller that asks for the room inside a branch, where a derivative can't be taken)
+const evaluateApartmentInterior = Fn(([uCoord, vCoord, winUV, cellId, winWNode, floorHNode, seedNode, warmthNode, litProbNode, fwNode, drapeFw]) => {
   const u = float(uCoord).toVar();
   const v = float(vCoord).toVar();
   const wUV = vec2(winUV).toVar();
@@ -428,7 +429,7 @@ const evaluateApartmentInterior = Fn(([uCoord, vCoord, winUV, cellId, winWNode, 
   const lw = sL.mul(sL).mul(0.48); // Left drape width (0..48% of window width)
   const rw = sR.mul(sR).mul(0.48); // Right drape width (0..48% of window width)
   // Drape edges widen to the pixel footprint & pleats fade to their mean shade once they'd shrink below a few pixels
-  const cFw = fwidth(cUVx).toVar();
+  const cFw = (drapeFw ? float(drapeFw) : fwidth(cUVx)).toVar();
   const drapeAA = cFw.add(0.015).toVar();
   const inLeftDrape = smoothstep(lw.add(drapeAA), lw.sub(drapeAA), cUVx).mul(step(0.03, lw));
   const inRightDrape = smoothstep(float(1.0).sub(rw).sub(drapeAA), float(1.0).sub(rw).add(drapeAA), cUVx).mul(step(0.03, rw));
@@ -503,6 +504,7 @@ function facadeCell(windowWidth, floorHeight, boxLocal, cornerPier = 0, groundBa
   let wallH = float(1.0);
   let fromTop = float(0.0);
   let boxSeed = float(0.0);
+  let flip = float(0.0); // 1 where `along` runs against the reading direction
 
   if (boxLocal) {
     const box = attribute('box', 'vec4'); // width, height, depth, seed (+ the building's tone in its fraction)
@@ -522,7 +524,7 @@ function facadeCell(windowWidth, floorHeight, boxLocal, cornerPier = 0, groundBa
     const along = mix(positionGeometry.x, positionGeometry.z, alongZ).add(0.5); // 0..1 from the wall's corner
     wallW = wallWidth;
     // Reading left to right for someone facing the wall
-    const flip = mix(step(nWall.z, 0.0), step(0.0, nWall.x), alongZ);
+    flip = mix(step(nWall.z, 0.0), step(0.0, nWall.x), alongZ);
     wallS = mix(along, float(1.0).sub(along), flip).mul(wallWidth);
     wallH = box.y;
     fromTop = float(0.5).sub(positionGeometry.y).mul(box.y);
@@ -583,7 +585,7 @@ function facadeCell(windowWidth, floorHeight, boxLocal, cornerPier = 0, groundBa
   const solid = max(max(max(inPier.mul(float(1.0).sub(isGroundFloor)), blank), partial), plinthBand.mul(wall));
   return {
     isRoof, uCoord, vCoord, gridV, cellId, cellUV, fw, bayWidth, isGroundFloor, solid, floor0, back, blank, door, tone,
-    wallS, wallW, wallH, fromTop, boxSeed, partial, coping, floorH: floorHeight
+    wallS, wallW, wallH, fromTop, boxSeed, partial, coping, floorH: floorHeight, kind, gridU, flip, alongZ, entry: isEntry.mul(wall)
   };
 }
 
@@ -826,10 +828,11 @@ function createPreWarBuildingMaterial(opts = {}) {
     // (Chicago) facade modes per box from `boxBase.w` (FACADE_MODES, buildings.js picks one per building): the plain
     // punched windows, art-deco piers and spandrels, ribbon windows, the Chicago window, each optionally in glazed cream
     // terracotta. One shader for all of them: the modes' numbers are uniforms (FACADE_MODE_UNIFORMS)
-    modes = false
+    modes = false,
+    outline = false // (street-front.js: a mesh of whole outlines, not boxes, that carries each wall's own frame, `run`)
   } = opts;
 
-  const cacheKey = `${stoneColor}_${trimColor}_${windowWidth}_${floorHeight}_${litProbability}_${warmth}_${crownGlowHeight}_${seed}_${boxLocal}_${cornerPier}_${groundBase}_${paint}_${windowRatioX}_${windowRatioY}_${muntins}_${modes}`;
+  const cacheKey = `${stoneColor}_${trimColor}_${windowWidth}_${floorHeight}_${litProbability}_${warmth}_${crownGlowHeight}_${seed}_${boxLocal}_${cornerPier}_${groundBase}_${paint}_${windowRatioX}_${windowRatioY}_${muntins}_${modes}_${outline}`;
   if (_preWarCache.has(cacheKey)) {
     return _preWarCache.get(cacheKey);
   }
@@ -922,7 +925,14 @@ function createPreWarBuildingMaterial(opts = {}) {
     vec2(0.0),
     vec2(1.0)
   );
-  const aptRoom = evaluateApartmentInterior(uCoord, vCoord, winUV, cellId, bayWidth, facade.floorH, uSeed, uWarmth, paint ? paintTrim.w.mul(0.62) : uLitProbability.mul(0.62), fw);
+  // (a story world's street fronts, street-front.js: shops, bills and tags at the foot of these walls and a surface on them;
+  // null everywhere else, and every node below is as it was. With them the room upstairs is worked out only in a window, and
+  // its lamps are all warm)
+  const street = paint && (boxLocal || outline) && window.NYC.StreetFront && window.NYC.StreetFront.wanted() ? window.NYC.StreetFront : null;
+  const aptRoom = street
+    ? street.room(() => evaluateApartmentInterior(uCoord, vCoord, winUV, cellId, bayWidth, facade.floorH, uSeed, max(uWarmth, street.U.k), paintTrim.w.mul(0.62), fw, fw.x.div(float(1.0).sub(effHalfX.mul(2.0)))),
+      float(1.0).sub(isRoof).mul(float(1.0).sub(isGroundFloor)).mul(open).mul(step(effHalfX.sub(fw.x), cellUV.x)).mul(step(cellUV.x, float(1.0).sub(effHalfX).add(fw.x))).mul(step(effHalfY.sub(fw.y), cellUV.y)).mul(step(cellUV.y, float(1.0).sub(effHalfY).add(fw.y))))
+    : evaluateApartmentInterior(uCoord, vCoord, winUV, cellId, bayWidth, facade.floorH, uSeed, uWarmth, paint ? paintTrim.w.mul(0.62) : uLitProbability.mul(0.62), fw);
   const shopLit = step(0.24, hash2D(cellId.add(vec2(uSeed, 19.4))));
   // (SF 2040, cityUniforms.uFireWindows) the windows still burning: clusters of a few windows over a floor or two, in
   // about one front in thirty, never the ground floor; 1 in the window at cell cid
@@ -1313,6 +1323,15 @@ function createPreWarBuildingMaterial(opts = {}) {
     const crownEmit = crownTint.mul(crownWash.mul(crownWash)).mul(night).mul(M.crownGain).mul(float(1.0).sub(isWindow.mul(0.5)));
     return winEmit.add(crownFlood).add(doorEmit).add(fireCol.mul(fireK)).add(floorEmit).add(crownEmit);
   })();
+
+  if (street) {
+    street.dress(mat, {
+      facade, outline, normal: facadeWorldNormal, ground: groundHeightNode, pulse: filteredPulse, stone: cStone, trim: cTrim, surface: surf, glass: cGlass,
+      sky: cityUniforms.uSkyHorizonColor, glow: cityUniforms.uInteriorGlow, wet: cityUniforms.uRoadWetness,
+      room: aptRoom, winUV, open, belt: frontBelt, halfX: halfWinX, halfY: halfWinY, pier: cornerPier, muntins
+    });
+    mat.userData.front = { pier: cornerPier, floorH: floorHeight, windowW: windowWidth, ratioX: windowRatioX, ratioY: windowRatioY }; // (street-dress.js lays things on these walls)
+  }
 
   _preWarCache.set(cacheKey, mat);
   return mat;

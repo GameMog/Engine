@@ -2029,7 +2029,17 @@ export function createRunner(ctx) {
       return { pos: p.map((v) => +v.toFixed(2)), look: l.map((v) => +v.toFixed(2)), people: shotPeople().map((q) => { const b = bodyOf(lens, q.pts); return { name: q.name, head: b && [+b.head.x.toFixed(3), +b.head.y.toFixed(3)], z: b && +b.z.toFixed(2), cover: b ? +b.cover.toFixed(3) : 0, m: +nearest(lens, q.pts).toFixed(2) }; }) };
     } catch (e) { return { error: String(e).slice(0, 200) }; }
   };
+  // (with the night look no frame stops to build a shader, so what is not ready is left out of it (late-shaders.js): what a
+  // scene is about to show is made ready first, for `max` s and no longer, the game running on. Objects given, or the people
+  // standing and his car. Nothing to wait for in any other world)
+  W.settle = async (objs = null, max = 2.5) => {
+    if (!window.NYC?.LateShaders?.live || !app.warm) return false;
+    const list = (objs || [...cast.live.map((n) => cast.get(n)?.root).filter((r) => r?.visible && r.parent), cm.entities?.person?.mesh, cm.entities?.car?.mesh]).filter(Boolean); if (!list.length) return true;
+    const L = window.NYC.LateShaders; let done = false; L.press(true);
+    try { await Promise.race([app.warm(list, { hold: false }).then(() => { done = true; }, () => {}), new Promise((r) => setTimeout(r, max * 1000))]); } finally { L.press(false); } return done;
+  };
   async function shotList(shots, t, { skippable = true, beat = false, opening = false, set = null, hold = false } = {}) {
+    if (!beat && !setRun?.active) await W.settle(null, opening ? 4 : 1.5);
     const D = createDirector(W);
     const ssr0 = ssrOf()?.intensity.value ?? 0;
     W.cutscene = !beat;

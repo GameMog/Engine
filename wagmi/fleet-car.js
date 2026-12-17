@@ -12,6 +12,7 @@
 //   rigFit(model) -> marks      where a tow rig sits on the model (build-vehicle.js's o.rig)
 import { buildVehicle } from './storyrun/vehicles/build-vehicle.js';
 import { CLASSES } from './storyrun/vehicles/classes.js';
+import { finishCar, finishWanted } from './storyrun/carfinish.js';
 
 const Fleet = () => globalThis.window?.NYC?.Fleet || null;
 export const fleetModelReady = (id) => !!Fleet()?.get(id);
@@ -119,20 +120,24 @@ export function endSurface(model, end, { x1 = 1.2, y0 = 0.2, y1 = 1.4, step = 0.
     if (Math.max(v[0][1], v[1][1], v[2][1]) < y0 || Math.min(v[0][1], v[1][1], v[2][1]) > y1) continue;
     T.push(v);
   }
-  const hit = (x, y) => {
-    let best = null;
-    for (const [p, q, r] of T) {
-      const d = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]); if (Math.abs(d) < 1e-12) continue;
+  const nx = Math.round(x1 / step) + 1, ny = Math.round((y1 - y0) / step) + 1, Z = new Float32Array(nx * ny).fill(NaN);
+  // (each triangle put down on the grid it covers, the front-most kept, rather than each of the grid's 3,700 rays asked of
+  // every triangle: the same answer, and not a third of a second stood still as a car joins a chase)
+  const best = new Float64Array(nx * ny).fill(NaN);
+  for (const [p, q, r] of T) {
+    const d = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]); if (Math.abs(d) < 1e-12) continue;
+    const i0 = Math.max(0, Math.floor(Math.min(p[0], q[0], r[0]) / step) - 1), i1 = Math.min(nx - 1, Math.ceil(Math.max(p[0], q[0], r[0]) / step) + 1);
+    const j0 = Math.max(0, Math.floor((Math.min(p[1], q[1], r[1]) - y0) / step) - 1), j1 = Math.min(ny - 1, Math.ceil((Math.max(p[1], q[1], r[1]) - y0) / step) + 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = i * step, y = y0 + j * step;
       const l1 = ((q[1] - r[1]) * (x - r[0]) + (r[0] - q[0]) * (y - r[1])) / d, l2 = ((r[1] - p[1]) * (x - r[0]) + (p[0] - r[0]) * (y - r[1])) / d, l3 = 1 - l1 - l2;
       if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
-      const z = l1 * p[2] + l2 * q[2] + l3 * r[2]; if (best == null || end * z > end * best) best = z;
+      const z = l1 * p[2] + l2 * q[2] + l3 * r[2], k = j * nx + i; if (Number.isNaN(best[k]) || end * z > end * best[k]) best[k] = z;
     }
-    return best;
-  };
-  const nx = Math.round(x1 / step) + 1, ny = Math.round((y1 - y0) / step) + 1, Z = new Float32Array(nx * ny).fill(NaN);
+  }
   for (let j = 0; j < ny; j++) {
-    const y = y0 + j * step, row = [];
-    for (let i = 0; i < nx; i++) { const z = hit(i * step, y); row.push(z); }
+    const row = [];
+    for (let i = 0; i < nx; i++) { const z = best[j * nx + i]; row.push(Number.isNaN(z) ? null : z); }
     const far = Math.max(...row.filter((z) => z != null).map((z) => end * z), -Infinity);
     // (a hole: nothing there, or 0.45 m behind the row's front-most point; filled from either side along x)
     for (let i = 0; i < nx; i++) if (row[i] != null && end * row[i] > far - 0.45) Z[j * nx + i] = row[i];
@@ -204,7 +209,7 @@ function chromeEnvMap(THREE) {
   return (chromeEnv = t);
 }
 function vintage(THREE, rs, car, model, sheet, rig) {
-  const v = vintageParts(sheet), m = model.meta;
+  const v = vintageParts(car.ownFace ? { ...sheet, face: {} } : sheet), m = model.meta;
   if (v.split) {
     const r = rig || rigFit(model);
     const y = v.split === 'roof' ? (r ? r.roofY - 0.07 : m.height - 0.12) : v.split === 'lower' ? m.wheels.front.r * 2 + 0.12 : (r ? r.yBed : m.height * 0.6);
@@ -318,7 +323,8 @@ function vintage(THREE, rs, car, model, sheet, rig) {
   g.userData.face = { hood: +hood.toFixed(3), faceBot: +faceBot.toFixed(3), faceTop: +faceTop.toFixed(3), lamp };
 }
 
-export function buildFleetCar(THREE, sheet) {
+// (o.story: a story car's, finished where it is built, hotel-cars.js)
+export function buildFleetCar(THREE, sheet, o = {}) {
   const F = Fleet(), model = F && F.get(sheet.fleet);
   if (!model) throw new Error('fleet model not loaded: ' + sheet.fleet);
   const m = model.meta;
@@ -331,7 +337,10 @@ export function buildFleetCar(THREE, sheet) {
   const keep = new Set(); rs.anchor.traverse((o) => keep.add(o)); rs.tow?.rig?.traverse((o) => keep.add(o));
   g.traverse((o) => { if (o.isMesh && !keep.has(o)) o.visible = false; });
   // the model: body, glass, lamps and decals on the body (its springs lean it), the wheels on the car
-  const car = F.buildCar(model, { paint: sheet.paint?.base, hero: true });
+  // (the Mayor cut: finished for a wet neon night, carfinish.js, the coupe keeps the face it was modelled with, its four round
+  // lamps lit; the bolted-on one of its sheet's year stands down)
+  const ownFace = finishWanted() && model.id === 'muscle69';
+  const car = F.buildCar(model, { paint: sheet.paint?.base, hero: true, ownFace }); car.ownFace = ownFace;
   for (const part of [...car.group.children]) {
     if (car.wheels.some((w) => w.W === part)) g.add(part);
     else rs.body.add(part);
@@ -369,7 +378,8 @@ export function buildFleetCar(THREE, sheet) {
     accS += (acc - accS) * Math.min(1, dt * 8);
     const slowing = speed * accS < 0 ? Math.abs(accS) : 0;
     const brake = brakeSet ?? (Math.abs(speed) < 0.3 || slowing > 3.4 ? 1 : 0);
-    car.setState(brake, 0, 0, m.livery === 'police' ? 1 : 0);
+    // (the Mayor cut: its brake and turn lamps read off how it moves, carfinish.js, where that is on)
+    const L = rs.lamps; car.setState(L ? L.b : brake, L ? L.l : 0, L ? L.q : 0, m.livery === 'police' ? 1 : 0);
   };
   rs.setBrake = (on) => { brakeSet = on == null ? null : on ? 1 : 0; };
   rs.setReverse = (on) => { revSet = on == null ? null : on ? 1 : 0; };
@@ -396,6 +406,8 @@ export function buildFleetCar(THREE, sheet) {
   // Doug's coupe). Every other world keeps the full coat it always had)
   try { const def = globalThis.window?.WAGMI?.pack?.def; if (def?.fleetCoat && car.uniforms?.setCoat) { const f = sheet.paint?.finish; const c = new (globalThis.window.NYC.THREE.Color)(sheet.paint?.base || '#888888'), dark = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.02;
     car.uniforms.setCoat(f === 'matte' ? 0.12 : f === 'satin' ? 0.45 : dark ? 0.3 : 0.6); } } catch {}
+  // (the Mayor cut: Jake's own car, as the story's are, its finish for a wet neon night)
+  if (!o.story) finishCar(THREE, { group: g, rs, hw: m.hw, hl: m.length / 2 }, { id: 'own', finish: sheet.paint?.finish || 'gloss' });
   // (no door cut in the model: doorless, ride.js keeps its no-op setDoor and he just gets in)
   rs.doors = null;
   return rs;

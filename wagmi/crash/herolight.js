@@ -9,7 +9,11 @@
 // No light source is added: every piece is an additive, unlit, depth-tested card (no shader in the city changes, no
 // shadow pass), faded by the city's own night (cityUniforms.uInteriorGlow, as the traffic's headlamps) and by the brake.
 // A phone gets the pools and the glow, not the beams.
+// (the Mayor cut, 16 Dec: in a world whose streets light themselves a car is finished for them as it is built, its lamps real
+// lenses and its light on the road the street's own, wagmi/storyrun/carfinish.js: none of these cards is drawn there, no panel
+// is lifted, and no shader is changed as he first drives it at night)
 import * as THREE from 'three/webgpu';
+import { finishWanted, recordOf } from '../storyrun/carfinish.js';
 import { uniform, uv, float, vec3, smoothstep, pow, abs, mix, max, fract, positionLocal, materialEmissive, diffuseColor, normalView, positionViewDirection, dot, reflectView } from 'three/tsl';
 
 const HEROES = ['blackout', 'jensen-wedge'];
@@ -59,6 +63,7 @@ export function installHeroLight(W) {
     const h = new THREE.Mesh(card, halo); h.renderOrder = 6; h.rotation.x = Math.PI / 2; G.add(h); parts.halos.push([h, s]);
     const t = new THREE.Mesh(card, streak); t.renderOrder = 4; ground.add(t); parts.streaks.push([t, s]);
   }
+  const finished = finishWanted(), record = () => { const st = car.roadster?.__worn; return recordOf(st?.id ? st.rigs[st.id]?.hotel?.group : car.roadster?.group); };
   let parent = null, groundParent = null, wornWas = null, lensWas = null;
   // (B2, the review's 'rear lamp glow shapes': the coupe's bar tail lamps lit as three flat red blocks, and round halos
   // under them. On the coupe the lamps get a ribbed lens (bright ribs, darker gaps across each bar) and no halo card;
@@ -125,16 +130,16 @@ export function installHeroLight(W) {
   const body0 = () => car.chassisPivot || car.mesh;
   const beaconsOf = (root) => { const out = []; root?.traverse((o) => { if (o.isMesh && /beacon_(red|blue)/i.test(o.name + ' ' + (o.material?.name || ''))) out.push(o); }); return out; };
   // (the chase lens's rim key at night: how strong, 0..1, for crash/director.js's key light (not on a phone))
-  const H = { parts, U, L, phone, every, chaseKey: () => (every && !phone && G.visible ? U.night.value : 0), stats: () => ({ worn: worn(), on: U.on.value, lift: +L.lift.value.toFixed(3), bars: bars.length, night: +U.night.value.toFixed(2), lens: lensWas, beams: parts.beams.length }) };
+  const H = { parts, U, L, phone, every, chaseKey: () => (every && !phone && U.on.value ? U.night.value * (finished ? record()?.key ?? 0.2 : 1) : 0), stats: () => ({ worn: worn(), on: U.on.value, lift: +L.lift.value.toFixed(3), bars: bars.length, night: +U.night.value.toFixed(2), lens: lensWas, beams: parts.beams.length }) };
   H.update = () => {
     const id = cm.activeMode === 'car' ? (worn() || (every ? 'car' : null)) : null, hero = !!id && (every || heroes.has(id)) && car.mesh?.visible !== false;
     if (id !== wornWas) bars = beaconsOf(car.chassisPivot || car.mesh);
-    if (hero && U.night.value > 0.05 && liftedRoot !== id + '|' + body0()?.uuid + '|' + (body0()?.children.length || 0)) { liftedRoot = id + '|' + body0()?.uuid + '|' + (body0()?.children.length || 0); try { liftPaint(body0()); } catch (e) { console.warn('[hero light] lift', e); } }
-    if (id !== wornWas) { wornWas = id; if (hero) fit(id); setLens(id); if (id === 'blackout') try { ribTails(car.chassisPivot || car.mesh); } catch (e) { console.warn('[hero light] tails', e); } for (const [h] of parts.halos) h.visible = id !== 'blackout'; }
+    if (hero && !finished && U.night.value > 0.05 && liftedRoot !== id + '|' + body0()?.uuid + '|' + (body0()?.children.length || 0)) { liftedRoot = id + '|' + body0()?.uuid + '|' + (body0()?.children.length || 0); try { liftPaint(body0()); } catch (e) { console.warn('[hero light] lift', e); } }
+    if (id !== wornWas) { wornWas = id; if (hero) fit(id); setLens(id); if (id === 'blackout' && !finished) try { ribTails(car.chassisPivot || car.mesh); } catch (e) { console.warn('[hero light] tails', e); } for (const [h] of parts.halos) h.visible = id !== 'blackout'; }
     const body = car.chassisPivot || car.mesh, base = car.mesh;
     if (hero && body && parent !== body) { body.add(G); parent = body; }
     if (hero && base && groundParent !== base) { base.add(ground); groundParent = base; }
-    G.visible = ground.visible = hero;
+    G.visible = ground.visible = hero && !finished;
     // (the beams are for the chase view behind the car: seen from the side or the front, in a crash shot or nosed into
     // something, they read as a solid cone, so they go)
     const beams = hero && !W.crash?.director?.shot && Math.abs(car.speed || 0) > 1.5;
@@ -149,7 +154,7 @@ export function installHeroLight(W) {
     const off = /[?&]herolift=0\b/.test(location.search);
     // (C3.3: the street at 0.85 of the cutscene grade now (cinegrade.js play), so the lift up with it: the owner, the police
     // car must not read too dark at night)
-    L.lift.value = hero && !off ? U.night.value * (bars.length ? 0.34 : 0.16) : 0; L.sheen.value = hero && !off ? U.night.value * (bars.length ? 0.3 : 0.2) * (window.NYC?.StreetProbe?.U?.k.value > 0.5 ? 0.15 : 1) : 0;
+    L.lift.value = hero && !off && !finished ? U.night.value * (bars.length ? 0.34 : 0.16) : 0; L.sheen.value = hero && !off && !finished ? U.night.value * (bars.length ? 0.3 : 0.2) * (window.NYC?.StreetProbe?.U?.k.value > 0.5 ? 0.15 : 1) : 0;
     // (with the road a mirror the lamps themselves stand in it: the painted halos, streaks and pools are put away)
     if (window.NYC?.StreetMirror?.U?.k.value > 0.5) { for (const [h] of parts.halos) h.visible = false; for (const [t] of parts.streaks) t.visible = false; }
     U2.bar.value = hero && lit ? 1 : 0; for (const [q] of spills) q.visible = hero && lit > 0 && !car.siren;

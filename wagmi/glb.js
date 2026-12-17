@@ -64,8 +64,24 @@ export function ktx2Loader(renderer = globalThis.window?.NYC?.renderer || global
 }
 
 export function gltfLoader() {
-  if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
+  if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.register(ownImages); }
   return loader;
+}
+// (a model's pictures decoded straight from its own bytes. three gives each an address first (URL.createObjectURL) for its
+// image loader to fetch back, and that call waits on the browser's own process: 3.7 s in one frame, measured on a busy Mac
+// as a chase's crew was loaded. The same decode, with the loader's own options, and no address. Where no frame of play may
+// stop, a world with the night look (cities/sf/js/late-shaders.js); anywhere else as three has it)
+function ownImages(parser) {
+  const byUrl = parser.loadImageSource;
+  parser.loadImageSource = function (i, by) {
+    const d = this.json.images?.[i];
+    if (!globalThis.window?.NYC?.LateShaders?.live || this.sourceCache[i] !== undefined || d?.bufferView === undefined || !by?.isImageBitmapLoader || typeof createImageBitmap !== 'function') return byUrl.call(this, i, by);
+    const p = this.getDependency('bufferView', d.bufferView).then((v) => createImageBitmap(new Blob([v], { type: d.mimeType }), { ...(by.options || {}), colorSpaceConversion: 'none' })).then((picture) => {
+      const t = new THREE.Texture(picture); t.needsUpdate = true; if (d.extras && typeof d.extras === 'object') Object.assign(t.userData, d.extras); t.userData.mimeType = d.mimeType; return t;
+    });
+    this.sourceCache[i] = p; return p;
+  };
+  return { name: 'MC_own_images' };
 }
 
 // the model at url, loaded once (a failed load is forgotten, so a later call tries again; a busy answer, a 503 after a

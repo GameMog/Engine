@@ -226,8 +226,11 @@ async function initApp() {
     if ((p?.mem || 0) >= 8 && (p?.cores || 0) >= 8) return 1.3;
     return 1;
   };
-  window.NYC.setSharp = (cap = 2) => {
+  // (a world with the night look: the canvas is as sharp as the look's own rung says, o.look, never what the grade asks (2x took
+  // the whole of an M5's frame); with the look at its last rung, o.floor 0, the resolution steps can go under 1:1 here too)
+  window.NYC.setSharp = (cap = 2, o = null) => {
     if (benchmarkResolution) return 1;
+    if (!o?.look && window.NYC.Looks?.may.max > 0 && probe?.cls === 'strong') return window.NYC.Looks.wish(cap);
     if (probe?.phone || window.NYC.quality?.tier === 'phone') {
       const k = Math.min(phoneSharp(probe), Math.max(1, +cap || 1), window.devicePixelRatio || 1); window.NYC.phoneSharp = k;
       if (!(k > 1)) return renderer.getPixelRatio();
@@ -239,6 +242,7 @@ async function initApp() {
     if (probe?.cls !== 'strong') return renderer.getPixelRatio();
     dprBase = Math.max(1, Math.min(+cap || 1, window.devicePixelRatio || 1));
     dprFloor = probe?.cls === 'strong' ? 1 : 0;
+    if (o?.look) { dprFloor = o.floor; if (Math.abs(renderer.getPixelRatio() - dprOf(dprStep)) < 0.001) return renderer.getPixelRatio(); }
     renderer.setPixelRatio(dprOf(dprStep)); renderer.setSize(...renderSize());
     return renderer.getPixelRatio();
   };
@@ -311,6 +315,18 @@ async function initApp() {
     window.NYC.showNeedsWebGPU(first ? 'reloading' : 'lost');
     if (first) setTimeout(() => location.reload(), 1500);
   };
+
+  // (a story world's night streets: only where its pack asks for them (index.html), and on a machine that can carry them, said
+  // here for good, before the sky and the first material are made; nothing of them is built otherwise: wagmi/storyrun/looks.js.
+  // Such a machine keeps the pause menu's word on it; in a world that has none there is nothing at all)
+  let looks = null;
+  if (window.NYC.streetMirrorWanted) {
+    try {
+      const L = await (window.mcNet || window.mcScriptRetry).importRetry(() => import(new URL('wagmi/storyrun/looks.js', document.baseURI).href), 'looks'), may = L.askLook({ probe, quality: window.NYC.quality });
+      window.NYC.streetMirrorWanted = isWebGPU && may.max > 0;
+      if (may.why !== 'world') { looks = window.NYC.Looks = L.createLooks({ quality: window.NYC.quality, probe, may }); if (may.max > 0) window.NYC.quality.look = looks; console.info('[look]', may.why, 'up to', may.max); }
+    } catch (e) { console.warn('[look]', e); window.NYC.streetMirrorWanted = false; }
+  }
 
   // 2. Build Scene & Physical Atmospheric Sky / PMREM IBL / 4096x4096 Shadow Lighting
   const scene = new THREE.Scene();
@@ -533,7 +549,7 @@ async function initApp() {
   // city itself, through whatever lens the frame has by then; not for a story's set or any other scene put in this pass)
   // (and the street's own light, street-light.js, first: the mirror's buildings stand in it too)
   if (window.NYC.StreetMirror?.wanted()) {
-    const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean), after = [window.NYC.StreetMist, window.NYC.StreetBlur].filter(Boolean);
+    const draw = scenePass.updateBefore.bind(scenePass), before = [window.NYC.StreetLight, window.NYC.StreetMirror, window.NYC.StreetProbe].filter(Boolean), after = [window.NYC.StreetBlur].filter(Boolean); // (the mist and the rain hang themselves on it too, after this: street-mist.js, street-rain.js hook)
     scenePass.updateBefore = (frame) => {
       if (!(scenePass.scene === scene && scene.visible && window.__NYC_APP)) { const r = draw(frame); for (const M of after) { try { M.away?.(window.__NYC_APP, frame.renderer); } catch (e) { console.warn('[streets]', e); } } return r; }
       // (every matrix of the scene worked out once, here, for all of the frame's renders of it)
@@ -562,6 +578,11 @@ async function initApp() {
   const pipelineCache = new Map([[startReflections, { colorGrade, bloomPass }]]);
   let paused = false, pauseDirty = false;
   function setShadows(enabled) {
+    // (once the game runs, gfx-auto's step from medium to low: castShadow is in every lit shader's key, so turning it off built
+    // the whole city's again, on a machine that was already too slow. Their maps are no longer drawn and their strength is
+    // nothing instead, neither of them in a shader; the next load builds without them)
+    const sh = lightingSystem.sunLight.shadow;
+    if (window.__NYC_APP?.ready && lightingSystem.sunLight.castShadow && sh && 'intensity' in sh) { sh.autoUpdate = enabled; sh.intensity = enabled ? 1 : 0; pauseDirty = true; return; }
     if (lightingSystem.sunLight.castShadow === enabled) return;
     lightingSystem.sunLight.castShadow = enabled;
     scene.traverse(object => {
@@ -1187,6 +1208,13 @@ async function initApp() {
   const COMPILE_POOL = 16;
   const nextTask = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0)));
   async function precompileShaders() {
+    // (a world with the night look: its canvas grows and shrinks as the game runs. The lamps' grid is in every lit shader's key,
+    // and one outgrown is made again, the whole city's shaders with it: sized once here, for the sharpest canvas this screen
+    // can ask for (three keeps half as much again over what it is told, so a fifth less each way))
+    if (looks?.may.max > 0 && window.NYC.StreetMirror?.wanted()) try {
+      const k = Math.min(1.5, window.devicePixelRatio || 1) / 1.2, w = Math.max(window.innerWidth, window.screen?.width || 0), h = Math.max(window.innerHeight, window.screen?.height || 0);
+      renderer.lighting.getNode(scene).setSize?.(Math.round(w * k), Math.round(h * k));
+    } catch (e) { console.warn('[look] light grid', e); }
     // An empty frame first: it sets up the post-processing chain, which configures the scene pass's render target
     // (MSAA samples, depth format), so the pipelines compiled below are the very ones the scene pass asks for
     scene.visible = false;
@@ -1241,7 +1269,7 @@ async function initApp() {
         const job = jobs[next++];
         for (const object of job) await compile(object);
         done++;
-        setLoadingProgress(done / jobs.length);
+        setLoadingProgress((done / jobs.length) * (looks?.may.max > 0 ? 0.85 : 1)); // (the night look's own share of it after, below)
       }
     };
     await Promise.all(Array.from({ length: COMPILE_POOL }, worker));
@@ -1252,6 +1280,20 @@ async function initApp() {
 
   await precompileShaders();
   markInit('compile');
+  // (a world with the night look. Its passes are run once here, all of them, unseen and with nothing drawn, so that whatever
+  // they need that the city did not is made now, side by side, behind the loading screen; and from here on no frame builds a
+  // shader: what comes later is made beside the game and drawn when it is ready, late-shaders.js)
+  const late = looks?.may.max > 0 && window.NYC.StreetMirror?.wanted() && window.NYC.LateShaders?.install(renderer, scene, { target: () => scenePass.renderTarget, mrt: () => sceneMRT }) ? window.NYC.LateShaders : null;
+  if (looks?.may.max > 0 && window.NYC.StreetMirror?.wanted()) try {
+    late?.on(); late?.hurry(true); looks.warm(true);
+    const seen = []; scene.traverse((o) => { if (o.frustumCulled && !o.userData.shadowProxy) { seen.push(o); o.frustumCulled = false; } });
+    try { if (late) late.dry(() => renderPipeline.render()); else renderPipeline.render(); } finally { for (const o of seen) o.frustumCulled = true; }
+    // (a second or two once this machine has drawn them before; the first time ever it can be a quarter of a minute: the rest
+    // of that is made behind the title, where they come in as they are ready)
+    if (late) { const n = late.pending; await late.idle({ max: 12000, told: (left) => setLoadingProgress(1 - 0.15 * left / Math.max(1, n)) }); console.info('[look] warmed', n, JSON.stringify(late.stats())); }
+    late?.hurry(false); // (and drawn once for real, unseen still, with the city's first frame: the loop, below)
+  } catch (e) { console.warn('[look] warm', e); }
+  markInit('look');
 
   // (loadfix) warm(objects): what the game adds once the city runs (a story's cast, its hero, a set piece) compiled for
   // the very target the city's frame draws them into (the scene pass: its attachments, its samples), not the canvas, the
@@ -1269,9 +1311,14 @@ async function initApp() {
   async function warm(objects, { scene: where = scene, camera = cameraSystem.camera, target = null, hold = true } = {}) {
     const city = new Set(cullingRoots);
     let list = (objects ? [].concat(objects) : scene.children.filter((o) => !city.has(o) && !o.userData.shadowProxy)).filter((o) => o && o.isObject3D);
+    // (with the night look the frame is never held: nothing in it builds a shader, late-shaders.js, whose queue takes the whole
+    // list at once)
+    const queued = late?.live && where === scene, held = hold && late?.live && late.has(where); if (queued) hold = false;
     if (!hold) list = list.flatMap((o) => (o.isScene ? o.children : [o]));
     if (!list.length || deviceLost) return;
+    if (queued) { const all = new THREE.Object3D(); all.children = list; list = [all]; }
     if (hold) warming++;
+    if (held) late.hurry(true, 'warm'); // (a room made behind its dip to black: nothing else to leave time for)
     try {
       for (const o of list) {
         await nextTask();
@@ -1290,6 +1337,7 @@ async function initApp() {
       }
     } finally {
       if (hold) warming--;
+      if (held) late.hurry(false, 'warm');
     }
   }
 
@@ -1472,6 +1520,7 @@ async function initApp() {
     }
     if (!warmedUp) {
       warmedUp = true;
+      if (looks?.may.max > 0) looks.warm(false);
       markInit('firstFrame');
       // The loading screen stays up until the GPU has got through the first frame (and the pipelines its warm-up
       // compiled), i.e. until the city is actually on screen

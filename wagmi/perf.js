@@ -14,6 +14,10 @@
 //           1 s), the long frames, the stalls (frames over 250 ms: their count and seconds), the resolution scale and
 //           tier, what the player was doing. A machine running under 4 fps has only stalls: its window is sent too
 //   event   a step down or up of the resolution or the tier, a lost graphics device
+// In a world with the night streets (wagmi/storyrun/looks.js) the load says the highest step of them this machine may have and
+// the one it began on (marks lookTop, lookRung), a frames window the step it was drawn at (the end of its scene, ':look5'), and
+// one event says where it settled when steps were taken away or given back (why 'look-card', 'look-cpu', 'look-room'): all of
+// it inside the fields the site keeps already.
 // At most 12 sends a load. Nothing is sent with Do Not Track or Global Privacy Control on, from automated browsers on
 // mc.gamemog.com, or with the developer switches (as wagmi/stats.js). Only from mc.gamemog.com; on a local copy only to
 // a local GameMog: ?statsto=<http://localhost:port>, or the ?host= that frames it when that is local.
@@ -95,20 +99,21 @@
     addEventListener('unhandledrejection', () => { load.rejections++; });
     const mark = (name, t) => { if (!(name in load.marks)) load.marks[name] = Math.round(t ?? performance.now()); };
     document.addEventListener('DOMContentLoaded', () => mark('dcl'));
+    const look = () => { try { const L = q && q.look; return L && L.may && L.may.max > 0 ? { rung: L.rung, top: L.stats().top, why: L.may.why, state: L.state } : null; } catch (e) { return null; } };
     const loadBody = () => {
       const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-      const p = probe || {}, g = p.gpu || {};
+      const p = probe || {}, g = p.gpu || {}, lk = look();
       return {
         k: 'load', engine: engine(), town: (Q.get('town') || Q.get('pkg') || '').slice(0, 40) || null, pack: Q.has('pack') || Q.has('story'),
         oom: !!window.mcOOM, lite: !!window.mcLite,
-        ttfb: nav ? Math.round(nav.responseStart) : null, marks: load.marks, phases: load.phases, outcome: load.outcome,
+        ttfb: nav ? Math.round(nav.responseStart) : null, marks: lk ? Object.assign({ lookRung: lk.rung, lookTop: lk.top }, load.marks) : load.marks, phases: load.phases, outcome: load.outcome,
         errors: load.errors, rejections: load.rejections, lost: load.lost, stalls: allStalls, stallSecs: Math.round(allStallSecs * 10) / 10,
         browser: p.browser, bver: p.bver, os: p.os, phone: !!p.phone, cores: p.cores, mem: p.mem, screen: p.screen, view: p.view, dpr: p.dpr,
         coarse: p.coarse, fine: p.fine, saveData: p.saveData,
         backend: q ? q.backend : null, backendWhy: p.why || null, cls: p.cls, cpuMs: p.cpuMs, probeMs: p.ms, refreshMs: p.frames ? p.frames.refreshMs : null,
         gpu: { vendor: g.vendor, arch: g.arch, device: g.device, desc: g.desc, fallback: g.fallback, renderer: (g.renderer || '').slice(0, 120) },
         limits: p.limits, caveat: !!p.caveat,
-        tier: q ? q.tier : null, tierAuto: q ? q.auto : null, tierChoice: q ? q.choice : null, override: q ? q.override : null, why: q ? q.why : null
+        tier: q ? q.tier : null, tierAuto: q ? q.auto : null, tierChoice: q ? q.choice : null, override: q ? q.override : null, why: q ? q.why : null, ...(lk ? { look: lk } : {})
       };
     };
     const sendLoad = () => { if (sentLoad >= 3) return; sentLoad++; send(loadBody()); };
@@ -153,7 +158,8 @@
       try {
         const W = window.WAGMI, mode = W && W.app && W.app.controllerManager ? W.app.controllerManager.activeMode : '';
         const M = W && W.missions && W.missions.active ? W.missions.active() : null;
-        return `${engine()}:${mode || '-'}${M && M.id ? ':' + String(M.id).slice(0, 24) : ''}${W && W.cutscene && W.cutscene.active ? ':cut' : ''}`;
+        const lk = look();
+        return `${engine()}:${mode || '-'}${M && M.id ? ':' + String(M.id).slice(0, 24) : ''}${W && W.cutscene && W.cutscene.active ? ':cut' : ''}${lk ? ':look' + lk.rung : ''}`;
       } catch (e) { return engine(); }
     };
     const pct = (f, h = hist) => {

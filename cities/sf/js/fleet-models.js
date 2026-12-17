@@ -102,6 +102,9 @@ const mats = new Map();
 const clampTo = (x) => T.clamp(x, 0, 1);
 // (the tail lamps' own panels, by model: x from the middle in .. out, y, and the z they are behind, in the model's frame)
 const TAIL_LENS = { muscle69: [0.122, 0.776, 0.712, 0.795, -2.6] };
+// (and the round head lamps in its grille, dark glass until now: their middles out from the car's, how big, and the z they are ahead of;
+// the outer pair the dipped beams, the inner half as bright)
+const HEAD_LENS = { muscle69: { at: [[0.675, 0.658, 1], [0.536, 0.657, 0.4]], r: 0.0575, z: 2.24 } };
 // (the city's night and the lamps' power, as the lofted cars read them; a page without the city: day, lamps on)
 const glow = () => (N.cityUniforms && N.cityUniforms.uInteriorGlow) || (N.__fleetGlow || (N.__fleetGlow = T.uniform(0.3)));
 const power = () => N.carLampPower || T.float(1);
@@ -188,6 +191,8 @@ function material(kind, o = {}) {
   if (o.hero || HQ) mat.clearcoatNode = paintMask.mul(liv ? 0.4 : 1).mul(coatK);
   if (o.hero && U && U.coatRough) mat.clearcoatRoughnessNode = U.coatRough;
   if (HQ) window.NYC.HQL.applyOpen(mat, mix(orm.r, float(1), paintMask), { bounce: false });
+  // (what a finish needs to tell its parts by, wagmi/storyrun/carfinish.js: the paint, and how much of a metal the rest is)
+  if (o.hero && kind === 'body' && U) mat.userData.parts = { paintMask, metal: orm.b, rough: orm.g };
   if (state) {
     // the lamps: state x brake, y left (+x) indicator, z right, w livery (1 police: its bar flashing; 2 parked: dark)
     const night = smoothstep(0.6, 1.15, glow());
@@ -220,12 +225,27 @@ function material(kind, o = {}) {
       const u = ax.sub(x0).div(x1 - x0), w = p.y.sub(y0).div(y1 - y0), wIn = w.add(V.y.mul(deep / (y1 - y0)));
       const flute = abs(T.fract(ax.mul(64)).sub(0.5)).mul(2), bulbs = T.cos(u.mul(Math.PI * 6)).mul(-0.5).add(0.5);
       const row = T.exp(wIn.sub(0.5).mul(wIn.sub(0.5)).mul(-9)), edge = smoothstep(0.0, 0.07, u).mul(smoothstep(1.0, 0.93, u)).mul(smoothstep(0.0, 0.16, w)).mul(smoothstep(1.0, 0.84, w));
-      const on = night.mul(0.85).add(state.x.mul(2.6)).add(blinkOn.mul(1.8)).mul(lampsOn);
+      const wet = !!o.head, on = night.mul(wet ? 0.6 : 0.85).add(state.x.mul(wet ? 1.1 : 2.6)).add(blinkOn.mul(wet ? 1.3 : 1.8)).mul(lampsOn); // (wet: finished for a street that lights itself, where the film's curve takes a bright red to orange: deeper, and red stays red)
       const glowIn = row.mul(bulbs.mul(0.75).add(0.35)).mul(flute.mul(0.45).add(0.65)).mul(edge).mul(on);
-      const red = mix(vec3(1.0, 0.012, 0.01), vec3(1.0, 0.07, 0.035), clampTo(glowIn.mul(0.22))).mul(glowIn).mul(1.25);
+      const red = wet ? mix(vec3(1.0, 0.006, 0.006), vec3(1.0, 0.05, 0.02), clampTo(glowIn.mul(0.16))).mul(glowIn).mul(1.15) : mix(vec3(1.0, 0.012, 0.01), vec3(1.0, 0.07, 0.035), clampTo(glowIn.mul(0.22))).mul(glowIn).mul(1.25);
+      // (and the strips behind it, when a crash has pushed the glass in past them: a broken lamp's dim red)
+      if (wet) mat.emissiveNode = mix(mat.emissiveNode, vec3(1.0, 0.01, 0.008).mul(tail.add(brake)).mul(0.3).mul(lampsOn).mul(power()), max(is(lampId, 2), is(lampId, 3)));
       mat.emissiveNode = mix(mat.emissiveNode, red.mul(power()), inside);
       mat.colorNode = mix(col, vec3(0.085, 0.004, 0.006).mul(flute.mul(0.5).add(0.6)), inside);
       mat.roughnessNode = mix(rough, float(0.12), inside); mat.metalnessNode = mix(metal, float(0), inside); mat.clearcoatNode = max(paintMask.mul(liv ? 0.4 : 1).mul(coatK), inside);
+    }
+    const heads = o.hero && o.head;
+    if (heads) {
+      // (each a polished bowl with its bulb standing in it behind ribbed glass: it slides under the glass as he looks across it)
+      const p = positionLocal, sd = T.sign(p.x), E = T.modelWorldMatrixInverse.mul(T.vec4(T.cameraPosition, 1)).xyz.sub(p).normalize().toVar(), slide = E.xy.div(max(E.z, 0.35)).mul(0.045), R = heads.r;
+      let mask = float(0), lit = float(0), bowl = float(0);
+      for (const [hx, hy, k] of heads.at) {
+        const at = T.vec2(p.x.sub(sd.mul(hx)), p.y.sub(hy)), d = T.length(at).toVar(), w = T.fwidth(d).mul(0.75).add(0.0006), m = smoothstep(float(R).add(w), float(R).sub(w), d).mul(step(heads.z, p.z)).mul(float(1).sub(paintMask)).toVar(), rr = T.length(at.sub(slide)).div(R).toVar(), q = rr.mul(rr);
+        const rib = mix(float(0.5), abs(T.fract(at.x.div(0.0085)).sub(0.5)).mul(2), smoothstep(0.8, 0.3, T.fwidth(p.x).div(0.0085)));
+        mask = max(mask, m); lit = lit.add(T.exp(q.mul(-13)).mul(9).add(T.exp(q.mul(-2.6)).mul(0.6)).mul(rib.mul(0.5).add(0.75)).mul(k).mul(m)); bowl = bowl.add(smoothstep(1.35, 0.2, rr).mul(rib.mul(0.35).add(0.75)).mul(m));
+      }
+      mask = mask.toVar(); mat.emissiveNode = mix(mat.emissiveNode, vec3(1.0, 0.9, 0.74).mul(lit).mul(night).mul(lampsOn).mul(power()), mask);
+      mat.colorNode = mix(mat.colorNode, vec3(0.46, 0.47, 0.5).mul(bowl).add(0.01), mask); mat.roughnessNode = mix(mat.roughnessNode, float(0.14), mask); mat.metalnessNode = mix(mat.metalnessNode, float(0.9), mask); mat.clearcoatNode = max(mat.clearcoatNode, mask);
     }
   }
   if (!o.uniforms) mats.set(key, mat);
@@ -252,6 +272,22 @@ function uniforms(paintHex = '#888888') {
 // steering group (W) holding a spinning one (spin), as the Story Kit's cars do; its paint and lamps its own uniforms
 // (a service vehicle: its own textures, its lamps on their own mesh, its decals; a third axle where it has one)
 const plain = (geo) => { const q = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', '_fleet']) if (geo.attributes[k]) q.setAttribute(k, geo.attributes[k]); q.setIndex(geo.index); q.boundingBox = geo.boundingBox; q.boundingSphere = geo.boundingSphere; q.userData.shared = true; return q; };
+// (the Mayor cut: a car whose paint mirrors the street needs truer normals than the file's eight bits: where a vertex's own faces,
+// weighed by how much of it each takes, agree with the file's to a degree they are taken instead; a crease or a bevel keeps the
+// file's. And plain floats, as a dent would make them (wagmi/crash/damage.js): a new kind of vertex in the middle of a crash was a new
+// shader there. Once a model)
+function fine(geo) {
+  if (geo.userData.fine) return plain(geo.userData.fine);
+  const P = geo.attributes.position, Q = geo.attributes.normal, n = P.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3), f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = P.getX(i); p[i * 3 + 1] = P.getY(i); p[i * 3 + 2] = P.getZ(i); const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), l = Math.hypot(x, y, z) || 1; q[i * 3] = x / l; q[i * 3 + 1] = y / l; q[i * 3 + 2] = z / l; }
+  const at = new Map(), weld = new Int32Array(n); for (let i = 0; i < n; i++) { const k = `${Math.round(p[i * 3] * 1e4)},${Math.round(p[i * 3 + 1] * 1e4)},${Math.round(p[i * 3 + 2] * 1e4)}`; let w = at.get(k); if (w === undefined) at.set(k, (w = at.size)); weld[i] = w; }
+  const faces = Array.from({ length: at.size }, () => []), I = geo.index ? geo.index.array : null, c = I ? I.length : n;
+  for (let t = 0; t + 2 < c; t += 3) {
+    const v = [0, 1, 2].map((k) => (I ? I[t + k] : t + k)), E = [0, 1, 2].map((k) => [0, 1, 2].map((r) => p[v[(k + 1) % 3] * 3 + r] - p[v[k] * 3 + r])), a = E[0], b = E[1], N3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], A = Math.hypot(...N3); if (A < 1e-9) continue;
+    for (let k = 0; k < 3; k++) { const u = E[k], w = E[(k + 2) % 3], cs = -(u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (Math.hypot(...u) * Math.hypot(...w) || 1); faces[weld[v[k]]].push([N3[0] / A, N3[1] / A, N3[2] / A, Math.acos(Math.max(-1, Math.min(1, cs))) * A]); }
+  }
+  for (let i = 0; i < n; i++) { const x = q[i * 3], y = q[i * 3 + 1], z = q[i * 3 + 2]; let sx = 0, sy = 0, sz = 0; for (const F of faces[weld[i]]) if (F[0] * x + F[1] * y + F[2] * z > 0.86) { sx += F[0] * F[3]; sy += F[1] * F[3]; sz += F[2] * F[3]; } const l = Math.hypot(sx, sy, sz), d = l > 0 ? (sx * x + sy * y + sz * z) / l : 0, k = d > 0.99985 ? 1 : d > 0.9996 ? (d - 0.9996) / 0.00025 : 0; const X = x * (1 - k) + (k ? (sx / l) * k : 0), Y = y * (1 - k) + (k ? (sy / l) * k : 0), Z = z * (1 - k) + (k ? (sz / l) * k : 0), m = Math.hypot(X, Y, Z) || 1; f[i * 3] = X / m; f[i * 3 + 1] = Y / m; f[i * 3 + 2] = Z / m; }
+  const g = plain(geo); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(f, 3)); geo.userData.fine = g; return plain(g);
+}
 // every wheel of a model: { front, side, x, y, z, r, rear mesh? }
 function wheelsOf(m) {
   const W = m.wheels, out = [];
@@ -266,9 +302,9 @@ function buildCar(model, o = {}) {
   const m = model.meta, g = model.geo, own = m.own ? model.id : null;
   const U = o.uniforms || uniforms(o.paint || m.paint || '#ffffff');
   const livery = o.livery !== undefined ? o.livery : m.livery;
-  const group = new THREE.Group(); group.name = 'fleet-' + model.id;
-  const body = new THREE.Mesh(plain(g.body), material('body', { livery, uniforms: U, hero: !!o.hero, own, tail: o.hero && window.NYC.StreetMirror?.wanted?.() ? TAIL_LENS[model.id] : null })); body.name = 'fleet-body';
-  const glass = new THREE.Mesh(plain(g.glass), material('glass', { hero: !!o.hero })); glass.name = 'fleet-glass'; glass.renderOrder = 2;
+  const group = new THREE.Group(), shape = o.hero && o.ownFace ? fine : plain; group.name = 'fleet-' + model.id;
+  const body = new THREE.Mesh(shape(g.body), material('body', { livery, uniforms: U, hero: !!o.hero, own, tail: o.hero && window.NYC.StreetMirror?.wanted?.() ? TAIL_LENS[model.id] : null, head: o.hero && o.ownFace ? HEAD_LENS[model.id] : null })); body.name = 'fleet-body';
+  const glass = new THREE.Mesh(shape(g.glass), material('glass', { hero: !!o.hero })); glass.name = 'fleet-glass'; glass.renderOrder = 2;
   group.add(body, glass);
   if (g.optics) { const op = new THREE.Mesh(plain(g.optics), material('optics', { uniforms: U, own })); op.name = 'fleet-lamps'; group.add(op); }
   if (g.decal) { const dc = new THREE.Mesh(plain(g.decal), material('decal', { own })); dc.name = 'fleet-decals'; group.add(dc); }

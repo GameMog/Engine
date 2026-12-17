@@ -310,9 +310,13 @@ export function createPause(ui) {
   // (and the high quality lighting's switch, a computer's only: js/sky-occlusion.js, Auto = on with High; the next load's)
   const HQL = () => (!touchUI() && window.NYC?.HQL) || null;
   const LIGHT_NEXT = { auto: 'on', on: 'off', off: 'auto' }, LIGHT_NAME = { auto: 'Auto', on: 'On', off: 'Off' };
-  const gfxExtra = () => [...(HQL() ? ['light'] : []), ...(quality()?.learned?.reason === 'slow' || quality()?.learnedSlow ? ['reset'] : []), 'reload'];
+  // (and, in a world that has them, the night streets: what Auto is drawing of them now, and the way to turn them off, at once:
+  // wagmi/storyrun/looks.js, whose words these are)
+  const LOOK = () => { const L = !touchUI() && window.NYC?.Looks; return L && L.may.why !== 'world' ? L : null; };
+  const gfxExtra = () => [...(LOOK() ? ['look'] : []), ...(HQL() ? ['light'] : []), ...(quality()?.learned?.reason === 'slow' || quality()?.learnedSlow || LOOK()?.fell ? ['reset'] : []), 'reload'];
   function gfxDo(x) {
-    if (x === 'reset') { try { quality()?.resetLearned?.(); } catch (e) { /* none */ } drawPanel(); return; }
+    if (x === 'look') { const L = LOOK(); if (L) { try { L.choose(L.say().next); } catch (e) { console.warn('[pause] look', e); } } drawPanel(); return; }
+    if (x === 'reset') { try { quality()?.resetLearned?.(); LOOK()?.forget(); } catch (e) { /* none */ } drawPanel(); return; }
     if (x === 'light') { const H = HQL(); if (H) { try { H.setChoice(LIGHT_NEXT[H.choice] || 'auto'); } catch (e) { /* none */ } } drawPanel(); return; }
     location.reload();
   }
@@ -375,13 +379,15 @@ export function createPause(ui) {
       const be = q?.backend === 'webgpu' ? 'WebGPU' : q?.backend === 'webgl2' ? 'WebGL 2' : '';
       const res = q?.scale && q.scale < 1 ? ` · ${Math.round(q.scale * 100)}% resolution` : '';
       const gpu = gpuName(q?.probe), code = window.mcPerf?.code || '';
-      const autoLine = q && q.choice === 'auto' && !q.override ? `Auto picked <b>${esc(TIER[q.auto] || q.auto || '')}</b>${gpu ? ` for ${esc(gpu)}` : ''}${WHY[q.why] ? `: ${esc(WHY[q.why])}` : ''}` : '';
+      const look = LOOK()?.say() || null, sf = window.NYC?.CITY !== 'ny';
+      const autoLine = q && q.choice === 'auto' && !q.override ? `Auto picked <b>${esc(TIER[q.auto] || q.auto || '')}</b>${gpu ? ` for ${esc(gpu)}` : ''}${look?.rung > 0 ? ', with the night streets on top' : WHY[q.why] ? `: ${esc(WHY[q.why])}` : ''}` : '';
       const learnLine = q?.learnedSlow || q?.learned?.reason === 'slow' ? 'Auto lowered this after slow frames.' : q?.learnedUp ? `Smooth here: Auto tries <b>${esc(TIER[q.learnedUp] || q.learnedUp)}</b> next load.` : '';
       panel.innerHTML = `<div class="t">Graphics</div><div class="gn">Now: <b>${esc(now)}</b>${be ? ` · ${be}` : ''}${res}${gfxPick ? ` · next load: <b>${esc(GFX_ALL.find(([k]) => k === gfxPick)?.[1] || gfxPick)}</b>` : ''}</div>
         ${autoLine ? `<div class="mu" style="margin:0 0 4px;font-size:15px">${autoLine}</div>` : ''}${learnLine ? `<div class="mu" style="margin:0 0 4px;font-size:15px">${learnLine}</div>` : ''}
-        ${opts.map(([k, label, note], i) => `<button class="opt${inPanel && i === sub ? ' sel' : ''}${k === cur ? ' cur' : ''}" data-gfx="${k}">${esc(label)}<small>${k === cur ? 'Chosen' : esc(note)}</small></button>`).join('')}
+        ${opts.map(([k, label, note], i) => `<button class="opt${inPanel && i === sub ? ' sel' : ''}${k === cur ? ' cur' : ''}" data-gfx="${k}">${esc(label)}<small>${k === cur ? 'Chosen' : esc(sf && k === 'medium' ? 'Shadows and reflections' : note)}</small></button>`).join('')}
         <div class="mu" style="margin:2px 0 10px;font-size:15px">Changes apply when the game next loads.</div>
-        ${extra.map((x, j) => x === 'light' ? `<button class="opt${inPanel && sub === opts.length + j ? ' sel' : ''}" data-gfxlight="1">High quality lighting: ${esc(LIGHT_NAME[HQL()?.choice] || 'Auto')}<small>${HQL()?.on?.() ? 'On now' : 'Off now'} · sky light between the buildings, car reflections · Auto: on with High</small></button>`
+        ${extra.map((x, j) => x === 'look' ? `<button class="opt${inPanel && sub === opts.length + j ? ' sel' : ''}" data-gfxlook="1">${esc(look.label)}<small>${esc(look.now)}</small></button>${look.how ? `<div class="mu" style="margin:-2px 0 10px;font-size:15px">${esc(look.how)}</div>` : ''}`
+          : x === 'light' ? `<button class="opt${inPanel && sub === opts.length + j ? ' sel' : ''}" data-gfxlight="1">High quality lighting: ${esc(LIGHT_NAME[HQL()?.choice] || 'Auto')}<small>${HQL()?.on?.() ? 'On now' : 'Off now'} · sky light between the buildings, car reflections · Auto: on with High</small></button>`
           : x === 'reset' ? `<button class="opt${inPanel && sub === opts.length + j ? ' sel' : ''}" data-gfxreset="1">Reset Auto<small>Measure this device again</small></button>`
           : `<button class="opt${inPanel && sub === opts.length + j ? ' sel' : ''}" data-reload="1">Reload now<small>Progress since the last checkpoint is lost</small></button>`).join('')}
         ${code ? `<div class="mu" style="margin-top:8px;font-size:14px">Machine report code: <b>${esc(code)}</b></div>` : ''}`;
@@ -549,6 +555,7 @@ export function createPause(ui) {
     if (t.dataset.ms != null) { inPanel = true; sub = +t.dataset.ms; return replay(sub); }
     if (t.dataset.gfx) { inPanel = true; sub = GFX().findIndex(([k]) => k === t.dataset.gfx); return setGfx(t.dataset.gfx); }
     if (t.dataset.gfxreset) return gfxDo('reset');
+    if (t.dataset.gfxlook) { inPanel = true; sub = GFX().length + gfxExtra().indexOf('look'); return gfxDo('look'); }
     if (t.dataset.gfxlight) { inPanel = true; sub = GFX().length + gfxExtra().indexOf('light'); return gfxDo('light'); }
     if (t.dataset.reload) return location.reload();
     if (t.dataset.recover) return act('recover');

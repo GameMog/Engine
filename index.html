@@ -483,12 +483,20 @@
         // (the high quality lighting tier's sky occlusion, shared: js/sky-occlusion.js)
         shared('sky-occlusion.js'),
         // (a story world's soaked night streets: the road as a mirror, the lamps' and signs' own light; off unless it asks)
+        // (and, with them, no shader built in a frame of play)
+        sf('late-shaders.js'),
         sf('street-mirror.js'),
         sf('street-light.js'),
         sf('street-probe.js'),
+        // (the night's air: the lit cloud and the fog, the light in it round the lamps, the rain)
+        sf('street-sky.js'),
         sf('street-mist.js'),
+        sf('street-rain.js'),
+        // (the lens: the street's speed, a cutscene's focus)
         sf('street-blur.js'),
+        // (the streetcars; the street fronts: their shops, bills and tags, and the walls' own surface, in the facades' material)
         sf('street-rail.js'),
+        sf('street-front.js'),
         sf('tsl-materials.js'),
         sf('trees.js'),
         sf('actor-models.js'),
@@ -1535,7 +1543,7 @@
     // (net: a dynamic import again when its fetch failed, js/net-retry.js's or, before it has run (it was busy and is
     // being asked for again), the head's own)
     const net = (load, label) => (window.mcNet || window.mcScriptRetry).importRetry(load, label);
-    let cityChain = asksStreets().then((v) => { window.NYC.streetMirrorWanted = v; });
+    let cityChain = asksStreets().then((v) => { window.NYC.streetsAsked = v; window.NYC.streetMirrorWanted = v; });
     // (the loading meter's engine stage: the city's scripts run, of those the address needs)
     let engDone = 0; const engTotal = nycAppScripts.filter((u) => !/^town:/.test(u)).length;
     const addCityScript = (src) => (cityChain = cityChain.then(() => window.mcScriptRetry?.idle()).then(() => new Promise((res0) => {

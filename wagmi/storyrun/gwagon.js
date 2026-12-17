@@ -240,12 +240,13 @@ export async function buildGwagon(THREE, o = {}) {
     if (k === nightNow) return; nightNow = k;
     if (uNightEnv) uNightEnv.value = 0.55 * k;
     if (uRim) uRim.value = 0.5 * k;
-    for (const [m, i] of NIGHT) {
+    // (finished for a street that lights itself, carfinish.js: it mirrors that one, and its lamps are that finish's)
+    if (!rs.finished) for (const [m, i] of NIGHT) {
       const env = k > 0 ? nightEnv : null;
       if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; }
       m.envMapIntensity = k > 0 ? i * k : 1;
     }
-    X.plate.emissiveIntensity = 0.55 * k;
+    X.plate.emissiveIntensity = (rs.finished ? 0.1 : 0.55) * k;
     // (the headlamps on: the bowls lit through, the LED rings full)
     X.lamp.emissiveIntensity = 0.32 + 3.2 * k; X.drl.emissiveIntensity = 1.6 + 1.6 * k; tailK = k;
     X.cabin.emissiveIntensity = X.leather.emissiveIntensity = 0.22 * k;

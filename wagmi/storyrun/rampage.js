@@ -193,6 +193,9 @@ async function runRampage0(R, d0, t) {
   try { if (TS?.hold) { TS.hold([...rects0, ...zone]); held = true; } let n = 0; for (const v of TS?.parked || []) if (v.placed && !v.taken && zone.some((r) => v.x > r.minX - 2 && v.x < r.maxX + 2 && v.z > r.minZ - 2 && v.z < r.maxZ + 2)) { try { if (TS.take(v)) n++; } catch {} } note('kerb-clear', n); } catch (e) { console.warn('[rampage] kerb', e); }
   const unhold = () => { if (held) { held = false; try { TS.hold(rects0); } catch {} } };
   // ---------------------------------------------------------------- 1. the cut-in at the anchor
+  // (all of it is in its place, and none of it has been seen yet: made ready before the cut, runner.js settle. A moment; the
+  // first time ever on a machine a good deal more, and a chase after a car that is not there yet is worse than the wait)
+  await W.settle?.([Pk.group, Pc?.group, store.group, car.mesh], 8);
   W.rampage.state = 'cutin';
   const L0 = local(winX, 1.3, 0), Lcar = () => V().set(Pk.x, (Pk.y || 0) + 1.3, Pk.z);
   const cam = (lx, ly, lz) => { const v = local(lx, 0, lz); return [v.x, ground(v.x, v.z, 'person') + ly, v.z]; };

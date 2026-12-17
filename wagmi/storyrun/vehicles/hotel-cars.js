@@ -36,6 +36,7 @@
 import { loadGLB } from '../../glb.js';
 import { privateUrl, isPrivate } from '../private-files.js';
 import { buildWaymo, waymoReady } from './waymo.js';
+import { finishCar } from '../carfinish.js';
 
 // what each car is (generic words only: no maker's or model's name anywhere a player sees)
 export const HOTEL_CARS = Object.freeze({
@@ -186,6 +187,8 @@ export function preloadHotelCars(ids = Object.keys(HOTEL_CARS), { lod = 0 } = {}
     return get.then((g) => { loaded.set(k, g); if (id0 !== id) loaded.set(key(id0, lod), g); return g; });
   }));
 }
+// (a car whose model is built ahead and kept in hand, one taken out of it: made up again)
+export function refillHotelCar(id0) { const id = hotelCarId(id0), m = HOTEL_CARS[id], THREE = globalThis.window?.NYC?.THREE; if (m?.gwagon) KASTELL_BUILD.m?.fillKastell(THREE, 2).catch((e) => console.warn('[kastell] fill', e)); else if (m?.wedge) wedgeFill(id).catch((e) => console.warn('[storyrun] wedge', e)); }
 export const hotelCarLoaded = (id, lod = 0) => loaded.has(key(hotelCarId(id), lod));
 
 // (the beacons' strobe: red and blue in turn, each a double flash, ~1.4 Hz; one clock for every car so a convoy reads as
@@ -288,7 +291,7 @@ function sheetCar(THREE, id, meta) {
   // (C4.3, the owner 5 Dec: the Oaktown car IDENTICAL: a sheet naming a fleet model wears it (wagmi/fleet-car.js, the
   // sheet's paint, lamps and sound on the realistic body), once loaded; its own Story Kit body otherwise)
   let v = null;
-  if (meta.fleet && FLEET_BUILD.fn && globalThis.window?.NYC?.Fleet?.get?.(meta.fleet)) try { v = FLEET_BUILD.fn(THREE, { ...meta.sheet, fleet: meta.fleet }); if (Number.isFinite(meta.coat)) v.fleetCar?.uniforms?.setCoat?.(meta.coat); } catch (e) { console.warn('[storyrun] fleet car', id, e); v = null; }
+  if (meta.fleet && FLEET_BUILD.fn && globalThis.window?.NYC?.Fleet?.get?.(meta.fleet)) try { v = FLEET_BUILD.fn(THREE, { ...meta.sheet, fleet: meta.fleet }, { story: true }); if (Number.isFinite(meta.coat)) v.fleetCar?.uniforms?.setCoat?.(meta.coat); } catch (e) { console.warn('[storyrun] fleet car', id, e); v = null; }
   if (!v) v = SHEET_BUILD.fn(THREE, meta.sheet);
   const group = new THREE.Group(); group.name = `hotel-car-${id}`;
   const tilt = new THREE.Group(); group.add(tilt); tilt.add(v.group);
@@ -352,6 +355,8 @@ function wedgeCar(THREE, id, meta, o) {
 export function buildHotelCar(THREE, id0, o = {}) {
   const car = buildHotelCar0(THREE, id0, o), T = TINTED[id0];
   if (car && T && car.group) car.group.traverse((m) => { if (!m.isMesh) return; const one = (x) => (x && /^(paint|black)$/i.test(x.name || '') ? Object.assign(x.clone(), { name: x.name }) : x); m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material); for (const x of [].concat(m.material)) if (x && /^(paint|black)$/i.test(x.name || '') && x.color) { x.color.set(T[1]); if ('roughness' in x) x.roughness = Math.min(x.roughness ?? 0.4, 0.35); } });
+  // (the Mayor cut: in a world whose streets light themselves, its finish for a wet neon night, carfinish.js; none elsewhere)
+  if (car) finishCar(THREE, car, { id: T ? id0 : car.id, meta: car.meta });
   return car;
 }
 function buildHotelCar0(THREE, id0, o = {}) {

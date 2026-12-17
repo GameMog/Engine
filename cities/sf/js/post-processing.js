@@ -58,7 +58,6 @@ function createPostProcessing(renderer, sceneColor, reflections, depth, camera, 
   // WebGPU clip depth is [0,1], reversed Z clears to zero, and texture V runs downwards.
   // The camera inverse already includes reversed Z. Resolved depth makes fog
   // independent of material count/overdraw. The sky keeps its physical shader above the marine horizon.
-  const MIST = window.NYC.StreetMist?.wanted() ? window.NYC.StreetMist : null;
   const fogged = Fn(() => {
     const color = sceneColor.rgb.add(reflections.rgb).toVar();
     If(fogEnabled.greaterThan(0.5), () => {
@@ -74,10 +73,11 @@ function createPostProcessing(renderer, sceneColor, reflections, depth, camera, 
         const elevation = normalize(world.sub(eye)).y;
         const horizon = float(1).sub(smoothstep(0.02, 0.3, elevation));
         const marineColor = vec3(0.7, 0.76, 0.8).mul(float(1).sub(lighting.uNightFactor.mul(0.93)));
-        color.assign(mix(color, marineColor, lighting.uMarine.mul(horizon).mul(0.95)));
+        const marineOver = lighting.uMarine.mul(horizon).mul(0.95);
+        color.assign(mix(color, marineColor, lighting.nightAir ? marineOver.mul(float(1).sub(lighting.nightAir.U.off)) : marineOver));
       });
-      // (a story world's night air, street-mist.js: the light of the lamps and the signs in it, over the fog behind them)
-      if (MIST) color.addAssign(MIST.over());
+      // (a story world's neon nights: its own air, the haze and the bank of fog over the street and the sky, street-sky.js)
+      if (lighting.nightAir) lighting.nightAir.over(color, world, eye, depth.r);
     });
     return color;
   })();

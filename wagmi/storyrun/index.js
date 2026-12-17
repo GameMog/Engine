@@ -55,6 +55,8 @@ export async function install(W) {
   try { document.documentElement.classList.toggle('wg-portfill', world?.def?.cine?.portrait === 'fill'); } catch {}
   // (a world's cutscene grade, cine.grade: Goonstown's 'underworld', cinegrade.js; every set relit for it, sets.js)
   try { const g = world?.def?.cine?.grade; if (g || /[?&]cinegrade=/.test(location.search)) installCineGrade(W, g); } catch (e) { console.warn('[storyrun] cine grade', e); }
+  // (a world's own chase view, cine.chaseCam, on a computer: ../tailcam.js)
+  importRetry(() => import('../tailcam.js')).then((m) => { if (m.tailCamWanted(world?.def)) W.tailcam = m.installTailCam(W, world?.def?.cine?.chaseCam); }).catch((e) => console.warn('[storyrun] chase view', e));
   const ui = (W.ui = createUI()), sfx = (W.sfx = createAudio());
   ui.story(true); document.body.classList.add('wg-onfoot');
   // (the speakers' label colours, one a person: the cast's own, mission/ui.js labels)
@@ -259,15 +261,20 @@ export async function install(W) {
   // compiled, held (cast.pin) so the cast never lets them go; not on a phone (its memory budget))
   try {
     const tier = window.NYC?.quality?.tier || 'high';
-    if (tier !== 'phone' && tier !== 'low') {
-      const names = Array.isArray(def.warm) ? def.warm.filter((n) => typeof n === 'string') : (() => {
+    // (and on low where the night look is drawn, a machine that can spare it: there the people of the mission he is about to play)
+    const spare = !!window.NYC?.LateShaders?.live, next = !spare ? null : byId.get(Q.get('mission')) || order.find((o) => o.def.id === save.resume?.id && !save.done[o.def.id])?.def || order.find((o) => !save.done[o.def.id])?.def || null;
+    if (tier !== 'phone' && (tier !== 'low' || spare)) {
+      const names = Array.isArray(def.warm) ? def.warm.filter((n) => typeof n === 'string') : next ? (() => {
+        // (the steps from the one he starts at: who they name, oftenest first; no more than half of what the cast keeps standing)
+        const from = Math.max(0, (next.steps || []).findIndex((s) => s.id === Q.get('step'))), j = JSON.stringify((next.steps || []).slice(from, from + 14)), n = (c) => j.split(`"${c}"`).length - 1;
+        return Object.keys(def.cast || {}).filter((c) => !cast.isHero?.(c) && !def.cast[c]?.voiceOnly && !def.cast[c]?.pet && n(c) > 0).sort((a, b) => n(b) - n(a)).slice(0, 4); })() : (() => {
         const n = new Map(); for (const m of def.missions || []) { const j = JSON.stringify(m); for (const c of Object.keys(world.cast || {})) if (!cast.isHero?.(c) && j.includes(`"${c}"`)) n.set(c, (n.get(c) || 0) + 1); }
         return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c); })();
       (async () => { for (const nm of names) { try {
         const cam = W.app?.cameraSystem?.camera, sc = W.app?.scene, p = cam ? cam.position : { x: 0, z: 0 };
         const wx = p.x + 4000, wz = p.z + 4000;
         const f = await cast.spawn(nm, { x: wx, z: wz, heading: 0 }); if (!f) continue;
-        cast.pin(nm, true);
+        cast.pin(nm, true); if (spare) setTimeout(() => cast.pin(nm, false), 180e3); // (kept for the start of that mission, then as any other)
         try { await W.app?.renderer?.compileAsync?.(f.root, cam, sc); } catch {}
         // (hidden only if still where it was built: a scene that has stood him meanwhile keeps him)
         const r = f.root.getWorldPosition(new f.root.position.constructor()); if (Math.hypot(r.x - wx, r.z - wz) < 50) f.root.visible = false;

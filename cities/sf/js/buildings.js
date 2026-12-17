@@ -2399,6 +2399,8 @@ function buildCityBlocks(scene, opts = {}) {
         ng.setAttribute('boxBase', new THREE.BufferAttribute(bb, 4));
         ng.setAttribute('paintWall', new THREE.BufferAttribute(pw, 4));
         ng.setAttribute('paintTrim', new THREE.BufferAttribute(pt, 4));
+        // (a story world's street fronts, street-front.js: where along its own wall each vertex is; nowhere else)
+        if (window.NYC.StreetFront?.wanted()) window.NYC.StreetFront.outline(ng, pts, { seed: i, tone, shops: shopsFlag > 0 || !/^(rowhouse|flats|shed)$/.test(type) });
         polyGeos[PK && mat <= 2 ? mat : 0].push(ng);
         colliders.push({ minX, maxX, minZ, maxZ, minY: minH > 0 ? bottom : base, maxY: roof, polygon: pts, buildingId: i });
       }
@@ -2570,7 +2572,7 @@ function buildCityBlocks(scene, opts = {}) {
     window.NYC.buildSFDetailMeshes(group, details);
     polyGeos.forEach((geos, m) => {
       if (!geos.length) return;
-      const mesh = new THREE.Mesh(mergeGeometries(geos, false), createPreWarBuildingMaterial({ ...facades[m][1], groundBase: true }));
+      const mesh = new THREE.Mesh(mergeGeometries(geos, false), createPreWarBuildingMaterial({ ...facades[m][1], groundBase: true, outline: !!window.NYC.StreetFront?.wanted() }));
       mesh.name = m ? `SFBuildingOutlines${m}` : 'SFBuildingOutlines';
       mesh.castShadow = true;
       mesh.receiveShadow = true;

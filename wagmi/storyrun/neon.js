@@ -8,12 +8,18 @@ import * as THREE from 'three/webgpu';
 import { texture, uv, attribute, uniform, vec2, float, frontFacing } from 'three/tsl';
 import { world } from '../world/index.js';
 
-const PINK = '#FF2BD6', TEAL = '#21E6E0', VIOLET = '#9A4DFF', AMBER = '#FFB02E';
-// (invented names only; the Mayor's own are his: a town that collects rent)
-export const SIGNS = [['Nine Ramen', 'Open late', TEAL], ['Polk Records', 'Vinyl · Tapes', PINK], ['Lark Nails', 'Walk-ins', PINK], ['The Alibi', 'Cocktails', TEAL], ['Lucky Goose', 'Dim sum', AMBER], ['No Vacancy', 'Weekly rates', PINK],
-  ['Duke’s', 'Sunflower seeds', PINK], ['Hotel Rosa', 'Rooms', TEAL], ['Goon Pawn', 'No questions', PINK], ['Velvet Room', 'Till four', PINK], ['Tip Top', 'Donuts', PINK], ['Madam Vera', 'Psychic', VIOLET],
-  ['Karaoke', 'Private rooms', TEAL], ['Bail Bonds', 'Chat decides', PINK], ['Night Owl', 'Pharmacy', TEAL], ['Sal’s Keys', 'Cut while you run', PINK]];
-export const BLADES = [['BAR', PINK], ['HOTEL', TEAL], ['NOODLES', PINK], ['LIQUOR', TEAL], ['TATTOO', PINK], ['CLUB', PINK], ['PAWN', AMBER], ['DINER', TEAL]];
+const PINK = '#FF2BD6', TEAL = '#21E6E0', VIOLET = '#9A4DFF', AMBER = '#FFB02E', RED = '#FF3A24', WHITE = '#FFE6CC', GREEN = '#35F07C';
+// (invented names only; the Mayor's own are his: a town that collects rent. The pink is the town's own, one sign in three;
+// the rest share the street, so a wall is never all one colour)
+export const SIGNS = [['Nine Ramen', 'Open late', RED], ['Polk Records', 'Vinyl · Tapes', PINK], ['Lark Nails', 'Walk-ins', PINK], ['The Alibi', 'Cocktails', TEAL], ['Lucky Goose', 'Dim sum', AMBER], ['No Vacancy', 'Weekly rates', RED],
+  ['Duke’s', 'Sunflower seeds', AMBER], ['Hotel Rosa', 'Rooms', PINK], ['Goon Pawn', 'No questions', GREEN], ['Velvet Room', 'Till four', PINK], ['Tip Top', 'Donuts', WHITE], ['Madam Vera', 'Psychic', VIOLET],
+  ['Karaoke', 'Private rooms', TEAL], ['Bail Bonds', 'Chat decides', WHITE], ['Night Owl', 'Pharmacy', GREEN], ['Sal’s Keys', 'Cut while you run', AMBER]];
+export const BLADES = [['BAR', PINK], ['HOTEL', TEAL], ['NOODLES', RED], ['LIQUOR', GREEN], ['TATTOO', PINK], ['CLUB', VIOLET], ['PAWN', AMBER], ['DINER', WHITE]];
+// (the colours in their turn along a street, whichever way it is driven: a pink every third, no neighbours alike)
+export const TURN = [PINK, TEAL, AMBER, PINK, RED, WHITE, PINK, GREEN, AMBER, PINK, TEAL, RED, PINK, VIOLET, WHITE];
+const OF = (list, c) => list.map((s, i) => (s[s.length - 1] === c ? i : -1)).filter((i) => i >= 0);
+/** which sign of a list hangs at the t-th place along a street: its colour's turn, then one of that colour by the place's own number */
+export const signAt = (list, t, h) => { const k = OF(list, TURN[((t % TURN.length) + TURN.length) % TURN.length]); return k.length ? k[h % k.length] : h % list.length; };
 const MAIN = /^(POLK|MARKET|GEARY|MISSION|LARKIN|HYDE|LEAVENWORTH|ELLIS|EDDY|TURK|JONES|TAYLOR|MASON|POWELL|POST|SUTTER|BUSH|VALENCIA|FOLSOM|HOWARD|COLUMBUS|GRANT|STOCKTON|BROADWAY|VAN NESS|GOLDEN GATE|16TH|24TH|FILLMORE|CASTRO|HAIGHT|KEARNY|HARRISON|BRYANT|TERRY|ILLINOIS|EMBARCADERO|THE EMBARCADERO|LINCOLN|GREAT|MARINA|BAY|JEFFERSON|BEACH|LOMBARD|DIVISADERO|GUERRERO|DOLORES|CHURCH|0?3RD|0?4TH|0?5TH|0?6TH|0?7TH|0?8TH)\b/;
 const R_IN = 185, R_OUT = 225, STEP = 13, CELL = 120, PER_TICK = 5;
 /** the same front the same sign every night: a whole number from a place */
@@ -49,13 +55,13 @@ export const boardFor = (day, h) => (day >= 6 ? [2, 2, 0, 2, 1, 2][h % 6] : day 
 
 export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   const app = W.app, cm = app.controllerManager, scene = app.scene, G = window.NYC?.GEO?.roadGraph; if (!G?.nodes || !G?.links) return null;
-  const CAP = phone ? 110 : 260, uK = uniform(0), uCard = uniform(1);
+  const CAP = phone ? 110 : 260, uK = uniform(0), uCard = uniform(1), uWall = uniform(0.62);
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: true };
   const pool = (geo, mat, cap, name) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.name = name; m.visible = false; scene.add(m); return m; };
   const tAt = atlas(), tR = radial(), tS = spillTex();
   const signGeo = new THREE.PlaneGeometry(1, 1), uvA = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); uvA.setUsage(THREE.DynamicDrawUsage); signGeo.setAttribute('aUv', uvA);
   const signMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); { const a = attribute('aUv', 'vec4'), u = frontFacing.select(uv().x, float(1).sub(uv().x)), q = vec2(a.x.add(u.mul(a.z)), a.y.add(uv().y.mul(a.w))); signMat.colorNode = texture(tAt, q).rgb.mul(uK.mul(2.6).add(0.12)); }
-  const glowMat = new THREE.MeshBasicNodeMaterial({ ...add, side: THREE.DoubleSide }); glowMat.colorNode = texture(tR, uv()).rgb.mul(uK).mul(float(0.62));
+  const glowMat = new THREE.MeshBasicNodeMaterial({ ...add, side: THREE.DoubleSide }); glowMat.colorNode = texture(tR, uv()).rgb.mul(uK).mul(uWall);
   const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6)).mul(uCard);
   const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill'), posts = pool(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardNodeMaterial({ color: '#15121A', roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), CAP, 'neon-posts');
   const BCAP = phone ? 14 : 34, boardGeo = new THREE.PlaneGeometry(1, 1), uvB = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4); boardGeo.setAttribute('aUv', uvB);
@@ -78,7 +84,7 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   function build(s) {
     const w = wallAt(s.x, s.z, s.nx, s.nz, s.half); if (!w) return; if (!free.length) { done.delete(s.id); return; } const h = s.h, wx = s.x + s.nx * w.r, wz = s.z + s.nz * w.r; for (const o of made.values()) if (Math.hypot(o.x - wx, o.z - wz) < (w.post ? 24 : 9)) return; // (a corner's two streets: one sign)
     const i = free.pop(), y = ground(wx - s.nx, wz - s.nz), blade = !!w.post || h % 10 < 3, tall = (h >> 5) % 3;
-    const b = (h >> 8) % (blade ? BLADES.length : SIGNS.length), c = blade ? BLADES[b][1] : SIGNS[b][2], up = w.post ? 4.3 + tall * 0.3 : blade ? 5.6 + tall * 0.5 : 4.1 + tall * 0.25;
+    const b = signAt(blade ? BLADES : SIGNS, s.t, h >> 8), c = blade ? BLADES[b][1] : SIGNS[b][2], up = w.post ? 4.3 + tall * 0.3 : blade ? 5.6 + tall * 0.5 : 4.1 + tall * 0.25;
     if (blade) { uvA.setXYZW(i, b / 8, 0, 1 / 8, 0.5); X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(signs, i, wx - s.nx * (w.post ? -0.62 : 0.85), y + up, wz - s.nz * (w.post ? -0.62 : 0.85), 1.25, w.post ? 2.6 : 3.1); }
     else { const wd = 4.6 + tall * 0.7; uvA.setXYZW(i, (b % 4) / 4, 1 - (Math.floor(b / 4) + 1) / 8, 1 / 4, 1 / 8); Z.set(-s.nx, 0, -s.nz); Y.set(0, 1, 0); X.crossVectors(Y, Z); basis(signs, i, wx - s.nx * 0.34, y + up, wz - s.nz * 0.34, wd, wd * 0.3125); }
     if (w.post) { X.set(s.nx, 0, s.nz); Y.set(0, 1, 0); Z.crossVectors(X, Y); basis(posts, i, wx - s.nx * 0.12, y + 2.3, wz - s.nz * 0.12, 0.13, 4.6); glows.setMatrixAt(i, zero); }
@@ -101,21 +107,21 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
     X.set(s.nx, 0, s.nz); Z.crossVectors(X, Y); const off = w.post ? -(wd / 2 - 0.4) : wd / 2 + 0.1;
     basis(boards, b, wx - s.nx * off, y + up, wz - s.nz * off, wd, wd * 0.5625); return b;
   }
-  let dirty = false, stopped = false, lastScan = 0, sx = 1e9, sz = 1e9, frames = 0;
+  let dirty = false, stopped = false, tickAt = performance.now(), lastScan = 0, sx = 1e9, sz = 1e9, frames = 0;
   function scan(x, z) {
     const a1 = actOf(), all = a1 !== act; act = a1; // (a new act: every front hung again)
     for (const [id, o] of made) if (all || Math.hypot(o.x - x, o.z - z) > R_OUT) { for (const m of [signs, glows, spills, posts]) m.setMatrixAt(o.i, zero); if (o.b != null) { boards.setMatrixAt(o.b, zero); freeB.push(o.b); } free.push(o.i); made.delete(id); done.delete(id); dirty = true; }
     for (let i = todo.length - 1; i >= 0; i--) if (Math.hypot(todo[i].x - x, todo[i].z - z) > R_OUT) { done.delete(todo[i].id); todo.splice(i, 1); }
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), links = new Set(); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const l of cells.get(key(cx + a, cz + b)) || []) links.add(l);
     for (const l of links) { const [a, b, n] = G.links[l], A = N(a), B = N(b), dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz); if (len < 22) continue; const ux = dx / len, uz = dz / len, main = MAIN.test(String(G.names?.[n] || ''));
-      for (let d = 11; d < len - 9; d += STEP) for (const sd of [1, -1]) { const px = A[0] + ux * d, pz = A[1] + uz * d; if (Math.hypot(px - x, pz - z) > R_IN) continue; const id = `${l}:${Math.round(d)}:${sd}`; if (done.has(id)) continue; done.add(id); const h = hashOf(px, pz, sd); if (h % 100 >= (main ? 78 : 34)) continue; todo.push({ id, x: px, z: pz, nx: -uz * sd, nz: ux * sd, half: (+G.links[l][3] || 10) / 2, h: h >>> 7 }); } }
+      for (let d = 11; d < len - 9; d += STEP) for (const sd of [1, -1]) { const px = A[0] + ux * d, pz = A[1] + uz * d; if (Math.hypot(px - x, pz - z) > R_IN) continue; const id = `${l}:${Math.round(d)}:${sd}`; if (done.has(id)) continue; done.add(id); const h = hashOf(px, pz, sd); if (h % 100 >= (main ? 78 : 34)) continue; const w = ux + uz * 0.01 >= 0 ? 1 : -1; todo.push({ id, x: px, z: pz, nx: -uz * sd, nz: ux * sd, half: (+G.links[l][3] || 10) / 2, h: h >>> 7, t: Math.round(((px * ux + pz * uz) * w) / STEP) + (sd * w > 0 ? 0 : 7) + (n | 0) * 4 }); } }
     todo.sort((p, q) => Math.hypot(q.x - x, q.z - z) - Math.hypot(p.x - x, p.z - z)); // (nearest last: popped first)
   }
   function tick() {
     if (stopped) return; requestAnimationFrame(tick); if (W.paused) return;
     const night = Math.max(0, Math.min(1, ((window.NYC?.cityUniforms?.uInteriorGlow?.value ?? 0) - 0.85) / 0.35)), inSet = !!W.hwInSet?.(), on = night > 0.02 && !inSet;
-    uK.value += (night - uK.value) * 0.05; uCard.value += ((soft() ? 0.12 : 1) - uCard.value) * 0.1; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
-    const p = app.cameraSystem.camera.position, now = performance.now(); if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
+    const now = performance.now(), dt = Math.min(0.1, (now - tickAt) / 1000); tickAt = now; uK.value += (night - uK.value) * (1 - Math.exp(-dt * 3)); uCard.value += ((soft() ? 0.12 : 1) - uCard.value) * 0.1; uWall.value += ((soft() ? 0.17 : 0.62) - uWall.value) * 0.1; for (const m of [signs, glows, spills, posts, boards]) m.visible = on && m.count > 0; if (!on) return;
+    const p = app.cameraSystem.camera.position; if (Math.hypot(p.x - sx, p.z - sz) > 25 && now - lastScan > 250) { sx = p.x; sz = p.z; lastScan = now; scan(p.x, p.z); }
     const fast = made.size < 12 ? 14 : PER_TICK; if (++frames % 2 === 0) for (let k = 0; k < fast && todo.length && free.length; k++) { try { build(todo.pop()); } catch (e) { console.warn('[neon]', e); } }
     if (dirty) { dirty = false; for (const m of [signs, glows, spills, posts, boards]) { m.count = m === boards ? BCAP : CAP; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } uvA.needsUpdate = true; uvB.needsUpdate = true; }
   }
@@ -123,9 +129,12 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   // (the signs as lights: each throws its colour on the pavement, the road, and whoever passes; the flat spill cards and the
   // glow on the wall, made when nothing else lit the street, step back to a share of what they were)
   const SL = window.NYC?.StreetLight;
-  const dropLight = SL?.wanted?.() ? SL.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) { const hz = o.post ? 9 : 10, q = (o.blade ? 1.25 : 1.6) * k; put({ x: o.x - o.nx * (o.post ? 0 : hz), z: o.z - o.nz * (o.post ? 0 : hz), kind: o.post ? 0 : 1, hx: o.post ? 11 : 10, hz: o.post ? 11 : hz, a: Math.atan2(-o.nx, -o.nz), h: 4.4, r: (o.r * 0.82 + 0.18) * q, g: (o.g * 0.82 + 0.1) * q, b: (o.bl * 0.82 + 0.16) * q }); } }) : null;
-  // (and in the damp air round them, street-mist.js)
-  const SM = window.NYC?.StreetMist, dropMist = SM?.wanted?.() ? SM.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) put(o.x - o.nx * (o.post ? 0 : 0.9), o.y, o.z - o.nz * (o.post ? 0 : 0.9), o.r, o.g, o.bl, 0.55 * k, o.blade ? 0.9 : 1.5); }) : null;
+  // (every colour the same strength of light, so a white or a green one is no brighter than the pink; and from a stride out of
+  // the wall, so it is the pavement and the road that take it and the wall behind the sign is not one flat sheet of it)
+  const even = (o) => 0.5 / (0.1 + 0.3 * o.r + 0.55 * o.g + 0.15 * o.bl);
+  const dropLight = SL?.wanted?.() ? SL.add('neon', (put) => { const k = uK.value; if (!(k > 0.02) || !signs.visible) return; for (const o of made.values()) { const hz = o.post ? 9 : 10, out = o.post ? 0 : hz + 0.75, q = (o.blade ? 1.15 : 1.4) * k * even(o); put({ x: o.x - o.nx * out, z: o.z - o.nz * out, kind: o.post ? 0 : 1, hx: o.post ? 11 : 10, hz: o.post ? 11 : hz, a: Math.atan2(-o.nx, -o.nz), h: 4.4, r: (o.r * 0.85 + 0.15) * q, g: (o.g * 0.85 + 0.09) * q, b: (o.bl * 0.85 + 0.13) * q }); } }) : null;
+  // (and in the damp air round each, street-mist.js)
+  const SM = window.NYC?.StreetMist, dropMist = SM?.wanted?.() ? SM.add('neon', (put) => { if (!(uK.value > 0.02) || !signs.visible) return; for (const o of made.values()) { const k = uK.value * 36 * even(o), d = o.post ? -0.62 : 0.8; put({ x: o.x - o.nx * d, y: o.y, z: o.z - o.nz * d, R: 7.5, e: 1.1, r: (o.r * 0.88 + 0.12) * k, g: (o.g * 0.88 + 0.07) * k, b: (o.bl * 0.88 + 0.1) * k }); } }) : null;
   const soft = () => (SL?.U?.k.value > 0.5 ? 1 : 0);
   requestAnimationFrame(tick);
   return { made, uK, signs: () => made.values(), stats: () => ({ signs: made.size, boards: BCAP - freeB.length, todo: todo.length, k: +uK.value.toFixed(2) }), stop() { stopped = true; dropLight?.(); dropMist?.(); for (const m of [signs, glows, spills, posts, boards]) { m.removeFromParent(); m.dispose?.(); } } };

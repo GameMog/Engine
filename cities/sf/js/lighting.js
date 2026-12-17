@@ -177,8 +177,10 @@ class LightingSystem {
     this.uAshHorizon = uniform(new THREE.Color(0x9a6a50));
     this.uAshSun = uniform(new THREE.Color(0xff8040));
     this.uAshTime = uniform(0);
+    // (a story world's neon nights: the lit cloud in place of this clear sky, and the bank of fog, street-sky.js; none elsewhere)
+    this.nightAir = window.NYC.StreetSky?.wanted() ? window.NYC.StreetSky : null;
     const rawSkyNode = this.sky.material.colorNode;
-    this.sky.material.colorNode = Fn(() => {
+    const clearSky = () => {
       const raw = rawSkyNode;
       const dayCol = raw.rgb.mul(this.uSkyExposure).mul(this.uSkyTint);
       const finalSky = mix(dayCol, this.uNightSkyColor, this.uNightFactor).toVar();
@@ -203,8 +205,9 @@ class LightingSystem {
         const low = exp(max(dir.y, -0.05).mul(-4.5));
         finalSky.addAssign(this.uGlowColor.mul(along.mul(along).mul(0.6).add(along.mul(0.4))).mul(low));
       });
-      return vec4(finalSky, float(1.0));
-    })();
+      return finalSky;
+    };
+    this.sky.material.colorNode = Fn(() => vec4(this.nightAir ? this.nightAir.dome(clearSky, this.sky.showSunDisc) : clearSky(), float(1.0)))();
 
     // In reversedDepthBuffer mode ([1..0]), camera.far is z = 0.0 (whereas SkyMesh defaults to z = w)
     if (renderer && renderer.reversedDepthBuffer) {
@@ -222,6 +225,7 @@ class LightingSystem {
     this.pmremGenerator = renderer ? new THREE.PMREMGenerator(renderer) : null;
     this.envScene = new THREE.Scene();
     this.envRenderTarget = null;
+    this.roomTarget = null; this.roomsOn = null; // (a story's set rooms: bakeRooms below)
 
     // Three.js r186 SunLight with automatic 2-Cascade Shadow Map (SunLightShadow + SunShadowNode)
     // Shines from its position vector toward the origin (no .target needed)
@@ -278,9 +282,11 @@ class LightingSystem {
     const horizonDir = normalize(vec3(dir.x, max(dir.y, 0.015), dir.z));
     // Dense fog is lit diffusely: avoid the filtered environment lookup while inside the marine preset.
     // The original sky-matched aerial colour remains for clear and haze views.
+    // (off: how far a story world's own night air, street-sky.js, stands in for all this: whole, none of it is worked out)
+    const off = this.nightAir ? this.nightAir.U.off : null;
     const skyColor = Fn(() => {
       const color = vec3(0.7, 0.76, 0.8).mul(float(1).sub(this.uNightFactor.mul(0.93))).toVar();
-      If(this.uMarine.lessThan(0.5), () => {
+      If(off ? this.uMarine.lessThan(0.5).and(off.lessThan(0.999)) : this.uMarine.lessThan(0.5), () => {
         color.assign(pmremTexture(this.envRenderTarget.texture, horizonDir, float(0.3)).rgb);
       });
       return color;
@@ -312,6 +318,7 @@ class LightingSystem {
       });
       return float(1).sub(exp(opticalDepth.negate()));
     })();
+    if (off) return { color: skyColor, amount: Fn(() => { const left = float(0).toVar(); If(off.lessThan(0.999), () => { left.assign(amount.mul(float(1).sub(off))); }); return left; })() };
     return { color: skyColor, amount };
   }
 
@@ -321,12 +328,29 @@ class LightingSystem {
     // Reuses a single RenderTarget so texture identity never changes.
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
-    this.envRenderTarget = this.pmremGenerator.fromScene(this.envScene, 0, 0.1, 100, {
+    // (a story's set on the screen: its rooms' own, the street's waits for the street)
+    const rooms = this.roomTarget && this.roomsOn?.();
+    if (rooms) this.bakeRooms();
+    if (!rooms || rooms === 'both') this.envRenderTarget = this.pmremGenerator.fromScene(this.envScene, 0, 0.1, 100, {
       renderTarget: this.envRenderTarget
     });
     this.scene.environment = this.envRenderTarget.texture;
     this.sky.showSunDisc.value = 1;
     this.scene.add(this.sky);
+  }
+
+  // (a story's set rooms and its calls' offices are lit by the clear night they were made under, not by the cloud over the
+  // street, street-sky.js: a bake of their own, the same texture from then on. Null where the street's sky is that one: every
+  // world whose streets are not lit, wagmi/storyrun/streets.js, which sets roomsOn)
+  bakeRooms() {
+    const k = this.nightAir.U.k, k0 = k.value, r = this.renderer, m0 = r.getMRT ? r.getMRT() : null; k.value = 0; if (m0) r.setMRT(null);
+    try { this.roomTarget = this.pmremGenerator.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.roomTarget }); } finally { k.value = k0; if (m0) r.setMRT(m0); }
+    return this.roomTarget.texture;
+  }
+  roomEnvironment() {
+    if (!this.nightAir || !this.roomsOn || !this.pmremGenerator || !this.envRenderTarget) return null;
+    const disc = this.sky.showSunDisc.value; this.sky.showSunDisc.value = 0; this.envScene.add(this.sky);
+    try { return this.bakeRooms(); } finally { this.sky.showSunDisc.value = disc; this.scene.add(this.sky); }
   }
 
   applyPreset(presetId, force = false) {
@@ -405,6 +429,7 @@ class LightingSystem {
     const within = this.fogPreset === 'marine' && focusPos ? 1 - Math.max(0, Math.min(1, (focusPos.y - this.uLayerTop.value + 40) / 80)) : 0;
     this.sunLight.intensity = p.sunIntensity * (1 - within * 0.68);
     if (window.NYC.weatherSky) window.NYC.weatherSky(this, 'update'); // (js/weather.js: the sun let through the cloud)
+    if (this.nightAir) this.nightAir.update(window.__NYC_APP?.cameraSystem?.camera || focusPos, this, elapsed);
     this.sky.showSunDisc.value = 1 - within * 0.8;
     // SunLightShadow automatically fits & texel-snaps its 2 cascades to the view camera frustum
     // every frame inside SunShadowNode.renderShadow(), splitting [near, far] halfway between a uniform and a

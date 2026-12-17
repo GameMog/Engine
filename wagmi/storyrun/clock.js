@@ -149,6 +149,7 @@ export function goonHour(hour) {
   if (h >= 18.75 && h < 21.15) return 20.92 + ((h - 18.75) / 2.4) * 0.73;
   return h;
 }
+export const neonHour = (hour) => (hour >= 5.5 && hour < 8 ? 4.7 + (hour - 5.5) * 0.3 : hour >= 16.5 && hour < 18.75 ? 21.3 + (hour - 16.5) * 0.12 : null);
 export function sunElev(hour) {
   const H = ((((hour % 24) + 24) % 24) - 13.2) * 15 * (Math.PI / 180), lat = 37.77 * (Math.PI / 180), dec = 23.4 * (Math.PI / 180);
   return (Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H)) * 180) / Math.PI;
@@ -210,9 +211,48 @@ const DUSK_K = 0.85;
 // (Goonstown, the Mayor cut, 16 Dec: a world's neon nights (cine.neon), measured against the owner's Polk St frame: the dark
 // violet and not navy, the air holding the signs' magenta, the road wet enough to carry it; by the night's own share)
 const NEON = { look: { sunColor: 0xcfa6ee, sunIntensity: 2.0, hemiSky: 0x6a4aa8, hemiGround: 0x82386c, hemiIntensity: 1.45, skyTop: 0x0b0a26, skyHorizon: 0x55265e, fogColor: 0x381850, fogDensity: 0.0009, interiorGlow: 1.6, roadWetness: 0.95, envIntensity: 0.42, canyonBounce: 0.3 }, grade: { exposure: 1.14, contrast: 1.14, saturation: 1.2, bloom: 0.42, threshold: 0.95, balance: [1.04, 0.97, 1.06] } };
-// (the same nights with the streets lighting themselves, streets.js: the even light over everything taken down, so a lamp's
-// pool and a sign's colour read against a dark that is dark; by its own share, C.streets 0..1)
-const STREETS = { look: { sunIntensity: 0.85, hemiIntensity: 1.3, envIntensity: 0.55, skyHorizon: 0x4a2258, fogDensity: 0.0011 }, grade: { exposure: 1.2, contrast: 1.12, saturation: 1.14, bloom: 0.5, threshold: 0.9, balance: [1.03, 0.98, 1.04] } };
+// (the same nights with the streets lighting themselves, streets.js: the even light over everything taken down and cooled, so a
+// lamp's pool and a sign's colour read against a dark that is dark; `open`: the towers' feet as near that light as their tops,
+// which the town's lamps never reach; `dry`: the lawns a dry summer's, not a lamp-lit green. By its own share, C.streets 0..1)
+const STREETS = { open: 0.6, dry: 0.45, look: { sunColor: 0xa9b4e8, sunIntensity: 0.55, hemiSky: 0x4c4e90, hemiGround: 0x4c364a, hemiIntensity: 1.35, envIntensity: 0.6, skyHorizon: 0x3c2650, skyTop: 0x0c0d24, fogDensity: 0.0011 }, grade: { exposure: 1.2, contrast: 1.12, saturation: 1.14, bloom: 0.5, threshold: 0.9, balance: [1.03, 0.98, 1.04] } };
+// (and their evenings: the sun just down, a band of it low in the west under a blue that deepens, the lamps just on. It goes
+// down through red and is out by twenty past nine; `sun` is where it went)
+const DUSK = { sun: [-0.76, 0.34, -0.55], look: { sunColor: 0xff9e7c, sunIntensity: 0.5, hemiSky: 0x6a74c4, hemiGround: 0x5e4658, hemiIntensity: 1.75, envIntensity: 0.6, skyTop: 0x1b2450, skyHorizon: 0x9a5a66, interiorGlow: 1.3 }, grade: { exposure: 1.16, contrast: 1.12, saturation: 1.12, bloom: 0.46, threshold: 1.0, balance: [1.02, 0.985, 1.03] } };
+export const duskAt = (hour) => { const h = ((hour % 24) + 24) % 24; return h < 16 || h >= 21.35 ? 0 : h < 16.6 ? smooth((h - 16) / 0.6) : 1 - smooth(Math.max(0, (h - 19.2) / 2.15)); };
+// (and their air, street-sky.js: the broken cloud lit from under by the town, the glow low over the roofs, the bank of fog.
+// Its colours in linear light, before the grade; its heights in metres over the street)
+const AIR = {
+  night: { cover: 0.66, holes: 0.38, bank: 0.014, floor: 34, soft: 46, top: 190, far: 0.5, near: [95, 360], hazeK: 1.8, moonK: 1.5, dusk: 0,
+    gapTop: [0.0014, 0.0026, 0.0075], gapLow: [0.010, 0.012, 0.036], cloudA: [0.064, 0.045, 0.114], cloudB: [0.224, 0.122, 0.118], violet: [0.046, 0.036, 0.080], rose: [0.052, 0.028, 0.036], amber: [0.205, 0.124, 0.046],
+    ember: [0.55, 0.10, 0.025], flush: [0.16, 0.045, 0.10], duskTop: [0.016, 0.028, 0.095], duskCloud: [0.34, 0.07, 0.10] },
+  // the hour's last light: what it has at its fullest
+  dusk: { cover: 0.58, moonK: 0, gapTop: [0.004, 0.009, 0.034], gapLow: [0.020, 0.030, 0.090], cloudA: [0.034, 0.028, 0.070], cloudB: [0.085, 0.052, 0.070], violet: [0.036, 0.032, 0.085], rose: [0.050, 0.028, 0.040], amber: [0.090, 0.050, 0.024],
+    ember: [1.25, 0.50, 0.13], flush: [0.40, 0.13, 0.165], duskTop: [0.022, 0.044, 0.150], duskCloud: [0.80, 0.26, 0.20] },
+  // two in the morning: half the town's lights are out, and the fog is further in
+  late: { cover: 0.68, holes: 0.3, violet: [0.038, 0.028, 0.076], rose: [0.044, 0.024, 0.036], amber: [0.115, 0.064, 0.030], cloudA: [0.046, 0.034, 0.088], cloudB: [0.142, 0.080, 0.084] },
+  // a lid of cloud over Day Five; Day Six's storm, lower, greyer, no moon
+  overcast: { cover: 0.92, holes: 0.32, moonK: 0 },
+  // Day Seven's on the pier (EVENINGS): the sun itself on the edge of the sea, red, the whole lid of cloud alight from under
+  violent: { cover: 0.64, moonK: 0, dusk: 1, sunK: 1, hazeK: 3.2, gapTop: [0.006, 0.006, 0.030], gapLow: [0.034, 0.020, 0.080], cloudA: [0.034, 0.018, 0.052], cloudB: [0.070, 0.030, 0.050], violet: [0.040, 0.022, 0.070], rose: [0.060, 0.024, 0.034], amber: [0.090, 0.040, 0.018],
+    ember: [1.90, 0.56, 0.10], flush: [0.62, 0.13, 0.15], duskTop: [0.032, 0.030, 0.140], duskCloud: [1.55, 0.36, 0.17] },
+  storm: { cover: 1.05, holes: 0.26, floor: 28, moonK: 0, cloudA: [0.050, 0.044, 0.082], cloudB: [0.142, 0.090, 0.094], gapTop: [0.002, 0.003, 0.007] },
+};
+const mixAir = (a, b, k) => { const o = { ...a }; for (const n in b) o[n] = Array.isArray(b[n]) ? a[n].map((v, j) => v + (b[n][j] - v) * k) : a[n] + (b[n] - a[n]) * k; return o; };
+export function airAt(hour, { sky = null, eve = null, sunDir = null } = {}) {
+  const h = ((hour % 24) + 24) % 24, d = duskAt(h), late = h < 5.5 ? smooth(Math.min(1, Math.max(0, (h - 0.5) / 1.5))) : 0;
+  let a = mixAir(AIR.night, AIR.dusk, d); if (late > 0) a = mixAir(a, AIR.late, late); if (AIR[sky]) a = mixAir(a, AIR[sky], 1);
+  a.dusk = d * (sky === 'storm' ? 0.25 : sky === 'overcast' ? 0.75 : 1); a.sunK = 0; a.west = [-0.82, -0.57];
+  if (eve?.id === 'violent-dusk') {
+    a = mixAir(a, AIR.violent, eve.w);
+    if (sunDir) {
+      // (the sun at its own height, down as the evening goes whatever the key does; the glow round where it is)
+      const el = sunElev(h) * Math.PI / 180, r = Math.hypot(sunDir[0], sunDir[2]) || 1, sx = sunDir[0] / r, sz = sunDir[2] / r;
+      const x = a.west[0] + (sx - a.west[0]) * eve.w, z = a.west[1] + (sz - a.west[1]) * eve.w, n = Math.hypot(x, z) || 1;
+      a.sun = [sx * Math.cos(el), Math.sin(el), sz * Math.cos(el)]; a.west = [x / n, z / n];
+    }
+  }
+  return a;
+}
 export const neonK = (night) => smooth(Math.max(0, Math.min(1, (night - 0.2) / 0.45)));
 export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour = null, neon = false, streets = 0 } = {}) {
   const { a, b, k } = span(hour);
@@ -240,7 +280,22 @@ export function lookAt(hour, { sky = null, day = null, evenings = null, evenHour
   if (dk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, BASE.midnight, DUSK_K * dk)); p.sunDir = dir; }
   // (evenHour: the story's own hour, for a world whose light runs at another (goonHour): its evening by the story's clock)
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
-  if (neon && !E) { const nk = neonK(p.nightFactor); if (nk > 0) { const dir = p.sunDir; Object.assign(p, blend(p, { ...p, ...NEON.look, ...(streets > 0 ? blend({ ...p, ...NEON.look }, { ...p, ...NEON.look, ...STREETS.look }, streets) : null) }, nk)); p.sunDir = dir; } }
+  if (neon && !(E && !(streets > 0))) {
+    // (a world's own evening over a neon night: with the streets on, the night goes as it comes, by its weight)
+    const nk = neonK(p.nightFactor) * (E ? 1 - E.w : 1);
+    if (nk > 0) {
+      let dir = p.sunDir, N = { ...p, ...NEON.look };
+      if (streets > 0) {
+        const d = duskAt(evenHour ?? hour) * streets; N = blend(N, { ...N, ...STREETS.look }, streets);
+        if (d > 0) {
+          // (the afterglow goes before the moon comes: between them the key is next to nothing, not a lamp crossing the sky)
+          N = blend(N, { ...N, ...DUSK.look }, d); N.sunIntensity *= 1 - 3.2 * d * (1 - d);
+          const m = dir.map((v, j) => v + (DUSK.sun[j] - v) * d), n = Math.hypot(...m) || 1; dir = m.map((v) => v / n);
+        }
+      }
+      Object.assign(p, blend(p, N, nk)); p.sunDir = dir; if (streets > 0) p.openSky = STREETS.open * streets * nk;
+    }
+  }
   const q = skyOf(E ? evening(p, E) : p, sky);
   // (hwsr cinema-s5: under the storm the streetlights and windows come on from 17:50, not at the clear sky's dusk)
   if (sky === 'storm') { const hh = ((hour % 24) + 24) % 24; if (hh >= 17.8 && hh < 23.5) q.nightFactor = Math.max(q.nightFactor, Math.min(0.75, 0.45 + (hh - 17.8) * 0.3)); }
@@ -251,7 +306,7 @@ export function gradeAt(hour, { sky = null, day = null, evenings = null, evenHou
   const g = {}; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] = A[n] + (B[n] - A[n]) * k;
   g.balance = A.balance.map((v, j) => v + (B.balance[j] - v) * k);
   const E = eveningAt(evenHour ?? hour, day, evenings, sky);
-  if (neon && !E) { const nk = neonK(span(hour).a[1].nightFactor * (1 - k) + span(hour).b[1].nightFactor * k), G = streets > 0 ? Object.fromEntries(Object.entries(NEON.grade).map(([n, v]) => [n, Array.isArray(v) ? v.map((x, j) => x + (STREETS.grade[n][j] - x) * streets) : v + (STREETS.grade[n] - v) * streets])) : NEON.grade; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (G[n] - g[n]) * nk; g.balance = g.balance.map((v, j) => v + (G.balance[j] - v) * nk); }
+  if (neon && !(E && !(streets > 0))) { const nk = Math.max(streets, neonK(span(hour).a[1].nightFactor * (1 - k) + span(hour).b[1].nightFactor * k)) * (E ? 1 - E.w : 1), d = streets > 0 ? duskAt(evenHour ?? hour) : 0, G = streets > 0 ? mixAir(NEON.grade, mixAir(STREETS.grade, DUSK.grade, d), streets) : NEON.grade; for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (G[n] - g[n]) * nk; g.balance = g.balance.map((v, j) => v + (G.balance[j] - v) * nk); }
   if (E) { for (const n of ['exposure', 'contrast', 'saturation', 'bloom', 'threshold']) g[n] += (E.grade[n] - g[n]) * E.w; g.balance = g.balance.map((v, j) => v + (E.grade.balance[j] - v) * E.w); }
   if (sky === 'overcast' || sky === 'storm') { g.saturation *= 0.88; g.contrast *= 0.96; g.balance = [g.balance[0] * 0.985, g.balance[1], g.balance[2] * 1.02]; }
   // (fog: lifted, soft and nearly neutral: the evening grade's warmth taken out, its contrast down)
@@ -309,6 +364,8 @@ export function duskLit(hour) {
   return k * k * (3 - 2 * k);
 }
 const REBAKE_MS = 1000, TRAFFIC_STEP = 0.05;
+// (a neon night's sky changes slowly and its bake is dear: every third second, oftener while the streets come on or go off)
+const REBAKE_NIGHT_MS = 3000, REBAKE_EASE_MS = 500;
 export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
   const C = {
     T: 8, rate: 0, to: null, sky: null, fog: null, unlock, evenings, listeners: new Set(), blendFrom: null,
@@ -351,14 +408,16 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     const eve0 = W.cineGrade ? eveningAt(hour0, day, C.evenings, C.sky) : null;
     // (the Mayor cut: in the neon world the hours either side of the night belong to it: 05:30 to 08:00 is lit as before dawn,
     // 16:30 to 18:45 as the blue hour after the sunset; only the small middle of a day is a day)
-    const nh = C.neon && hour0 >= 5.5 && hour0 < 8 ? 4.7 + (hour0 - 5.5) * 0.3 : C.neon && hour0 >= 16.5 && hour0 < 18.75 ? 21.3 + (hour0 - 16.5) * 0.12 : null;
+    const nh = C.neon ? neonHour(hour0) : null;
     const hour = nh != null && !eve0 ? nh : W.cineGrade ? goonHour(hour0) + (hour0 - goonHour(hour0)) * (eve0 ? eve0.w : 0) : hour0;
     if (W.cineGrade) at.evenHour = hour0;
     if (C.neon && window.NYC) window.NYC.neonNight = true; // (weather.js: the mist does not dry its road)
     const p = lookAt(hour, at), V = window.NYC?.THREE?.Vector3;
+    // (and the hour's air with it, street-sky.js; eve: how much of a world's own evening is on, for streets.js)
+    if (W.streets) { C.eve = eve0 ? eve0.w : 0; window.NYC.StreetSky?.set({ look: airAt(hour0, { sky: C.sky, eve: eve0, sunDir: p.sunDir }) }); }
     const pre = P.clock || (P.clock = { id: 'clock', name: 'Clock' });
     // (the sky's tint and horizon glow white and none unless a world's evening is on: the preset's keys outlive a frame)
-    Object.assign(pre, { skyTint: 0xffffff, glowColor: 0, glow: 1 }, p, { id: 'clock', name: `Clock · ${clockText(C.T).slice(3)}` });
+    Object.assign(pre, { skyTint: 0xffffff, glowColor: 0, glow: 1, openSky: 0 }, p, { id: 'clock', name: `Clock · ${clockText(C.T).slice(3)}` });
     pre.sunDir = V ? new V(...p.sunDir) : pre.sunDir;
     pre.glowDir = p.glowDir && V ? new V(...p.glowDir) : undefined;
     // (round 3: a street shot's own grade over the hour's, W.shotGrade { exposure (a factor), contrast, saturation }:
@@ -371,10 +430,13 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     if (window.NYC) window.NYC.beamGate = ls.activePresetId === 'clock' ? Math.max(lampsAt(hour), eve ? eve.lamps * eve.w : 0) : undefined;
     if (ls.activePresetId !== 'clock') return false;
     const t = performance.now();
-    if (force || t - bakeAt > REBAKE_MS) { bakeAt = t; ls.applyPreset('clock', true); W.app.postFX?.colorGrade?.applyPreset?.('clock'); }
+    const every = !W.streets ? REBAKE_MS : at.streets > 0 && at.streets < 1 ? REBAKE_EASE_MS : at.streets >= 1 ? REBAKE_NIGHT_MS : REBAKE_MS;
+    if (force || t - bakeAt > every) { bakeAt = t; ls.applyPreset('clock', true); W.app.postFX?.colorGrade?.applyPreset?.('clock'); }
     // (in the neon world the live values after a bake too: nightlit.js lifts the sky's light x3.4 inside applyPreset, which the
     // next frame put back, so every wall flashed for one frame a second; now the night is one night)
     if (C.neon || !(bakeAt === t)) live(ls, pre);
+    // (and the grade with it, not once a second: it eases with the streets and the hour, and nothing in it steps)
+    if (W.streets) W.app.postFX?.colorGrade?.applyPreset?.('clock');
     // (a set room or a call's tiles on screen: the marine layer is the street's, not theirs (it washed Mission 01's
     // morning video call out white, 30 Nov))
     const fog = W.hwInSet?.() ? 'clear' : fogAt(hour, C.fog);
@@ -394,6 +456,7 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     ls.uSkyExposure.value = p.skyExposure; ls.uNightFactor.value = p.nightFactor;
     U.uSunColor.value.setHex(p.sunColor); U.uSkyTopColor.value.setHex(p.skyTop); U.uSkyHorizonColor.value.setHex(p.skyHorizon); U.uSkySunDir.value.copy(p.sunDir);
     U.uInteriorGlow.value = p.interiorGlow; U.uRoadWetness.value = p.roadWetness; if (U.uCanyonBounce) U.uCanyonBounce.value = p.canyonBounce;
+    if (W.streets) { if (U.uOpenSky) U.uOpenSky.value = p.openSky ?? 0; if (U.uDeadGround) U.uDeadGround.value = STREETS.dry * (C.streets || 0); }
     W.app.scene.environmentIntensity = p.envIntensity;
     // (a world's evening: the sky's tint and its glow toward the sun eased with the clock between bakes too)
     if (p.glowColor || lastGlow) { lastGlow = !!p.glowColor; ls.uSkyTint?.value.setHex(p.skyTint ?? 0xffffff); ls.uGlowColor?.value.setHex(p.glowColor ?? 0).multiplyScalar(p.glow ?? 1); if (p.glowDir) ls.uGlowDir?.value.copy(p.glowDir).setY(0).normalize(); }
@@ -404,7 +467,7 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     try { ls.setFogPreset(ls.fogPreset); } catch {}
     if (window.NYC.weatherSky) window.NYC.weatherSky(ls, 'apply');
   }
-  let wasInSet = false;
+  let wasInSet = false, lastStreets = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
     const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
@@ -421,6 +484,8 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     }
     // (into a set or out of one: its fog again, clock stopped or not)
     { const inSet = !!W.hwInSet?.(); if (inSet !== wasInSet) { wasInSet = inSet; if (!moved) apply(false); } }
+    // (the streets coming on or going off with the clock stopped: the light goes with them)
+    if (C.neon && (C.streets || 0) !== lastStreets) { lastStreets = C.streets || 0; moved = true; }
     if (moved) { apply(false); if (t - lastEmit > 250) { lastEmit = t; emit(); } }
   }
   raf = requestAnimationFrame(frame);

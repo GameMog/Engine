@@ -143,14 +143,15 @@ const shade = (P, { pool, film, fresnel, grit = null }) => Fn(() => {
 // ---------------------------------------------------------------- the picture
 const LAYER = 9;
 const S = { on: false, scale: 0.5, every: 1, n: 0, ms: 0, draws: 0, tris: 0, list: 0, w: 0, h: 0 };
-let rt = null, rtA = null, rtB = null, quad = null, mA = null, mB = null, uSrcA = null, uSrcB = null;
+let rt = null, rtC = null, rtA = null, rtB = null, quad = null, mC = null, mA = null, mB = null, uSrcA = null, uSrcB = null;
+const uInv = uniform(new THREE.Matrix4()), uEye = uniform(new THREE.Vector3()), PEAK = 5; // (the mirrored lens's way back to the world; the most a light may be in the water: a headlamp head on was a white column)
 let cam = null, listAt = -1;
 const _n = new THREE.Vector3(0, 1, 0), _pn = new THREE.Vector3(0, 1, 0), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3(), _size = new THREE.Vector2(), _cc = new THREE.Color();
 let planeY = null, planeW = 0;
 
 function build() {
   const o = { type: THREE.HalfFloatType, depthBuffer: false, samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  rtA = new THREE.RenderTarget(2, 2, o); rtB = new THREE.RenderTarget(2, 2, o);
+  rtA = new THREE.RenderTarget(2, 2, o); rtB = new THREE.RenderTarget(2, 2, o); rtC = new THREE.RenderTarget(2, 2, o);
   cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false; cam.layers.set(LAYER);
   // the drawn-out picture: a long smear along the view (a sharp heart and a long tail, as rough wet stone spreads a
   // light), then a short one across it and along it again, at a quarter of the mirror's size
@@ -172,6 +173,14 @@ function build() {
 function target(src) {
   if (rt && rt.textures.length === src.textures.length && rt.samples === src.samples) return;
   rt?.dispose(); rt = src.clone(); rt.storeMultisampledColorBuffer = src.storeMultisampledColorBuffer; S.w = 0;
+  // (the picture finished: the night's air between the lens and what stands in it, street-sky.js, as over the street itself. Laid on
+  // here, in a pass of its own: as the scene's fog it would be a second set of every shader in the city)
+  mC?.dispose(); mC = new THREE.NodeMaterial(); mC.name = 'StreetMirrorAir'; mC.depthTest = mC.depthWrite = false; const tC = texture(rt.textures[0]), tZ = rt.depthTexture ? texture(rt.depthTexture) : null, SKY = window.NYC.StreetSky?.wanted?.() ? window.NYC.StreetSky : null;
+  mC.fragmentNode = Fn(() => {
+    const at = uv(), c = tC.sample(at).rgb.toVar(); c.mulAssign(min(float(1), float(PEAK).div(max(max(c.r, max(c.g, c.b)), 0.001))));
+    if (SKY && tZ) { const z = tZ.sample(at).r.toVar(); If(z.greaterThan(0).and(SKY.U.air.greaterThan(0.001)), () => { const p = uInv.mul(vec4(at.x.mul(2).sub(1), float(1).sub(at.y.mul(2)), z, 1)).toVar(); c.assign(SKY.reflected(c, p.xyz.div(p.w), uEye)); }); }
+    return vec4(c, 1);
+  })();
 }
 
 // What stands in the mirror: the city's buildings and landmarks, the signs, the lamps and the signals, the sky, and the
@@ -237,14 +246,14 @@ function placeCamera(main) {
   cam.matrixWorld.makeBasis(_x, _y, _z).setPosition(_p); cam.matrix.copy(cam.matrixWorld); cam.position.copy(_p); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   cam.coordinateSystem = main.coordinateSystem; cam._reversedDepth = main._reversedDepth; cam.near = main.near; cam.far = main.far; cam.fov = main.fov; cam.aspect = main.aspect;
   cam.projectionMatrix.copy(main.projectionMatrix); cam.projectionMatrix.elements[8] *= -1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-  U.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  U.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); uEye.value.copy(_p);
   return d;
 }
 
 function size(renderer) {
   renderer.getDrawingBufferSize(_size);
   const h = Math.max(240, Math.min(720, Math.round(_size.y * S.scale))), w = Math.max(2, Math.round(_size.x * h / Math.max(1, _size.y)));
-  if (w !== S.w || h !== S.h) { S.w = w; S.h = h; rt.setSize(w, h); const a = Math.max(2, w >> 2), b = Math.max(2, h >> 1); rtA.setSize(a, b); rtB.setSize(a, Math.max(2, h >> 2)); }
+  if (w !== S.w || h !== S.h) { S.w = w; S.h = h; rt.setSize(w, h); rtC.setSize(w, h); const a = Math.max(2, w >> 2), b = Math.max(2, h >> 1); rtA.setSize(a, b); rtB.setSize(a, Math.max(2, h >> 2)); }
 }
 
 let last = 0;
@@ -270,9 +279,10 @@ function render(renderer, app) {
     renderer.autoClear = true; renderer.setClearColor(0x05060c, 1);
     renderer.setMRT(sp.getMRT()); renderer.setRenderTarget(rt); renderer.render(sc, cam);
     renderer.setMRT(null);
-    uSrcA.value = rt.textures[0]; quad.material = mA; renderer.setRenderTarget(rtA); quad.render(renderer);
+    quad.material = mC; renderer.setRenderTarget(rtC); quad.render(renderer);
+    uSrcA.value = rtC.texture; quad.material = mA; renderer.setRenderTarget(rtA); quad.render(renderer);
     uSrcB.value = rtA.texture; quad.material = mB; renderer.setRenderTarget(rtB); quad.render(renderer);
-    tSharp.value = rt.textures[0]; tSoft.value = rtB.texture;
+    tSharp.value = rtC.texture; tSoft.value = rtB.texture;
   } finally { if (sh) sh.autoUpdate = au; if (own) sc.onBeforeRender = obr; else delete sc.onBeforeRender; renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
   S.draws = info.drawCalls - d0; S.tris = info.triangles - tr0; S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1;
   return true;

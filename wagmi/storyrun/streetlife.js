@@ -57,7 +57,7 @@ export function createStreetLife(W, { k = () => 1 } = {}) {
   const swing = (c, t) => (calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 8.4 + (c.x + c.z) * 0.01)); // (0 all red .. 1 all blue: 1.3 a second)
   const each = (fn) => { const t = performance.now() / 1000; for (const c of law.slice(0, 5)) { const b = swing(c, t), r = 1 - b, y = (T?.groundAt?.(c.x, c.z) ?? 0); fn(c, r * r * (3 - 2 * r), b * b * (3 - 2 * b), y); } };
   const drop1 = SL.add('law', (put) => { if (!(uK.value > 0.02)) return; each((c, r, b) => { const rx = Math.cos(c.h || 0), rz = -Math.sin(c.h || 0); put({ x: c.x + rx * 2, z: c.z + rz * 2, hx: 30, h: 4.6, r: 11 * r, g: 0.2 * r, b: 0.18 * r }); put({ x: c.x - rx * 2, z: c.z - rz * 2, hx: 30, h: 4.6, r: 0.25 * b, g: 1.3 * b, b: 14 * b }); }); });
-  const drop2 = SM?.wanted?.() ? SM.add('law', (put) => { if (!(uK.value > 0.02)) return; each((c, r, b, y) => { put(c.x, y + 1.6, c.z, 1.0 * r, 0.03 * r, 0.03 * r, 4.2, 0.7); put(c.x, y + 1.6, c.z, 0.04 * b, 0.16 * b, 1.0 * b, 5.0, 0.7); }); }) : null;
+  const drop2 = SM?.wanted?.() ? SM.add('law', (put) => { if (!(uK.value > 0.02)) return; each((c, r, b, y) => { put({ x: c.x, y: y + 1.6, z: c.z, R: 15, e: 0.8, r: 230 * r, g: 6 * r, b: 6 * r }); put({ x: c.x, y: y + 1.6, z: c.z, R: 15, e: 0.8, r: 10 * b, g: 40 * b, b: 260 * b }); }); }, true) : null;
   const tick = () => {
     if (stopped) return; requestAnimationFrame(tick); if (W.paused) return; const want = k(); uK.value += (want - uK.value) * 0.06; gather();
     const on = uK.value > 0.02; puffs.visible = covers.visible = on; if (!on) return; const p = app.cameraSystem.camera.position; if (Math.hypot(p.x - sx, p.z - sz) > 22) { sx = p.x; sz = p.z; place(p.x, p.z); }

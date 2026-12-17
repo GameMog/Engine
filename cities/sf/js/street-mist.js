@@ -1,95 +1,127 @@
 (function () {
-// cities/sf/js/street-mist.js (Goonstown, 16 Dec 2026): the night air. Every lamp and sign in the damp dark has light round
-// it, in the air itself, and that is what makes a night street deep: the near glow in front of the far one, all of it
-// behind whatever stands nearer. A point light's light scattered toward the eye along a ray has a closed form (the air
-// taken as even): for a lamp h off the ray and b along it, seen to a wall L away,
-//     (atan((L - b) / h) + atan(b / h)) / h
-// so each pixel sums it for the N nearest lights, no marching, no noise to hide, in one pass at SCALE of the picture's
-// size, ending at what the city drew there. The player's own headlamps are a beam, not a point: a few steps along the ray
-// inside their cone. Put over the frame after its fog (post-processing.js), before the exposure and the bloom.
-// Built only where the road's mirror is (StreetMirror.wanted). API, window.NYC.StreetMist:
-//   wanted(), render(renderer, app) after the city's picture (main.js), tex (the picture), U.k,
-//   set({ k, haze, lights, scale, beams }), add(id, fn): more lights, fn(put) each frame: put(x, y, z, r, g, b, power, size, down)
+// cities/sf/js/street-mist.js (Goonstown, 16 Dec 2026): light in the night's air. The fog (street-sky.js) had its colour from
+// the town as a whole, and a lamp hung in it as if in a clear room. Damp air round a lamp is lit by it: a soft ball of
+// light, brighter under the head than over it, and round a neon sign its own colour. Worked out, not marched: how much of a
+// lamp's light the air sends to the lens along one line of sight has an answer in closed form (two arctangents, of how near
+// the line passes the lamp and how far it goes), so each lamp is one small quad in one draw.
+//
+// They are drawn just after the city, into a small picture of their own (H px high whatever the screen's), each line of sight
+// ending at what the city's own depth has there, so a car or a corner in front of a lamp stands dark against its light; the
+// post pass lays the picture over the frame with the fog, matched by distance so the light keeps to its side of an edge.
+//
+// Built only for a world that asks (as street-mirror.js), on WebGPU on a computer; nothing is drawn while k is 0.
+// API, window.NYC.StreetMist:
+//   wanted()             a world asked for it, on a machine for it
+//   at(dist) -> vec3     the lit air before a point dist metres off, for the post pass (street-sky.js over)
+//   set({ k, s, lamp })  how much; how much of its light a metre of air sends on; the lamps' strength
+//   add(id, fn, live)    lights of somebody's own (the signs, neon.js): fn(put, x, z, range); put({ x, y, z, R, e, r, g, b, down }). live:
+//                        ones that move (the law's, streetlife.js), asked for every frame and not five times a second
+//   warm(app)            its shaders made behind the cover
+//   stats()
 const { THREE } = window.NYC;
 const T = window.NYC.TSL;
-const { Fn, If, Loop, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, int, mix, max, min, clamp, smoothstep, length, dot, normalize, atan, sqrt, exp, sin, fract, floor } = T;
-const MAX = 32, REACH = 210;
+const { Fn, uniform, texture, attribute, vec2, vec3, vec4, float, mix, max, min, clamp, smoothstep, abs, length, dot, exp, sqrt, atan, floor, fract, screenUV, positionGeometry, varying, select } = T;
 const wanted = () => !!window.NYC.StreetMirror?.wanted();
-const U = { k: uniform(0), here: uniform(0), haze: uniform(1), n: uniform(0, 'int'), t: uniform(0),
-  invP: uniform(new THREE.Matrix4()), world: uniform(new THREE.Matrix4()), eye: uniform(new THREE.Vector3()),
-  beamAt: uniform(new THREE.Vector3()), beamTo: uniform(new THREE.Vector3(0, 0, 1)), beam: uniform(0) };
-const P4 = Array.from({ length: MAX }, () => new THREE.Vector4()), C4 = Array.from({ length: MAX }, () => new THREE.Vector4());
-let aP = null, aC = null;
-const standIn = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); standIn.minFilter = standIn.magFilter = THREE.LinearFilter; standIn.generateMipmaps = false; standIn.needsUpdate = true;
-const tex = texture(standIn);
-const S = { on: false, scale: 0.5, lights: 28, beams: true, n: 0, ms: 0, sources: new Map() };
-let rt = null, quad = null, w0 = 0, h0 = 0; const _size = new THREE.Vector2(), _cc = new THREE.Color();
+const H = 288, CAP = 240, RANGE = 190, FAR = 2600;
+const U = {
+  k: uniform(0), s: uniform(0.022), lamp: uniform(1), haze: uniform(0.002), size: uniform(new THREE.Vector2(2, 2)),
+  view: uniform(new THREE.Matrix4()), proj: uniform(new THREE.Vector4(1, 1, 0, 0)), z: uniform(new THREE.Vector2(0, 1)), up: uniform(new THREE.Vector3(0, 1, 0)), // the lens: its way in, its spread, its depth, which way is up in it
+};
+const S = { k: 0, n: 0, ms: 0, count: 0, sources: new Map(), w: 0, h: 0 };
+// (a filtered stand-in until the picture is drawn: three writes the sampling into the shader by what is there when it is built)
+const standIn = new THREE.DataTexture(new Uint16Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); standIn.minFilter = standIn.magFilter = THREE.LinearFilter; standIn.generateMipmaps = false; standIn.needsUpdate = true;
+const tM = texture(standIn);
 
-// (a slow drift in the air: two sheets of smooth noise passing through each other, so the glow breathes and is never a disc)
-const value = Fn(([p]) => { const i = floor(p), f = fract(p), u = f.mul(f).mul(float(3).sub(f.mul(2))), h = (q) => fract(sin(dot(q, vec2(127.1, 311.7))).mul(43758.5453)); return mix(mix(h(i), h(i.add(vec2(1, 0))), u.x), mix(h(i.add(vec2(0, 1))), h(i.add(vec2(1, 1))), u.x), u.y); });
-function build(src) {
-  rt = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  aP = uniformArray(P4, 'vec4'); aC = uniformArray(C4, 'vec4');
-  const tDepth = texture(src.depthTexture);
-  const m = new THREE.NodeMaterial(); m.name = 'StreetMist'; m.depthTest = m.depthWrite = false;
+// ---------------------------------------------------------------- the post pass's side
+// the four nearest of the picture's pixels, those that looked as far as this one counting most
+const at = (dist) => {
+  const p = screenUV.mul(U.size).sub(0.5).toVar(), i = floor(p).toVar(), f = fract(p).toVar(), sum = vec3(0).toVar(), w = float(0).toVar();
+  for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const m = tM.sample(i.add(vec2(a + 0.5, b + 0.5)).div(U.size)).level(0).toVar();
+    const k = (a ? f.x : float(1).sub(f.x)).mul(b ? f.y : float(1).sub(f.y)).add(0.02).div(abs(m.a.sub(dist)).div(dist.mul(0.06).add(0.4)).add(0.05)).toVar();
+    sum.addAssign(m.rgb.mul(k)); w.addAssign(k);
+  }
+  return sum.div(w);
+};
+
+// ---------------------------------------------------------------- the picture
+let rt = null, scene = null, cam = null, aP = null, aC = null, geo = null;
+function build(app) {
+  rt = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); rt.texture.name = 'StreetMist';
+  const depthTex = app.postFX.scenePass.renderTarget.depthTexture;
+  // (how far the city goes on that way, m: its depth as the post pass reads it)
+  const goes = (ndc, st, line) => { const z = texture(depthTex, st).r; return select(z.lessThanEqual(0), float(FAR), min(U.z.y.div(z.add(U.z.x)).mul(length(line)), FAR)); };
+  const line = (ndc) => vec3(ndc.add(U.proj.zw).mul(U.proj.xy), -1);
+  const base = new THREE.NodeMaterial(); base.name = 'StreetMistFar'; base.depthTest = base.depthWrite = false; base.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
+  { const ndc = varying(positionGeometry.xy); base.fragmentNode = Fn(() => vec4(0, 0, 0, goes(ndc, vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))), line(ndc))))(); }
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), base); back.frustumCulled = false; back.renderOrder = 0;
+  geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
+  const dyn = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; }; aP = dyn(); aC = dyn(); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = 0;
+  const m = new THREE.NodeMaterial(); m.name = 'StreetMistLamp'; m.depthTest = m.depthWrite = false; m.transparent = true; m.side = THREE.DoubleSide;
+  m.blending = THREE.CustomBlending; m.blendEquation = m.blendEquationAlpha = THREE.AddEquation; m.blendSrc = m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+  // aP: where it hangs, and how far its light is followed; aC: its colour, and how big it is (its sign: under 0, a lamp that throws down)
+  const P = attribute('aP', 'vec4'), C = attribute('aC', 'vec4'), c = U.view.mul(vec4(P.xyz, 1)).xyz.toVar(), R = P.w, far = length(c);
+  // (the edges of a ball as the lens sees it, side to side and up and down)
+  const edge = (u, w, p, o) => { const q2 = max(u.mul(u).add(w.mul(w)), 0.0001), si = R.div(sqrt(q2)), co = sqrt(max(q2.sub(R.mul(R)), 0).div(q2)), w1 = w.mul(co).sub(u.mul(si)), w0 = w.mul(co).add(u.mul(si)), inside = q2.lessThanEqual(R.mul(R));
+    return vec2(select(inside.or(w0.lessThan(0.05)), float(-1.2), clamp(u.mul(co).sub(w.mul(si)).div(max(w0, 0.05)).div(p).sub(o), -1.2, 1.2)), select(inside.or(w1.lessThan(0.05)), float(1.2), clamp(u.mul(co).add(w.mul(si)).div(max(w1, 0.05)).div(p).sub(o), -1.2, 1.2))); };
+  const w = c.z.negate(), ex = edge(c.x, w, U.proj.x, U.proj.z), ey = edge(c.y, w, U.proj.y, U.proj.w), spot = vec2(mix(ex.x, ex.y, positionGeometry.x), mix(ey.x, ey.y, positionGeometry.y));
+  // (the fog before it)
+  const down = C.w.lessThan(0), fog = exp(U.haze.mul(far).pow(2).negate());
+  const seen = fog.mul(smoothstep(RANGE, RANGE * 0.7, far)).mul(smoothstep(-0.2, 0.6, w.div(R)));
+  m.vertexNode = select(w.lessThan(R.negate()), vec4(2, 2, 2, 1), vec4(spot, 0.5, 1));
+  const vN = varying(spot), vB = varying(vec4(c, R)), vC = varying(vec4(C.rgb.mul(seen), abs(C.w))), vD = varying(select(down, float(1), float(0)));
   m.fragmentNode = Fn(() => {
-    const at = uv(), z = tDepth.sample(at).r.toVar(), ndc = vec2(at.x.mul(2).sub(1), float(1).sub(at.y.mul(2)));
-    const v = U.invP.mul(vec4(ndc, max(z, 0.0000008), 1)).toVar(), vp = v.xyz.div(v.w).toVar();
-    const L = min(length(vp), REACH).toVar(), d = normalize(U.world.mul(vec4(vp, 0)).xyz).toVar();
-    const sum = vec3(0).toVar();
-    Loop({ start: int(0), end: U.n, type: 'int', condition: '<' }, ({ i }) => {
-      const p = aP.element(i), c = aC.element(i), q = p.xyz.sub(U.eye).toVar(), b = dot(q, d).toVar();
-      // (size: how big the light itself is, so it has a soft heart and not a spike; a lamp's hood sends its light down)
-      const size = p.w.abs(), h = sqrt(max(dot(q, q).sub(b.mul(b)), 0.0).add(size.mul(size))).toVar();
-      const run = atan(L.sub(b).div(h)).add(atan(b.div(h)));
-      const near = d.mul(clamp(b, 0.0, L)).sub(q), drop = near.y.div(length(near).add(0.2));
-      const hood = mix(float(1), smoothstep(0.35, -0.55, drop).mul(0.85).add(0.15), smoothstep(0.0, 0.001, p.w));
-      sum.addAssign(c.rgb.mul(run.div(h)).mul(hood));
-    });
-    // (the headlamps' beam: eight steps down the ray, the light in the cone falling off with its square)
-    If(U.beam.greaterThan(0.001), () => {
-      const far = min(L, 46.0), jit = fract(sin(dot(at, vec2(12.9898, 78.233))).mul(43758.5453)), acc = float(0).toVar();
-      Loop({ start: int(0), end: int(8), type: 'int', condition: '<' }, ({ i }) => {
-        const s = far.mul(float(i).add(jit).div(8)), x = U.eye.add(d.mul(s)).sub(U.beamAt), r = length(x).add(0.6), k = dot(x.div(r), U.beamTo);
-        acc.addAssign(smoothstep(0.90, 0.985, k).mul(exp(r.mul(-0.045))).div(r.mul(0.35).add(1.0)));
-      });
-      sum.addAssign(vec3(1.0, 0.93, 0.8).mul(acc.mul(far).div(8)).mul(U.beam));
-    });
-    const air = value(vec2(d.x.mul(3.1).add(d.y.mul(1.7)).add(U.eye.x.mul(0.012)).add(U.t.mul(0.018)), d.z.mul(3.1).sub(d.y.mul(2.3)).add(U.eye.z.mul(0.012)).sub(U.t.mul(0.011)))).mul(0.5).add(0.72);
-    return vec4(sum.mul(air).mul(U.haze), 1);
+    const ray = line(vN).toVar(), len = length(ray).toVar(), dir = ray.div(len).toVar(), L = goes(vN, vec2(vN.x.mul(0.5).add(0.5), float(0.5).sub(vN.y.mul(0.5))), ray).toVar();
+    const b = dot(vB.xyz, dir).toVar(), off = vB.xyz.sub(dir.mul(b)).toVar(), h2 = dot(off, off).toVar(), R2 = vB.w.mul(vB.w), rim = max(float(1).sub(h2.div(R2)), 0).toVar();
+    // (followed no further than its own reach either way, so it ends without an edge)
+    const reach = sqrt(max(R2.sub(h2), 0)), h = sqrt(h2.add(vC.w.mul(vC.w))).toVar(), s1 = clamp(L.sub(b), reach.negate(), reach), s0 = clamp(b, reach.negate(), reach);
+    const lit = atan(s1.div(h)).add(atan(s0.div(h))).div(h).toVar();
+    // (a street lamp throws down: what passes under its head is in its cone, what passes over it has only its glow)
+    const under = dot(off, U.up).div(h), cone = mix(float(1), smoothstep(-0.35, 0.85, under).mul(0.95).add(0.16), vD);
+    return vec4(vC.rgb.mul(max(lit, 0)).mul(cone).mul(rim.mul(rim)).mul(U.s).mul(U.k).mul(0.0796), 0);
   })();
-  quad = new THREE.QuadMesh(m);
+  const lamps = new THREE.Mesh(geo, m); lamps.frustumCulled = false; lamps.renderOrder = 1;
+  scene = new THREE.Scene(); scene.add(back, lamps); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 }
-
-// the lights nearest what he is looking at: those ahead before those behind, each eased out toward the edge of its reach so
-// none appears or goes with a step
-let n = 0; const cand = [], pool = []; let used = 0; const _f = new THREE.Vector3(), _c = new THREE.Vector3();
-function put(x, y, z, r, g, b, power = 1, size = 0.4, down = false) {
-  const dx = x - _c.x, dy = y - _c.y, dz = z - _c.z, d = Math.hypot(dx, dy, dz); if (d > REACH) return; const ahead = dx * _f.x + dy * _f.y + dz * _f.z; if (ahead < -18) return;
-  const o = pool[used] || (pool[used] = {}); used++; o.x = x; o.y = y; o.z = z; o.r = r; o.g = g; o.b = b; o.p = power; o.s = down ? size : -size; o.d = d + Math.max(0, 8 - ahead) * 2.4; cand.push(o);
+let count = 0; const tired = [];
+function put(p) { if (count >= CAP) return; const i = count++ * 4, A = aP.array, B = aC.array; A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = p.R || 8; B[i] = p.r; B[i + 1] = p.g; B[i + 2] = p.b; B[i + 3] = (p.e || 0.4) * (p.down ? -1 : 1); }
+function gather(x, z) {
+  count = 0; tired.length = 0; const L = window.NYC.StreetLight, k = 100 * U.lamp.value;
+  L?.eachLamp?.(x - RANGE, z - RANGE, x + RANGE, z + RANGE, (l) => { if (Math.hypot(l.x - x, l.z - z) > RANGE) return; const y = l.o.instanceMatrix.array[l.i * 16 + 13]; if (Math.abs(y - l.y) > 0.6) return; if (l.f < 0.09 && count < CAP) tired.push({ i: count * 4, f: l.f, k }); put({ x: l.x, y: l.y + 0.2, z: l.z, R: 13, e: 0.45, r: k, g: 0.72 * k, b: 0.42 * k, down: true }); });
+  for (const s of S.sources.values()) if (!s.live) { try { s.fn(put, x, z, RANGE); } catch (e) { /* one source never stops the others */ } }
+  still = count; for (const a of [aP, aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, CAP * 4); a.needsUpdate = true; } geo.instanceCount = S.count = count;
 }
-function render(renderer, app) {
-  U.here.value = 0; if (!S.on || !(U.k.value > 0.001)) return false; const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!src?.depthTexture) return false;
-  const t0 = performance.now(); if (!rt) build(src); const cam = sp.camera || app.cameraSystem.camera, SL = window.NYC.StreetLight;
-  U.invP.value.copy(cam.projectionMatrixInverse); U.world.value.copy(cam.matrixWorld); _c.setFromMatrixPosition(cam.matrixWorld); U.eye.value.copy(_c); cam.getWorldDirection(_f); U.t.value = (t0 / 1000) % 4096;
-  cand.length = 0; used = 0; const W = SL ? [1.0, 0.64, 0.32] : null;
-  if (SL) SL.eachLamp(_c.x - 130 + _f.x * 70, _c.z - 130 + _f.z * 70, _c.x + 130 + _f.x * 70, _c.z + 130 + _f.z * 70, (l) => put(l.x, l.y - 0.15, l.z, W[0], W[1], W[2], 1.15, 0.5, true));
-  for (const fn of S.sources.values()) { try { fn(put); } catch (e) { /* one source never stops the others */ } }
-  cand.sort((a, b) => a.d - b.d); const N = Math.min(S.lights, MAX, cand.length), edge = cand.length > N ? cand[N].d : REACH;
-  for (let i = 0; i < N; i++) { const o = cand[i], k = o.p * Math.min(1, Math.max(0, (edge - o.d) / (edge * 0.3 + 1))); P4[i].set(o.x, o.y, o.z, o.s); C4[i].set(o.r * k, o.g * k, o.b * k, 1); }
-  U.n.value = N; n = N;
-  // (his headlamps, from the car as it stands)
-  const cm = app.controllerManager, e = cm?.getActiveEntity?.(), inCar = S.beams && cm?.activeMode === 'car' && e?.mesh?.visible; U.beam.value += ((inCar ? 0.05 : 0) - U.beam.value) * 0.1;
-  if (inCar) { const h = e.heading, z1 = e.body?.z1 || 2.3; U.beamAt.value.set(e.position.x + Math.sin(h) * z1, e.position.y + 0.65, e.position.z + Math.cos(h) * z1); const M = window.NYC.StreetMirror.U.plane.value, s = -(Math.sin(h) * M.x + Math.cos(h) * M.z) / (M.y || 1); U.beamTo.value.set(Math.sin(h), s - 0.045, Math.cos(h)).normalize(); }
-  renderer.getDrawingBufferSize(_size); const hh = Math.max(180, Math.min(620, Math.round(_size.y * S.scale))), ww = Math.max(2, Math.round(_size.x * hh / Math.max(1, _size.y))); if (ww !== w0 || hh !== h0) { w0 = ww; h0 = hh; rt.setSize(ww, hh); }
-  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear }; try { renderer.autoClear = true; renderer.setMRT(null); renderer.setRenderTarget(rt); quad.render(renderer); tex.value = rt.texture; U.here.value = 1; } finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; }
+// (what moves, after what stands)
+let still = 0;
+function moving(x, z) {
+  let any = S.count !== still; for (const s of S.sources.values()) if (s.live) any = true; if (!any) return; count = still;
+  for (const s of S.sources.values()) if (s.live) { try { s.fn(put, x, z, RANGE); } catch (e) { /* nor here */ } }
+  if (count === still && S.count === still) return; for (const a of [aP, aC]) a.needsUpdate = true; geo.instanceCount = S.count = count;
+}
+// (one lamp in eleven has a tired ballast, street-light.js: the air round it goes with its pool on the road)
+function flicker(t) { if (!tired.length) return; const B = aC.array; for (const l of tired) { const q = Math.sin(t * (9 + l.f * 60)) + Math.sin(t * 23.7 + l.f * 90) > 0.9 ? 0.25 : 1; B[l.i] = l.k * q; B[l.i + 1] = 0.72 * l.k * q; B[l.i + 2] = 0.42 * l.k * q; } aC.needsUpdate = true; }
+const _cc = new THREE.Color(), _up = new THREE.Vector3(), _s = new THREE.Vector2(); let gatherAt = 0;
+function render(renderer, app, lens, now = false) {
+  if ((!(S.k > 0.001) && !now) || !app?.postFX?.scenePass) return false;
+  const t0 = performance.now(); if (!rt) build(app);
+  renderer.getDrawingBufferSize(_s); const w = Math.max(2, Math.round(H * _s.x / Math.max(1, _s.y))); if (w !== S.w) { S.w = w; S.h = H; rt.setSize(w, H); U.size.value.set(w, H); }
+  const p = lens.projectionMatrix.elements, e = lens.matrixWorld.elements; U.view.value.copy(lens.matrixWorldInverse); U.proj.value.set(1 / p[0], 1 / p[5], p[8], p[9]); U.z.value.set(p[10], p[14]);
+  U.up.value.copy(_up.set(0, 1, 0).transformDirection(lens.matrixWorldInverse)); U.haze.value = window.NYC.StreetSky?.U.haze.value ?? 0.002;
+  if (!now && t0 - gatherAt > 180) { gatherAt = t0; gather(e[12], e[14]); } if (!now) moving(e[12], e[14]); flicker(t0 / 1000);
+  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear, c: renderer.getClearAlpha() }; renderer.getClearColor(_cc);
+  try { renderer.autoClear = true; renderer.setClearColor(0x000000, 0); renderer.setMRT(null); renderer.setRenderTarget(rt); renderer.render(scene, cam); tM.value = rt.texture; }
+  finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
   S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1; return true;
 }
-function set(o = {}) { if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; } if (Number.isFinite(o.haze)) U.haze.value = o.haze; if (o.lights >= 0) S.lights = Math.min(MAX, o.lights | 0); if (o.scale > 0) S.scale = o.scale; if (o.beams != null) S.beams = !!o.beams; return stats(); }
-const stats = () => ({ on: S.on, k: U.k.value, haze: U.haze.value, lights: n, size: [w0, h0], ms: +S.ms.toFixed(2), frames: S.n });
-// (over the frame: its glow, in scene light)
-const over = () => Fn(() => { const c = vec3(0).toVar(); If(U.k.mul(U.here).greaterThan(0.001), () => { c.assign(tex.sample(T.screenUV).rgb.mul(U.k).mul(U.here)); }); return c; })();
-// (another scene in the pass, a room, a call's grid: the street's air stays outside)
-const away = () => { U.here.value = 0; };
-window.NYC.StreetMist = { wanted, render, away, set, stats, over, tex, U, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; } };
+// (drawn right after the city, once its depth is there, whatever lens it was drawn with; never after a set's room)
+let hooked = null;
+function hook(app) {
+  const sp = app?.postFX?.scenePass; if (!sp || hooked === sp) return; hooked = sp; const draw = sp.updateBefore.bind(sp);
+  sp.updateBefore = (frame) => { const r = draw(frame); if (S.k > 0.001 && sp.scene === app.scene) { try { render(frame.renderer, app, sp.camera); } catch (e) { console.warn('[streets] mist', e); set({ k: 0 }); } } return r; };
+}
+// (its shaders made ahead of its first night, streets.js: one empty frame of it)
+function warm(app) { if (!wanted() || rt || !app?.postFX?.scenePass?.renderTarget?.depthTexture) return; try { build(app); hook(app); geo.instanceCount = 1; render(app.renderer, app, app.cameraSystem.camera, true); gatherAt = 0; } catch (e) { console.warn('[streets] mist', e); } }
+function set(o = {}) { if (o.k != null) { S.k = Math.max(0, Math.min(1, +o.k || 0)); U.k.value = S.k; if (S.k > 0) hook(window.__NYC_APP); } if (Number.isFinite(o.s)) U.s.value = o.s; if (Number.isFinite(o.lamp)) U.lamp.value = o.lamp; return stats(); }
+const stats = () => ({ k: S.k, s: U.s.value, lights: S.count, size: [S.w, S.h], ms: +S.ms.toFixed(2), frames: S.n });
+window.NYC.StreetMist = { wanted, at, set, warm, stats, U, add: (id, fn, live = false) => { S.sources.set(id, { fn, live }); return () => S.sources.delete(id); }, get rt() { return rt; } };
 })();

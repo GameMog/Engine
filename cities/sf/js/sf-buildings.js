@@ -222,6 +222,8 @@ function buildSFDetailMeshes(group, details) {
     const joint = float(1.0).sub(smoothstep(0.02, 0.05, float(0.5).sub(abs(t.sub(0.5)))));
     return vec3(1.0).mul(float(1.0).sub(joint.mul(0.45)));
   })();
+  // (a story world's street fronts, street-front.js: a tag on some of them; nowhere else)
+  if (window.NYC.StreetFront?.wanted()) window.NYC.StreetFront.doors(garageMat);
   const spire = new THREE.ConeGeometry(0.5, 1, 4, 1);
   spire.translate(0, 0.5, 0);
   spire.rotateY(Math.PI / 4);
