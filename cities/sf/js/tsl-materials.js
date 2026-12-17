@@ -2411,7 +2411,7 @@ function createRoadPaintMaterial() {
   const wear = mix(float(0.5), noise2D(xz.mul(0.8)).mul(0.6).add(noise2D(xz.mul(2.3)).mul(0.4)), detail);
   const grain = STREET_MIRROR() ? window.NYC.StreetMirror.grainAt(positionWorld) : null;
   const chips = grain ? smoothstep(0.16, 0.5, grain.tone.mul(0.55).add(noise2D(xz.mul(1.7)).mul(0.6)).sub(grain.crack.mul(0.9))).mul(noise2D(xz.mul(0.33)).mul(0.5).add(0.5)) : null;
-  mat.opacityNode = dashes.mul(varying(float(1.0).div(widen))).mul(smoothstep(0.1, 0.6, wear).mul(0.4).add(0.55)).mul(grain ? mix(float(1), chips, 0.82) : float(1));
+  mat.opacityNode = dashes.mul(varying(float(1.0).div(widen))).mul(smoothstep(0.1, 0.6, wear).mul(0.4).add(0.55)).mul(grain ? mix(float(1), mix(float(0.68), chips, detail), 0.82) : float(1)); // (far off, the chips' own mean: a chip smaller than a pixel flickers)
 
   const wet = roadWetMasks(roadPuddleField(positionWorld.x, positionWorld.z)); // same pools & film as the asphalt
   mat.colorNode = vec3(mix(float(1.0), float(0.72), wet.y).mul(mix(float(1.0), float(0.86), wet.z)));

@@ -337,7 +337,7 @@ export function install(W) {
       test(v.x, v.z, dims(v)[0], vel[0], vel[1], true);
     }
     // (and the cars the city has parked at the kerb, which are none of the crash's: cities/sf/js/traffic.js `parked`)
-    if (!(P.ghost > 0)) for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.abs(v.x - P.x) < 40 && Math.abs(v.z - P.z) < 40) test(v.x, v.z, v.halfWidth || 0.95, 0, 0, true);
+    if (!(P.ghost > 0)) for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.abs(v.x - P.x) < 40 && Math.abs(v.z - P.z) < 40) test(v.x, v.z, (v.halfWidth || 0.95) - 0.4, 0, 0, true); // (a hand's width nearer than the traffic is passed: at its full width they hang back on a narrow street)
     for (const O of chase ? chase.cars : []) if (O !== P && !O.gone) test(O.x, O.z, O.hw, Math.sin(O.h) * O.speed, Math.cos(O.h) * O.speed);
     if (!best) { P.blockT = Math.max(0, P.blockT - dt); return null; }
     // (lat > 0: it is to the left, so by on its right first)
@@ -582,7 +582,7 @@ export function install(W) {
     // the cars parked at the kerb: shoved, turned and left where they end up, as his own car leaves them (traffic.js
     // updateParked slides them on from the push)
     for (const P of cars) {
-      if (P.ghost > 0 || !(Math.abs(P.speed) > 1)) continue;
+      if (P.ghost > 0 || P.script || !(Math.abs(P.speed) > 1)) continue; // (a scripted one shoves its own: aggressor.js)
       for (const v of TS?.parked || []) {
         if (!v.placed || v.taken || Math.abs(v.x - P.x) > 8 || Math.abs(v.z - P.z) > 8 || !boxes(P.x, P.z, P.h, P.hw, P.hl, v.x, v.z, v.yaw, v.bodyW || v.halfWidth || 0.95, v.bodyL || v.half || 2.3, hit)) continue;
         P.x += hit.nx * hit.pen * 0.45; P.z += hit.nz * hit.pen * 0.45; v.x -= hit.nx * hit.pen * 0.55; v.z -= hit.nz * hit.pen * 0.55;

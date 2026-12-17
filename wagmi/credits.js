@@ -121,7 +121,7 @@ export const CREDITS = [
   ] },
   // (a model a Story Kit world's car wears adds its own line when it is built, wagmi/storyrun/vantor.js: empty, and so
   // left out, in Mog City's own game; a Hometown town: its ready-made cars, assets/vehicles/fleet/CREDITS.md)
-  { heading: 'Vehicles', lines: [...(world.id === 'pkg' ? FLEET_LINES() : []), ...HERO_LINES()] },
+  { heading: 'Vehicles', lines: [...(world.id !== 'ny' ? FLEET_LINES() : []), ...HERO_LINES()] },
   // (a world's UI theme adds its typefaces when it is applied, wagmi/storyrun/theme.js: empty in Mog City's own game)
   { heading: 'Type', lines: [] },
   { heading: 'Voices', lines: [

@@ -2027,24 +2027,26 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
       settleParked(o);
     }
   }
-  let parkT0 = null, kerbLook = 0;
+  let parkT0 = null, kerbLook = -9;
   function updateParked(dt, jump) {
     let budget = jump ? Infinity : 3;
     if (parkT0 === null) parkT0 = clock;
     // (in the town's first seconds a car not yet placed may stand anywhere; after that only out of view)
     const early = clock - parkT0 < 4;
-    const look = SF_STREET && clock - (kerbLook || -9) > 1.5; if (look) kerbLook = clock;
+    // (a story's block built since over the place one stands in: it goes. One question a second for all of them)
+    if (SF_STREET && clock - kerbLook > 1) {
+      kerbLook = clock; let K = null; try { K = window.WAGMI?.kerbBodies?.(focusX, focusZ, PARK_MAX); } catch { /* none */ }
+      if (K && K.length) for (const v of parked) if (v.placed && K.some((k) => Math.hypot(k[0] - v.x, k[1] - v.z) < k[4] + v.half)) { v.placed = false; v.wasPlaced = true; }
+    }
     for (const v of parked) {
       if (v.taken) { if (clock < v.takenUntil) continue; v.taken = false; v.placed = false; v.wasPlaced = true; }
-      // (a story's block built since over the place it stands in: it goes)
-      if (look && v.placed && storyKerb(v.x, v.z, v.half * 0.6)) { v.placed = false; v.wasPlaced = true; }
-      // (no room for it round here: asked again in a while, not every frame)
-      if (!v.placed && !jump && v.retryAt > clock) continue;
+      // (no room for it round here: not asked again until he is among other streets, or a while has gone by)
+      const rest = !jump && !early && v.noRoom === nearVersion && clock < v.retryAt, no = () => { v.noRoom = nearVersion; v.retryAt = clock + 8; };
       const d = v.placed ? Math.hypot(v.x - focusX, v.z - focusZ) : Infinity;
       if (!v.placed || (jump && d > PARK_MAX)) {
-        if (budget > 0) { budget--; const free = jump || (early && !v.wasPlaced); if (!parkCar(v, free ? 0 : 60, PARK_MAX, !free)) v.retryAt = clock + 0.6 + Math.random() * 1.2; if (v.placed) v.wasPlaced = true; }
-      } else if (budget > 0 && d > PARK_KEEP && !visible(v.x, v.z, v.half + 2)) {
-        budget--; if (!parkCar(v, 60, PARK_MAX, true)) v.placed = true;
+        if (budget > 0 && !rest) { budget--; const free = jump || (early && !v.wasPlaced); if (!parkCar(v, free ? 0 : 60, PARK_MAX, !free)) no(); if (v.placed) v.wasPlaced = true; }
+      } else if (budget > 0 && !rest && d > PARK_KEEP && !visible(v.x, v.z, v.half + 2)) {
+        budget--; if (!parkCar(v, 60, PARK_MAX, true)) { v.placed = true; no(); }
       }
       if (!v.placed) continue;
       v.prevX = v.x; v.prevZ = v.z;
