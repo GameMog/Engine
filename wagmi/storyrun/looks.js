@@ -305,9 +305,11 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
     S.state = 'trial'; apply(0, { quick: true });
     try {
       for (let i = 0; i < 200 && (N$.LateShaders?.pending || 0) > 0; i++) await new Promise((r) => setTimeout(r, 50));
-      const timed = clock(true), off = await gauge(30); if (S.state !== 'trial') { clock(false); return; } apply(M, { unseen: true }); const on = await gauge(40, 14); clock(false); if (S.state !== 'trial') return; // (turned off in the menu meanwhile)
+      const timed = clock(true), off = await gauge(30); apply(M, { unseen: true }); const on = await gauge(40, 14); clock(false);
       S.start = { off, on, timed }; S.first = pickStart({ off, on, goal: goalOf(probe?.frames?.refreshMs), top: M, max: mem.rung === 0 ? 1 : M });
     } catch (e) { console.warn('[look] trial', e); clock(false); S.first = Math.min(2, M); }
+    // (turned off in the menu while it ran: off it stays, and what it found is where Auto comes back)
+    if (S.choice === 'off') { S.back = S.first; apply(0, { quick: true }); return; }
     // (a trial that gave none of it is not kept: it may have been a busy minute, and the next title asks again)
     // (nor is it taken for the machine's own: where the plain city was losing frames too, the steps come back quickly once it is quiet)
     S.state = 'watch'; gov.at(S.first); gov.eager = mem.rung !== 0 && S.start?.off?.lag > 0.06; apply(S.first); if (S.first > 0) remember(S.first, 'trial'); note('trial', S.first, S.start);

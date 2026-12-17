@@ -235,6 +235,8 @@ test('on the page: a machine not seen before is tried unseen first; a trial that
   const Q = page(); try { Q.L.play(Q.W, Q.S); let t = 0; while (Q.L.state !== 'watch' && t < 12) { await Q.run(0.1, 40, 15); t += 0.1; } assert.equal(Q.L.rung, 0); assert.equal(Q.store.get(KEY), undefined); } finally { Q.done(); }
   // (and one that had to take all of it off in play is tried again, from the lowest)
   const R = page({ mem: known(0, { why: 'card' }) }); try { R.L.play(R.W, R.S); let t = 0; while (R.L.state !== 'watch' && t < 12) { await R.run(0.1); t += 0.1; } assert.equal(R.L.rung, 1); } finally { R.done(); }
+  // (turned off in the menu while it is being tried: off it stays, and Auto again comes back at what was found)
+  const O = page(); try { O.L.play(O.W, O.S); await O.run(0.1); assert.equal(O.L.state, 'trial'); O.L.choose('off'); await O.run(6); assert.equal(O.L.state, 'off'); assert.equal(O.L.rung, 0); O.L.choose('auto'); await O.run(0.2); assert.equal(O.L.rung, 4); } finally { O.done(); }
 });
 
 // ---------------------------------------------------------------- with the old watch, js/gfx-auto.js
