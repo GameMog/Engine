@@ -2045,7 +2045,6 @@ export function createRunner(ctx) {
     D.block(true); try { await W.settle(null, 1.5, more); } finally { clearTimeout(dip); D.block(false); if (dark) ui.fade(0, 0.3); }
   }
   async function shotList(shots, t, { skippable = true, beat = false, opening = false, set = null, hold = false } = {}) {
-    if (opening && !set && !setRun?.active) await W.settle(null, 4);
     const D = createDirector(W);
     const ssr0 = ssrOf()?.intensity.value ?? 0;
     W.cutscene = !beat;
@@ -2353,7 +2352,9 @@ export function createRunner(ctx) {
     host.tell('opening', { phase: 'start', shots: (o.shots || []).length });
     const t0 = now();
     // (covered: the start's cover (index.js) up since the click, the HUD away, taken down on the first shot's frame,
-    // two frames on: the lens is the shot's by then, never the street he was stood in while it was all made)
+    // two frames on: the lens is the shot's by then, never the street he was stood in while it was all made. With the night look,
+    // whatever of its people is still being made is waited for under it)
+    await W.settle(null, 4);
     if (covered) requestAnimationFrame(() => requestAnimationFrame(() => { ui.fade(0, 0.6); host.tell('opening', { phase: 'uncover' }); }));
     try { await shotList(o.shots || [], t, { opening: true }); }
     finally {

@@ -251,7 +251,8 @@ function install(renderer, scene, picture = null) {
     const t0 = this._renderTarget, m0 = this._mrt, bare = t0 === null && home && (into || object) === city; if (bare) { this._renderTarget = home.target(); this._mrt = home.mrt(); }
     const back = shown(object, into || object), mine = S.collect = []; let p0 = null;
     try { p0 = compile.call(this, object, camera, into, told); } finally { S.collect = null; back(); if (bare) { this._renderTarget = t0; this._mrt = m0; } }
-    return p0.then(() => Promise.all(mine)).then(() => {});
+    // (and a turn of the page's loop after the last: the queue's next job may still be open, with the renderer in its hands)
+    return p0.then(() => Promise.all(mine)).then(task);
   };
   // (the changed materials looked at, counted a frame at a time)
   const tick = () => { S.made = 0; room = ROOM; roomMirror = ROOM_MIRROR; requestAnimationFrame(tick); }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);

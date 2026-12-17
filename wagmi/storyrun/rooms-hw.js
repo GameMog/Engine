@@ -943,8 +943,11 @@ function room1412Office(K, def) {
   // (by day: the room's lamps' points off, and the window's light behind the lens filling the room: a broad soft source
   // over the laptop, neutral daylight, and the sky's fill a little whiter)
   const roomPts = (L.points || []).map((q) => ({ ...q, at: tf(q.at) })).map((q) => (day && q.color === '#FFD49A' ? { ...q, k: 0 } : q)).filter((q) => q.k > 0);
-  const fillDay = day ? [{ at: [0.2, 2.1, 1.7], k: 2.6, color: '#F4F6FA', dist: 9 }, { at: [-1.4, 1.6, -0.6], k: 0.8, color: '#EEF2F8', dist: 5 }] : [];
-  return { ...R, light: { ...L, sun, ...(day ? { sky: '#EEF0F2', hemi: (L.hemi ?? 0.8) * 1.25 } : {}), points: [{ at: [0, 1.25, 0.75], k: 1.0, color: '#E4ECFF', dist: 2.2 }].concat(fillDay, roomPts) },
+  // (Goonstown's own pass, 16 Dec: he faces that window, and its sun, its sheet of daylight, the fill and the laptop all fell on his
+  // face: it burned out white, his glasses with it. Each of them down to what leaves him a forehead)
+  const fillDay = day ? [{ at: [0.2, 2.1, 1.7], k: 1.04, color: '#F4F6FA', dist: 9 }, { at: [-1.4, 1.6, -0.6], k: 0.32, color: '#EEF2F8', dist: 5 }] : [], lap = day ? 0.3 : 1.0;
+  if (day && sun) sun.kScale = (sun.kScale ?? 1) * 0.2;
+  return { ...R, light: { ...L, sun, ...(day ? { sky: '#EEF0F2', windowK: (L.windowK ?? 1) * 0.2, hemi: (L.hemi ?? 0.8) * 1.1 } : {}), points: [{ at: [0, 1.25, 0.75], k: lap, color: '#E4ECFF', dist: 2.2 }].concat(fillDay, roomPts) },
     marks: Object.fromEntries(Object.entries(R.marks || {}).map(([k, v]) => [k, tf(v)])), shots: {}, seat: { at: [0, 0], y: 0.5 } };
 }
 // the ultrasound photograph: a grey fan on black, a scale down its side, a line of type

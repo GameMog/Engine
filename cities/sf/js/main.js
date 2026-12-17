@@ -1212,12 +1212,13 @@ async function initApp() {
   // one outgrown, or not there yet, is made again, all of the scene's shaders with it: sized once, for the sharpest canvas this
   // screen can ask for (three keeps half as much again over what it is told, so a fifth less each way). The city's here; a
   // story's room as it is built, wagmi/storyrun/sets.js, or all that was made ready for it behind its dip to black is made again
-  // as it comes up)
-  window.NYC.lightGrid = (sc) => {
+  // as it comes up. A call's office (`tile`) is only ever a tile of the call, 1600 px wide at most, vcall-draw.js: up to six of
+  // them at once, so theirs is a tile's)
+  window.NYC.lightGrid = (sc, tile = false) => {
     if (!(looks?.may.max > 0 && window.NYC.StreetMirror?.wanted())) return;
     try {
       const k = Math.min(1.5, window.devicePixelRatio || 1) / 1.2, w = Math.max(window.innerWidth, window.screen?.width || 0), h = Math.max(window.innerHeight, window.screen?.height || 0);
-      renderer.lighting.getNode(sc).setSize?.(Math.round(w * k), Math.round(h * k));
+      renderer.lighting.getNode(sc).setSize?.(Math.min(Math.round(w * k), tile ? 1333 : 1e5), Math.min(Math.round(h * k), tile ? 1000 : 1e5));
     } catch (e) { console.warn('[look] light grid', e); }
   };
   async function precompileShaders() {
@@ -1328,7 +1329,8 @@ async function initApp() {
     const queued = late?.live && late.has(where), black = () => { const f = document.querySelector('#wg .wg-fade'); return !!f && +getComputedStyle(f).opacity > 0.5; }, held = hold && queued && black(); if (queued) hold = false;
     if (!hold) list = list.flatMap((o) => (o.isScene ? o.children : [o]));
     if (!list.length || deviceLost) return;
-    if (queued) { const all = new THREE.Object3D(); all.children = list; list = [all]; }
+    // (its lights left out: three adds the scene's own, and with them listed twice everything was filed under a key no frame asks for)
+    if (queued) { const all = new THREE.Object3D(); all.children = list.filter((o) => !o.isLight); list = [all]; }
     if (hold) warming++;
     if (held) late.hurry(true, 'warm');
     try {

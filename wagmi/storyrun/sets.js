@@ -127,7 +127,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     active = S; frameCam = { pos: [0, 1.6, 3], look: [0, 1.2, 0], fov: 50 };
     // (to the screen, whatever is being made ready beside it has set)
     const t0 = renderer.getRenderTarget(), m0 = renderer.getMRT ? renderer.getMRT() : null; renderer.setRenderTarget(null); renderer.setMRT?.(null);
-    try { rp.render(); } catch (e) { console.warn('[storyrun] set prime', e); } finally { active = a0; frameCam = f0; renderer.setRenderTarget(t0); renderer.setMRT?.(m0); }
+    // (a frame of its own: three draws no pass twice in one, and the city's loop, never held with the night look, has drawn this one's)
+    try { if (window.NYC?.LateShaders?.live) renderer._nodes?.nodeFrame?.update?.(); rp.render(); } catch (e) { console.warn('[storyrun] set prime', e); } finally { active = a0; frameCam = f0; renderer.setRenderTarget(t0); renderer.setMRT?.(m0); }
   }
 
   // (Hotel Week round 2: the campaign clock's hour, 'HH:MM', while the city is on the clock's own preset ('clock'): a
@@ -153,7 +154,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const builder = ROOMS[def.room] || OFFICE_ROOMS[def.room];
     if (!builder) { console.warn('[storyrun] no set room', def.room); return null; }
     const mood = moodOf(def), night = mood === 'night', golden = mood === 'golden';
-    const scene = new THREE.Scene(); scene.name = 'storyrun-set-' + id; window.NYC?.lightGrid?.(scene); // (main.js: its lamps' grid, before anything in it is made ready)
+    const scene = new THREE.Scene(); scene.name = 'storyrun-set-' + id; window.NYC?.lightGrid?.(scene, /^(vc|pool:)/.test(id)); // (main.js: its lamps' grid, before anything in it is made ready)
     const K = kit(scene, { night, golden });
     const c = def.time ? null : clockNow();
     // (s2q1: the set's hour on its kit, for a clock on its wall: setkit.js K.clock)
@@ -1227,16 +1228,17 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   // and seconds on a phone. Kept until then, the next set's identical materials find their pipelines cached)
   let retired = [];
   function letGo(list) {
-    for (const { geos, mats, light } of list) {
-      try { light?.dispose?.(); } catch { /* none of its own */ } // (its lamps' grid, some 20 MB: each person who was drawn in the room held it for good)
+    for (const { geos, mats, lights } of list) {
       for (const g of geos) g.dispose?.();
       for (const m of mats) { for (const k of Object.keys(m)) { const t = m[k]; if (t?.isTexture && !t.userData?.keep) t.dispose(); } m.dispose?.(); }
+      // (its lamps' grid, some 20 MB, and the shadow passes' own: each person who was drawn in the room held the room by them for good)
+      for (const n of lights || []) try { n?.dispose?.(); } catch { /* none of its own */ }
     }
   }
   function dropSet(S) {
     const mats = new Set(), geos = new Set();
     S.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.parent && !o.userData.keep) { if (o.geometry) geos.add(o.geometry); for (const m of [].concat(o.material || [])) mats.add(m); } });
-    retired.push({ geos, mats, light: S.scene.name?.startsWith('storyrun-set-') ? renderer.lighting?.getNode?.(S.scene) : null });
+    retired.push({ geos, mats, lights: S.scene.name?.startsWith('storyrun-set-') ? [renderer.lighting?.getNode?.(S.scene), ...(renderer.lighting?._nestedNodes?.get(S.scene) || [])] : [] });
     // (never more than two sets waiting: a run of drops with no set built between lets the oldest go)
     if (retired.length > 2) letGo(retired.splice(0, retired.length - 2));
   }
