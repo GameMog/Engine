@@ -32,20 +32,20 @@ function walk(dir: string, out: string[] = []): string[] {
 type Ok = (name: string, cond: boolean, detail?: string) => void;
 
 /**
- * The glass surfaces, by exact path: the stylesheet, the Oxanium link and community pill (app/discord-pill.tsx), the
+ * The glass surfaces, by exact path: the stylesheet, the Oxanium link (app/glass-font.tsx), the
  * dare landing and the family page. They may use the glass recipe (gradients, backdrop blur, the HUD's own shadows,
  * Oxanium from Google Fonts); em dashes, emoji and motion are still checked in them. A file joins only by name here.
  */
 export const GLASS = [
   'app/glass.css',
-  'app/discord-pill.tsx',
+  'app/glass-font.tsx',
   'app/g/[slug]/dare/[id]/page.tsx',
   'app/g/[slug]/dare/[id]/landing.tsx',
   'app/g/[slug]/family/page.tsx',
 ];
 /**
  * Files that show a glass surface inside a flat page (the send-the-dare panel, the results overlay): they may load
- * app/glass.css (or the pill, which loads it) and use its classes, but are still held to every inline rule.
+ * app/glass.css (or app/glass-font.tsx, which loads it) and use its classes, but are still held to every inline rule.
  */
 export const GLASS_HOSTS = [
   'app/create/generation.tsx',
@@ -110,7 +110,7 @@ export function runDesignChecks(ok: Ok) {
   none('no dot-grid or orb backgrounds', hits(files, /repeating-(linear|radial)-gradient|radial-gradient\(circle/i, { code: true, exempt: ['app/cover.tsx', ...GLASS] }));
   // glass stays on its surfaces: only they and the named hosts load the stylesheet (directly, or through the pill)
   none('glass.css loaded only by the glass surfaces and their hosts',
-    hits(files, /['"][^'"\n]*\/(?:glass\.css|discord-pill(?:\.tsx)?)['"]/, { code: true, exempt: [...GLASS, ...GLASS_HOSTS] }));
+    hits(files, /['"][^'"\n]*\/(?:glass\.css|glass-font(?:\.tsx)?)['"]/, { code: true, exempt: [...GLASS, ...GLASS_HOSTS] }));
   // (an entry for a file that is gone would quietly exempt whatever is made at that path next)
   ok('every glass exemption names a file that exists', [...GLASS, ...GLASS_HOSTS].every((f) => existsSync(join(ROOT, f))), [...GLASS, ...GLASS_HOSTS].filter((f) => !existsSync(join(ROOT, f))).join(', '));
 

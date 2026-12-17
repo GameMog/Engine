@@ -17,7 +17,7 @@
  *   .gl-coin             the GM coin
  *   .gl-pill + .gl-gold  the one primary action (gold); + .gl-clear a glass secondary; + .gl-acc gold-rimmed glass
  *   .gl-field            a glass input or textarea
- *   .gl-chip             a small glass pill (labels, the logo); + .gl-discord the community pill (app/discord-pill.tsx)
+ *   .gl-chip             a small glass pill (labels, the logo)
  *   .gl-art / .gl-blurart    a full-bleed cover; the blurred one is a backdrop
  *   .gl-fill             a frame that fills the screen while the document is full screen (the dare's PLAY);
  *     + .gl-pseudo       the same without full screen (an iPhone)
@@ -26,7 +26,7 @@
  * family page (app/g/[slug]/family/page.tsx), dv- the results overlay and dare sheet (app/g/[slug]/dare-overlay.tsx,
  * share-dare.tsx), sd- the send-the-dare panel (app/create/generation.tsx).
  *
- * The face is Oxanium, loaded only on these pages (app/discord-pill.tsx GlassFont).
+ * The face is Oxanium, loaded only on these pages (app/glass-font.tsx).
  */
 .gl{--gl-gold:#F6C33B;--gl-acc:#FFB020;--gl-accg:rgba(255,176,32,.85);--gl-ink:#F4F6FA;--gl-dim:rgba(244,246,250,.72);--gl-warm:#FFD27A;
   font-family:var(--ui);color:var(--gl-ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -78,9 +78,6 @@
 
 .gl-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;text-decoration:none;
   font:500 12px/1 Oxanium,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff}
-.gl-discord{height:40px;padding:0 16px 0 13px;gap:10px;font-size:11px;letter-spacing:.2em;color:rgba(244,246,250,.86)}
-.gl-discord:hover{border-color:rgba(255,255,255,.42);color:#fff}
-.gl-discord svg{flex:none;display:block}
 .gl-wm{font:800 19px/1 var(--display);letter-spacing:-.03em;color:#fff;text-transform:none}
 
 .gl-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -121,7 +118,6 @@ html:-webkit-full-screen .gl-fill{position:fixed;inset:0;z-index:2147483000;widt
 .dl-acts{display:grid;gap:10px;margin-top:16px}
 .dl-acts .gl-gold{height:60px;font-size:16px}
 .dl-acts .gl-clear{height:50px}
-.dl-under{display:flex;justify-content:center}
 /* (a 320px phone: the score to beat alone, so its label holds one line; the place and time are extra) */
 @media (max-width:359px){.dl-sub{display:none}}
 @media (min-width:900px){
@@ -129,7 +125,7 @@ html:-webkit-full-screen .gl-fill{position:fixed;inset:0;z-index:2147483000;widt
   .dl-bg .gl-art{height:100%;object-position:50% 50%}
   .dl-top{left:32px;right:32px;top:24px}
   .dl-col{max-width:none;margin:0;align-items:flex-end;justify-content:center;padding:96px 48px 32px}
-  .dl-card,.dl-under{width:460px}
+  .dl-card{width:460px}
   .dl-card{padding:30px 30px 28px;border-radius:28px}
   .dl-card .gl-shout{font-size:50px}
   .dl-card .gl-shout+.gl-shout{font-size:56px}
@@ -205,10 +201,6 @@ html:-webkit-full-screen .gl-fill{position:fixed;inset:0;z-index:2147483000;widt
 .dv-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
 .dv-quiet{display:inline-block;margin-top:14px;padding:6px 8px;background:none;border:0;cursor:pointer;text-decoration:none;font-size:10px}
 .dv-quiet:hover{color:#fff}
-.dv-foot{display:flex;justify-content:center}
-/* (under the frame on the flat page there is no art to frost: the pill is as solid as the sheet's card) */
-.dv-sheet .gl-discord{background-color:rgba(12,14,22,.94)}
-.dv-compact .dv-foot{display:none}
 .dv-start{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px;background:radial-gradient(ellipse at center,rgba(6,8,14,.12),rgba(6,8,14,.6))}
 .dv-start .gl-pill{width:auto;min-width:200px;height:58px;font-size:16px}
 .dv-start .gl-chip{display:block;height:auto;max-width:100%;box-sizing:border-box;padding:10px 18px;line-height:1.6;text-align:center}
@@ -231,7 +223,6 @@ html:-webkit-full-screen .gl-fill{position:fixed;inset:0;z-index:2147483000;widt
 .dv-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:14px;overflow:auto;background:rgba(6,8,14,.68);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .dv-modal.dv-in{position:absolute;z-index:6}
 .dv-modal .dv-card{width:min(420px,100%);padding:22px 20px 18px;text-align:left}
-.dv-modal .dv-under{display:flex;justify-content:center;margin-top:12px}
 .dv-x{position:absolute;right:10px;top:10px;padding:10px;background:none;border:0;cursor:pointer;font-size:10px}
 .dv-ttl{font-size:27px;line-height:31px;padding-right:56px}
 .dv-preview{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;margin-top:16px;border-radius:16px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 28px rgba(0,0,0,.4);background:#0B0B0F}

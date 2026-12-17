@@ -8,7 +8,7 @@ import { byName } from '@/lib/byline';
 import { pageMeta } from '../../../seo';
 import { mogCityStoryFor } from '../../../mog-city-mog';
 import { isMogCityEpisode } from '@/lib/storykit-mogcity';
-import { GlassFont } from '../../../discord-pill';
+import { GlassFont } from '../../../glass-font';
 import '../../../glass.css';
 
 export const dynamic = 'force-dynamic';

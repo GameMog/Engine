@@ -7,7 +7,7 @@ import { playerId } from '../../anon';
 import { cleanName, cleanMessage } from '@/lib/names';
 import { renderDareCard, cardBase64 } from '@/lib/dare-card';
 import type { DareView, Target } from '@/lib/dare';
-import { DiscordPill, GlassFont } from '../../discord-pill';
+import { GlassFont } from '../../glass-font';
 import { lastRun, dareEvent } from './play-frame';
 
 /**
@@ -178,7 +178,6 @@ export function ShareDare({ gameId, slug, title, parent = null, run, onClose }: 
             ? <input className="gl-field" readOnly value={made.url} aria-label="Dare link" onFocus={(e) => e.currentTarget.select()} />
             : <p className="dv-note" role="status">{note}</p>}
         </div>
-        <div className="dv-under"><DiscordPill /></div>
       </div>
     </div>,
     host,

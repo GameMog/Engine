@@ -701,16 +701,18 @@ runListsChecks(ok);
   ok('the hometown Mog check ran to the end', r.status === 0 && lines.length > 0, `${r.status} ${(r.stderr ?? '').slice(-400)}`);
 }
 
-console.log('\nOckams Inc. and Powered by WHY. (owner, 23 Nov 2026: back everywhere; GameMog Community removed)');
+console.log('\nNo "Powered by" line, no social icon, no copyright line (owner, 17 Dec 2026: "everywhere from gamemog.com mc.gamemog.com or any subpages")');
 {
   const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const LEGAL = new Set(['app/terms/page.tsx', 'app/privacy/page.tsx']); // (the two pages that must say who runs the site)
+  const NOT = /powered by|why\.com|ockams|all rights reserved|gamemog community|(?:discord\.(?:gg|com)|t\.me|x\.com|twitter\.com|github\.com)\/gamemog|discord\.gg\/|join the community/i;
   const hits: string[] = [];
-  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(tsx?|css|html|json|md)$/.test(f) && /gamemog community/i.test(readFileSync(p, 'utf8'))) hits.push(p); } };
-  for (const d of ['app', 'lib', 'public/storykit']) walk(d);
-  const h = readFileSync('app/header.tsx', 'utf8');
-  ok('the footer reads "© 2026 Ockams Inc." with "Powered by WHY." (why.com), and no "GameMog Community" on the site', !hits.length && h.includes('© 2026 Ockams Inc.') && /Powered by <a href="https:\/\/why\.com"/.test(h), hits.join(', '));
-  ok('Terms and Privacy name Ockams Inc. as the operator', ['app/terms/page.tsx', 'app/privacy/page.tsx'].every((f) => readFileSync(f, 'utf8').includes('operated by Ockams Inc.')));
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) { walk(p); continue; }
+    if (!/\.(tsx?|css|html|json|webmanifest|txt|xml)$/.test(f) || LEGAL.has(p)) continue; const m = NOT.exec(readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')); if (m) hits.push(`${p}: ${m[0]}`); } };
+  walk('app');
+  for (const f of readdirSync('public')) { const p = `public/${f}`; if (statSync(p).isFile() && /\.(html|json|webmanifest|txt|xml)$/.test(f)) { const m = NOT.exec(readFileSync(p, 'utf8')); if (m) hits.push(`${p}: ${m[0]}`); } }
+  ok('no page says "Powered by WHY.", shows a social icon or a copyright line', !hits.length, hits.join(', '));
+  ok('Terms and Privacy still say who runs the site', [...LEGAL].every((f) => readFileSync(f, 'utf8').includes('operated by Ockams Inc.')));
 }
 
 console.log(`\n${failures ? `${failures} FAILED` : 'all checks passed'}\n`);

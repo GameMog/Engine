@@ -4,7 +4,7 @@ import { PlayFrame, MC_ORIGIN } from '../g/[slug]/play-frame';
 import { playerId } from '../anon';
 import { cleanName, cleanMessage } from '@/lib/names';
 import { renderDareCard, cardBase64 } from '@/lib/dare-card';
-import { DiscordPill } from '../discord-pill';
+import { GlassFont } from '../glass-font';
 import type { WorldMode } from '@/lib/custom-game';
 import { StoryShow, storyPatch, type StoryWork } from './story-show';
 import { startStoryWork, type StoryDone } from './story-work';
@@ -1026,7 +1026,7 @@ function SendDare({ game, title, mode, parentTitle, name: name0, answering }: {
           <button type="button" className="gl-pill gl-clear" onClick={() => tap('copy')}>{said?.on === 'copy' ? said.text : 'Copy link'}</button>
           <a className="sd-go" href={`/g/${game.slug}`}>Go to your game</a>
         </section>
-        <DiscordPill />
+        <GlassFont />
       </div>
     </div>
   );

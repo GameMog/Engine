@@ -56,6 +56,6 @@ This repo is PUBLIC (GameMog/GameMog, MIT) and a push to `main` deploys producti
   - No music by default (`docs/PRODUCT.md`).
   - No FIFA, World Cup, UEFA or other competition marks; no real players, federation crests or sponsors.
   - Look-alikes get original names and no logos.
-- **Ockams Inc. and Powered by WHY.** (owner, 23 Nov 2026, reversing 18 Nov): the footer reads "© 2026 Ockams Inc. All rights reserved." with "Powered by WHY." (why.com); Terms and Privacy name Ockams Inc. as operator; never "GameMog Community". `npm run check` enforces it.
+- **No "Powered by", no social icons, no copyright line** (owner, 17 Dec 2026, replacing 23 Nov): no page of gamemog.com or mc.gamemog.com says "Powered by WHY.", shows a social icon or link of ours, or a "©" line of ours; the story credits end on the world's own title. Terms and Privacy still name who runs the site; never "GameMog Community". `npm run check` enforces it.
 - **If you cannot measure it, write NOT ASSESSED.** Never present an estimate as a measurement.
 - Owner decisions win. Confirm how you read a new rule in writing before building it, and record it in `docs/RULES.md`: the owner's words, what the code does, and the check that proves it.

@@ -1,5 +1,5 @@
 'use client';
-import { DiscordPill, GlassFont } from '../../discord-pill';
+import { GlassFont } from '../../glass-font';
 import type { DareView, Target } from '@/lib/dare';
 
 /**
@@ -13,7 +13,7 @@ import type { DareView, Target } from '@/lib/dare';
  *    "Race again". The community pill sits under the card, as on the other dare surfaces.
  *
  * Rendered only with a dare in context (app/g/[slug]/play-frame.tsx loads this file on demand), so every game page
- * without one is exactly as it was. The glass is app/glass.css (gl- and dv- classes, loaded with app/discord-pill.tsx).
+ * without one is exactly as it was. The glass is app/glass.css (gl- and dv- classes, loaded with app/glass-font.tsx).
  */
 
 /** What POST /api/dares/<id>/result answers (app/api/dares/[id]/result/route.ts). */
@@ -111,7 +111,6 @@ export function DareResult({ view, outcome, mode, compact, onAgain, onSendBack }
             ? <button type="button" className="gl-cap dv-quiet" onClick={onAgain}>{again}</button>
             : <button type="button" className="gl-cap dv-quiet" onClick={onSendBack}>Send it back</button>}
         </div>
-        <div className="dv-foot"><DiscordPill /></div>
       </div>
     </div>
   );

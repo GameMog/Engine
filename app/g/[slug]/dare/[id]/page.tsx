@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { dareView } from '@/lib/dare';
 import { PLATFORM } from '@/lib/byline';
 import { clip, pageMeta } from '../../../../seo';
-import { DiscordPill, GlassFont } from '../../../../discord-pill';
+import { GlassFont } from '../../../../glass-font';
 import { DarePlay, DareOpened } from './landing';
 import '../../../../glass.css';
 
@@ -95,7 +95,6 @@ export default async function DareLanding({ params }: Params) {
             {g.mog && <Link className="gl-pill gl-clear" href={`/mog/${g.slug}?dare=${d.id}`}>Mog it back</Link>}
           </div>
         </section>
-        <div className="dl-under"><DiscordPill /></div>
       </div>
     </main>
   );

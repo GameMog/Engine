@@ -427,9 +427,6 @@ table.bd td:nth-child(2){font-weight:600}
 .flegal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;padding-top:18px;padding-bottom:30px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
 .flegal nav{display:flex;gap:20px}
 .flegal a:hover{color:var(--ink);text-decoration:underline}
-.fsocial{display:flex;gap:10px;margin-top:16px}
-.fsocial a{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:var(--r-btn);color:var(--ink-2)}
-.fsocial a:hover{color:var(--ink);border-color:var(--ink)}
 
 /* ---------------------------------------------------------------- create -- */
 /* The idea first, in the wide column, with your character beside it; the
@@ -781,6 +778,3 @@ table.bd td:nth-child(2){font-weight:600}
   .sks-drive{grid-template-columns:minmax(0,1fr)}
   .sks-art{grid-template-columns:minmax(0,1fr) 110px;gap:10px}
 }
-
-.fbrand .fpowered{margin-top:6px;font-size:13px;line-height:18px}
-.fbrand .fpowered a,.fbrand .fpowered a:hover{display:inline;font-size:inherit;line-height:inherit;color:var(--ink);font-weight:700;text-decoration:none}

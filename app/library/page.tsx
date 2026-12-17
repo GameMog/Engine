@@ -43,7 +43,8 @@ export default function Library() {
             <ul style={{ margin: 0 }}>
               {a.sources.map((s) => (
                 <li key={s}>
-                  <a href={lib.sources[s].homepage}>{lib.sources[s].title}</a>, {lib.sources[s].author}. Licence:{' '}
+                  {/* (the owner's own work has no page to link to) */}
+                  {lib.sources[s].homepage ? <a href={lib.sources[s].homepage}>{lib.sources[s].title}</a> : lib.sources[s].title}, {lib.sources[s].author}. Licence:{' '}
                   <a href={lib.sources[s].licenseUrl}>{LICENCE[lib.sources[s].license] ?? lib.sources[s].license}</a>
                 </li>
               ))}

@@ -338,7 +338,13 @@ A build (Create or Mog) is one long request to `/api/generate`: the model writes
 |---|---|---|
 | "make this a community project not a company behind GameMog. scrub any mention of Ockams Inc anywhere on website, metadata or github and CHANGE To GameMog Community. Also delete \"Powered by WHY.\" anywhere and everywhere" | The footer reads "© 2026 GameMog Community"; the "Powered by WHY." line is gone. No company name appears on the site, its metadata, the README, the licence ("The GameMog authors") or the GitHub org/repo profile. | `npm run check` "no \"Ockams\" and no \"Powered by WHY.\" anywhere on the site" |
 
-## Ockams Inc. and Powered by WHY. (23 Nov 2026, replaces "Community project")
+## No "Powered by", no social icons, no copyright line (17 Dec 2026, replaces "Ockams Inc. and Powered by WHY.")
+
+| Owner's words | What the code does | Check |
+|---|---|---|
+| "Remove powered by WHY. all social icons and © 2026 Ockams Inc. All rights reserved. everywhere from gamemog.com mc.gamemog.com or any subpages, derivates or completely from website" | The footer keeps the wordmark, the Play, Make and Legal links and nothing else; the "Join the community" button is gone from the create page, the dare pages and the dare panels; the story credits roll ends on the world's own title. Terms and Privacy still name the operator. | `npm run check` (No "Powered by" line, no social icon, no copyright line) |
+
+## Ockams Inc. and Powered by WHY. (23 Nov 2026, replaces "Community project"; itself replaced on 17 Dec)
 
 | Owner's words | What the code does | Check |
 |---|---|---|
