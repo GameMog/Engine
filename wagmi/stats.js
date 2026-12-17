@@ -20,7 +20,7 @@
     let to = '';
     if (location.hostname === 'mc.gamemog.com') {
       if (navigator.webdriver) return;
-      if (['nointro', 'nogate', 'fight', 'fightrules', 'm1', 'm2', 'm3', 'm4', 'sandbox', 'debug', 'pursuit', 'police', 'thrusters'].some((k) => Q.has(k)) || Q.get('trailer') === 'only') return;
+      if (['nointro', 'nogate', 'movie', 'fight', 'fightrules', 'm1', 'm2', 'm3', 'm4', 'sandbox', 'debug', 'pursuit', 'police', 'thrusters'].some((k) => Q.has(k)) || Q.get('trailer') === 'only') return;
       to = 'https://gamemog.com';
     } else {
       const s = Q.get('statsto') || '';

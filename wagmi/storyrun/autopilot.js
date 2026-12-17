@@ -60,6 +60,8 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
   let on = true, stepKey = null, stepT = 0, jumped = false, lastProg = { t: 0, d: Infinity, x: 0, z: 0 }, fightT = 0, lastFin = 0, lastStrike = 0, mKey = null, mT = 0;
   const note = (what) => { log.push({ t: +(performance.now() / 1000).toFixed(1), what }); if (log.length > 80) log.shift(); };
   const inCar = () => cm.activeMode === 'car';
+  // (?movie, the story watched as a film: whatever puts him further along happens under a short dip to black, movie.js cut(); else at once, as ever)
+  const film = () => W.movie || null, cut = (fn) => { const f = film(); if (!f) return fn(); release(); f.cut(fn); };
   let steered = false; // (drivesOnly: the inputs are this assist's since the last drive)
   const release = () => { for (const k of ['forward', 'backward', 'left', 'right', 'boost']) cm.setTouchInput(k, 0); };
   const lenOf = (r) => { let L = 0; for (let i = 1; i < r.length; i++) L += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return L; };
@@ -152,7 +154,7 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     { const dd = gps?.dest, lk = dd ? `${Math.round(dd.x)},${Math.round(dd.z)}` : null; if (lk !== legKey) { legKey = lk; legT = t; jumped = false; lastProg = { t, d: Infinity, x: 0, z: 0 }; } }
     // (an authored scene, skipped after skipScenes s of it)
     if (W.cutscene) { cineT += frameDt; if (skipScenes > 0 && cineT > skipScenes && W.cineSkip?.()) { note(`skip scene ${d?.id || ''}`); cineT = 0; } } else cineT = 0;
-    if (!d || W.cutscene || W.directed) { release(); return; }
+    if (!d || W.cutscene || W.directed || film()?.dipping) { release(); return; }
     // (Hotel Week's favour driven for Doug (a favor step's verb 'drive', M03 round the block, M04 out of the chase): a drive
     // to its place like any other, hotelweek.js runs it as one; it was left standing at the kerb, the step never ending)
     const type = d.type === 'favor' && d.verb === 'drive' && d.to ? 'drive' : d.type;
@@ -306,11 +308,11 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     const dd = gps?.dest, straight = dd ? Math.hypot(x - dd.x, z - dd.z) : Infinity;
     // a long leg: on to its last 110 m
     if (!realPace && inCar() && !jumped && t - Math.max(stepT, legT) > jumpAfter && L > 250 && type !== 'tail' && type !== 'pursuit') { jumped = true; const q = fromEnd(r, 110); putCar(q.x, q.z, q.h); note(`jump ${Math.round(L)} m`); return; }
-    if (!inCar() && !jumped && t - stepT > 1.2 && L > 60 && !(realPace && type === 'stealth')) {
+    if (!inCar() && !jumped && t - stepT > 1.2 && L > (film() ? 90 : 60) && !(realPace && type === 'stealth')) {
       jumped = true;
       // (landing on his way, short of the end: the first spot back along the route a person can stand on)
       let q = null; for (let back = 12; back <= 40 && !q; back += 2) { const c = fromEnd(r, back); if (footOk(c.x, c.z)) q = c; }
-      if (q) { P.position.set(q.x, cm.getGroundHeight(q.x, q.z, 'person'), q.z); P.heading = q.h; note(`walk jump ${Math.round(L)} m`); } else note('walk jump: nowhere to stand near the end');
+      if (q) cut(() => { P.position.set(q.x, cm.getGroundHeight(q.x, q.z, 'person'), q.z); P.heading = q.h; note(`walk jump ${Math.round(L)} m`); }); else note('walk jump: nowhere to stand near the end');
       return;
     }
     // a world's tail (no ref): the route ends at the car being followed, so it is kept between the step's ring and its
@@ -360,8 +362,8 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     else if (t - lastProg.t > 5) {
       lastProg = { t, d: L, x, z };
       // (near the end: put down on it; else back on the road, or 40 m on along the route)
-      if (inCar() && (L < 45 || straight < 30)) { const q = fromEnd(r, 0.5); putCar(q.x, q.z, q.h); note('unstuck car: on the mark'); }
-      else if (inCar()) { const q = along(r, x, z, 40), q2 = along(r, x, z, 46); putCar(q.x, q.z, Math.atan2(q2.x - q.x, q2.z - q.z)); note('unstuck car: 40 m on'); }
+      if (inCar() && (L < 45 || straight < 30)) { const q = fromEnd(r, 0.5); cut(() => { putCar(q.x, q.z, q.h); note('unstuck car: on the mark'); }); }
+      else if (inCar()) { const q = along(r, x, z, 40), q2 = along(r, x, z, 46); cut(() => { putCar(q.x, q.z, Math.atan2(q2.x - q.x, q2.z - q.z)); note('unstuck car: 40 m on'); }); }
       else { const q = along(r, x, z, 6); if (hop(q.x, q.z, 'unstuck walk through a wall')) note('unstuck walk'); }
       return;
     }
@@ -372,7 +374,7 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
       else if (t - horseMv.t > 6 && L > 12) { horseMv = { t, x, z }; const q = along(r, x, z, 40), q2 = along(r, x, z, 46); putCar(q.x, q.z, Math.atan2(q2.x - q.x, q2.z - q.z)); note('unstuck horse: 40 m on'); return; }
     }
     // circling the mark (a heavy car overshoots, the route goes round the block, again): on the mark after 40 s close by
-    if (inCar() && t - legT > 40 && (L < 150 || straight < 60) && type !== 'tail' && type !== 'pursuit') { legT = t; const q = fromEnd(r, 0.5); putCar(q.x, q.z, q.h); note('circling: on the mark'); return; }
+    if (inCar() && t - legT > 40 && (L < 150 || straight < 60) && type !== 'tail' && type !== 'pursuit') { legT = t; const q = fromEnd(r, 0.5); cut(() => { putCar(q.x, q.z, q.h); note('circling: on the mark'); }); return; }
     const radius = d.radius || 8, near = L < (inCar() ? Math.max(2.5, radius * 0.5) : 1.2);
     const tgt = inCar() && L < 25 ? (() => { const q = fromEnd(r, 0); return { x: q.x, z: q.z }; })() : along(r, x, z, inCar() ? 9 + Math.abs(car.speed || 0) * 0.6 : 3);
     if (near) { release(); if (inCar() && car.speed > 0.5) cm.setTouchInput('backward', 0.7); return; }
@@ -479,8 +481,8 @@ export function startAutopilot(W, runner, { missionSecs = 240, onTimeout = null,
     if (((seenT > 7 && !realPace) || slowT > 2.5 || pinned) && t - chaseJumpT > 6) {
       chaseJumpT = t; seenT = 0; slowT = 0;
       const x = car.position.x, z = car.position.z, q = along(r, x, z, 140), q2 = along(r, x, z, 146);
-      putCar(q.x, q.z, Math.atan2(q2.x - q.x, q2.z - q.z)); car.speed = 12;
-      note(`chase: out of their sight (${pinned ? 'pinned' : slowT > 2.5 ? 'held up' : 'seen'})`);
+      const why = pinned ? 'pinned' : slowT > 2.5 ? 'held up' : 'seen'; cut(() => { putCar(q.x, q.z, Math.atan2(q2.x - q.x, q2.z - q.z)); car.speed = 12; });
+      note(`chase: out of their sight (${why})`);
       return true;
     }
     const x = car.position.x, z = car.position.z, tg = along(r, x, z, 10 + Math.abs(car.speed || 0) * 0.6);

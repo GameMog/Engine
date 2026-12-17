@@ -27,7 +27,7 @@ const PACK = new URLSearchParams(location.search).has('pack') ? await importRetr
 // the opening's own cover is up (storyrun/index.js takes #wg-precover away), so the city, the car and the play HUD are
 // not seen while the town and the story load: the audit's of1-00. With the gate, its title covers that time)
 { const q = new URLSearchParams(location.search), d = PACK?.ok ? PACK.def : null;
-  const opens = !!d && q.has('nogate') && !q.has('freedrive') && Array.isArray(d.opening?.shots) && d.opening.shots.length > 0 && q.get('opening') !== '0' && (q.get('opening') === '1' || (!q.get('mission') && !q.get('step') && (() => { try { const s = JSON.parse(localStorage.getItem(`mc.pack.${d.id}.v1`) || 'null'); return !(s && ((Array.isArray(s.done) && s.done.length) || s.resume)); } catch { return true; } })()));
+  const opens = !!d && q.has('nogate') && !q.has('freedrive') && Array.isArray(d.opening?.shots) && d.opening.shots.length > 0 && q.get('opening') !== '0' && (q.get('opening') === '1' || (!q.get('mission') && !q.get('step') && (() => { try { const s = JSON.parse(localStorage.getItem(`mc.pack.${d.id}${q.has('movie') ? '.movie' : ''}.v1`) || 'null'); return !(s && ((Array.isArray(s.done) && s.done.length) || s.resume)); } catch { return true; } })()));
   if (opens) { const c = document.createElement('div'); c.id = 'wg-precover'; c.style.cssText = 'position:fixed;inset:0;background:#000;z-index:2147483000;pointer-events:none'; document.body.appendChild(c); setTimeout(() => c.remove(), 60000); } }
 // (the hero's ride a horse, Ranger, in the car's place: a world whose car is { model: 'mogcity/horse' }, or ?horse (with
 // ?nointro: free roam on horseback). wagmi/horse; otherwise none of it is even imported, and HORSE is null)

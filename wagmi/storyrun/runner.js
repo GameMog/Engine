@@ -5884,13 +5884,15 @@ export function createRunner(ctx) {
           fails++;
           const step = def.steps[at.i];
           host.tell('mission-fail', { id: def.id, why: e.reason, step: step?.id || null, kind: step?.type || null, ...(e.reach ? { reach: e.reach } : {}) });
-          if (!e.sounded) sfx.play('failed');
+          if (!e.sounded && !W.movie) sfx.play('failed');
           // (a spot a player cannot reach is the story's to fix, never the drive's to retry: reach.js)
-          if (ctx.flags.autopilot && (ctx.flags.failStop || fails >= 3 || e.kind === 'timeout' || e.kind === 'place' || e.kind === 'reach')) return { how: 'fail', why: e.reason, ...(e.reach ? { reach: e.reach } : {}) };
+          // (a film, movie.js: never stopped here; below)
+          if (ctx.flags.autopilot && !W.movie && (ctx.flags.failStop || fails >= 3 || e.kind === 'timeout' || e.kind === 'place' || e.kind === 'reach')) return { how: 'fail', why: e.reason, ...(e.reach ? { reach: e.reach } : {}) };
           // (after a checkpoint, RETRY from it and RESTART from the mission's start, both offered (retryChoices); before
           // one, RETRY from the start. SS-5's only retry replayed 5 min to get back to its chase: the RC playtest, P3)
           const rc = retryChoices(at.cp);
-          const pick = ctx.flags.autoRetry ? (await new Promise((r) => setTimeout(r, 1200)), 'retry') : await ui.failed(e.reason, { skip: fails >= 3 || e.kind === 'place', ...(e.kind === 'place' ? { skipLabel: 'Skip: this part' } : {}), tip: e.tip || TIPS[e.kind === 'time' && car.noBoost ? 'timeSlow' : e.kind] || null, ...rc });
+          const pick = W.movie ? await W.movie.lost(e, def, at.i) // (a film: once more, and the second time on from the next step)
+            : ctx.flags.autoRetry ? (await new Promise((r) => setTimeout(r, 1200)), 'retry') : await ui.failed(e.reason, { skip: fails >= 3 || e.kind === 'place', ...(e.kind === 'place' ? { skipLabel: 'Skip: this part' } : {}), tip: e.tip || TIPS[e.kind === 'time' && car.noBoost ? 'timeSlow' : e.kind] || null, ...rc });
           if (pick === 'quit') return { how: 'quit' };
           if (pick === 'restart') { cp = null; host.tell('mission-restart', { id: def.id }); continue; }
           // (a start place that failed fails before step 0 runs (M.live is set only after it): Skip then plays step 0, never

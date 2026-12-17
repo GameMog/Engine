@@ -88,7 +88,7 @@ export async function install(W) {
   // before the world is dressed and the boot veil goes, so the city, the car and the play HUD are not seen while the
   // story loads (4-7 s: the audit's of1-00, the play HUD and the car before OF-1's opening). The choice opensNow()
   // makes below, made early from the address and the save; a start that turns out not to open takes it down there)
-  const coverEarly = Q.has('nogate') && !Q.has('freedrive') && Array.isArray(def.opening?.shots) && def.opening.shots.length > 0 && Q.get('opening') !== '0' && (Q.get('opening') === '1' || (!Q.get('mission') && !Q.get('step') && (() => { try { const s = JSON.parse(localStorage.getItem(`mc.pack.${def.id}.v1`) || 'null'); return !(s && ((Array.isArray(s.done) && s.done.length) || s.resume)); } catch { return true; } })()));
+  const coverEarly = Q.has('nogate') && !Q.has('freedrive') && Array.isArray(def.opening?.shots) && def.opening.shots.length > 0 && Q.get('opening') !== '0' && (Q.get('opening') === '1' || (!Q.get('mission') && !Q.get('step') && (() => { try { const s = JSON.parse(localStorage.getItem(`mc.pack.${def.id}${Q.has('movie') ? '.movie' : ''}.v1`) || 'null'); return !(s && ((Array.isArray(s.done) && s.done.length) || s.resume)); } catch { return true; } })()));
   if (coverEarly) { W.cutscene = true; ui.cine(true); ui.fade(1, 0); }
   // (game.js's black from the first frame: the story's own cover has it now)
   requestAnimationFrame(() => document.getElementById('wg-precover')?.remove());
@@ -128,7 +128,7 @@ export async function install(W) {
   // (a world's film score, only when its pack has one: wagmi/audio/score.js)
   if (def.score) try { (await importRetry(() => import('../audio/score.js'))).installScore(W, def, { asset: (u) => world.asset(u) }); } catch (e) { console.warn('[storyrun] score', e); }
   // the save, per world (never Mog City's own)
-  const KEY = `mc.pack.${def.id}.v1`;
+  const KEY = `mc.pack.${def.id}${Q.has('movie') ? '.movie' : ''}.v1`; // (the story watched as a film keeps its own place: movie.js)
   // (`resume`: the mission he was in and its last checkpoint, for Continue: { id, cp } (runner.js snapshot))
   const save = (() => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.done)) return { done: Object.fromEntries(s.done.map((id) => [id, true])), meters: s.meters || {}, flags: s.flags || {}, resume: s.resume && typeof s.resume.id === 'string' ? s.resume : null, medals: s.medals && typeof s.medals === 'object' && !Array.isArray(s.medals) ? s.medals : {}, ...(s.campaign && typeof s.campaign === 'object' && !Array.isArray(s.campaign) ? { campaign: s.campaign } : {}) }; } catch {} return { done: {}, meters: {}, flags: {}, resume: null, medals: {} }; })();
   const writeSave = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, done: Object.keys(save.done), meters: save.meters, flags: save.flags, resume: save.resume, medals: save.medals, ...(save.campaign ? { campaign: { ...save.campaign, ...(W.hwClock ? { T: W.hwClock.T } : {}) } } : {}), at: Date.now() })); } catch {} };
@@ -255,10 +255,13 @@ export async function install(W) {
   // (a world that says no time at all, in its dressing or its first mission, is in daylight)
   const firstTime = (() => { const first = order[0]?.def; return first?.time || order[0]?.act?.timeline?.[first?.id]?.time || def.dressing?.time || (def.dressing ? 'day' : null); })();
   { const T = HOURS, id = firstTime; try { if (id) W.app.selectTime(T[id] || id); } catch {} }
+  // (?movie: the story plays itself, like a film, and begins again after the credits: movie.js)
+  const movie = Q.has('movie') ? (await importRetry(() => import('./movie.js'))).createMovie(W, { ui, sfx, def, key: KEY }) : null;
   const gate = Q.has('nogate') ? null : ui.gate({ when: () => W.app.ready, onStart: () => { W.audio?.unlock?.(); sfx.unlock(); }, fine: 'Community entertainment project. Have fun!',
     // (a Hometown town: its map data credited on the title, OSMF's startup screen for a game, cities/pkg/js/pkg-hud.js)
     credit: () => (window.NYC?.PKG ? (window.NYC.PKG_CREDIT ? `Map data ${window.NYC.PKG_CREDIT.short}` : null) : '') });
   if (!gate) ui.bootOff();
+  movie?.startGate();
   for (let i = 0; i < 600 && !W.app.ready; i++) await sleep(100);
   // (C4.4, the owner: "there is always a delay or stutter when Det. Doug appears": a body's first build (its clips fitted to
   // its rig, pose-fix.js, ~0.5 s) and its materials' first shaders (~0.5 s) ran on the frame he came on. The world's `warm`
@@ -309,7 +312,7 @@ export async function install(W) {
   // opening() takes it down on its first shot)
   if (opens) { W.cutscene = true; ui.cine(true); ui.fade(1, gate ? 0.35 : 0); }
   else if (coverEarly) { W.cutscene = false; ui.cine(false); ui.fade(0, 0.4); }
-  if (Q.has('nogate')) sfx.unlock?.();
+  if (Q.has('nogate')) { sfx.unlock?.(); movie?.unlock(); }
   // (jh-drive round 2) &freedrive: the world as built (its town, its car, its hero, its time of day) with no story: no
   // opening, no mission, free roam from behind the wheel, for driving and handling tests (SJ, Colter Land, SF 2040)
   if (Q.has('freedrive')) {
@@ -334,11 +337,12 @@ export async function install(W) {
       missionSecs: +(Q.get('missionsecs') || (driveAssist ? 100000 : 240)), skipScenes: +(Q.get('skipscenes') || 0), realPace: Q.has('realpace'), fair: Q.has('fair'),
       onTimeout: (m, d, i) => { tell('mission-fail', { id: m.id, why: `The test drive timed out at step ${i + 1} (${d?.type}${d?.id ? ' ' + d.id : ''}).`, step: d?.id || null, kind: d?.type || null, timeout: true }); runner.M?.fail?.({ reason: `The test drive timed out at step ${i + 1} (${d?.type}).` }); },
       // (the autopilot could finish a step only as no player could: through a wall, from inside a building; reach.js)
-      onUnreachable: (info) => runner.unreachable(info),
+      onUnreachable: (info) => (movie ? movie.note(`out of reach: ${info?.why}`) : runner.unreachable(info)),
       reach: runner.reach,
     });
     W.storyrun.autopilot = autopilot;
   }
+  movie?.attach(runner, order);
 
   // the key art (?keyart=1, a test drive): one frame of the first drive, the HUD hidden, a wide and a square JPEG
   if (Q.has('keyart')) keyArt(W, runner).then((art) => { if (art) { W.storyrun.keyart = { wide: art.wide.slice(0), square: art.square.slice(0) }; tell('keyart', art, [art.wide, art.square]); } else tell('keyart', { wide: null, square: null, why: 'no frame' }); });
@@ -356,6 +360,7 @@ export async function install(W) {
     // between missions: free roam, the next one's start marked with its giver's letter (not before the first, nor in a
     // test drive's fast flow)
     // (Hotel Week: his own car back for free roam if a driven ride left it out of sight, hw-drive.js)
+    if (!first && movie) { await movie.chapter(m); return; } // (a film: the next chapter on a page of its own, behind its card)
     if (!first && W.hwFreeCar) await W.hwFreeCar();
     if (!first && !flags.flowFast) await between(m);
     first = false;
@@ -411,12 +416,14 @@ export async function install(W) {
       // said (Colter Land's WR-1 and RD-2 under ?autopilot=1, 16 Nov). Its MISSION FAILED and why, the drive let go;
       // Retry plays the mission again, Skip the next one, Quit is free roam. A framing GameMog has its mission-end)
       autopilot?.stop();
+      if (movie) { await movie.again(m.id, r.why || 'lost'); return; }
       const pick = await ui.failed(r.why || 'The test drive stopped here.', { skip: k + 1 < order.length, retryLabel: 'Retry: the mission again', skipLabel: 'Skip: the next mission', quitLabel: 'Quit: free roam' });
       if (pick === 'retry') continue;
       if (pick === 'skip') { k++; first = true; continue; }
       break;
     } else {
       tell('mission-end', { id: m.id, how: 'quit' });
+      if (movie) { await movie.again(m.id, 'an error in a step'); return; }
       // (quit: free roam, the mission's start marked again)
       first = false;
     }
@@ -457,6 +464,7 @@ export async function install(W) {
       tell('coda', { id: def.id });
       try { W.app.selectTime('midday'); } catch {}
     }
+    if (movie) { await movie.end(); return; }
     ui.objective(['Free roam. ', { 'Esc': 'yellow' }, ' for Mission select.'], 8);
   }
   autopilot?.stop();

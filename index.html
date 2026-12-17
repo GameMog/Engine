@@ -53,6 +53,13 @@
     })();
   </script>
   <script>
+    // ?movie=1: the story plays itself, like a film (wagmi/storyrun/movie.js), on the test drive's switches at a player's pace: put into the
+    // address here, before anything reads it
+    (() => { const q = new URLSearchParams(location.search); if (!q.has('movie') || q.has('autopilot')) return; for (const [k, v] of [['autopilot', '1'], ['realpace', '1'], ['autocontinue', '1'], ['autochime', '1'], ['autochoose', '0'], ['missionsecs', '100000'], ['pace', '31']]) q.set(k, v); q.delete('host'); q.delete('game');
+      // (in the watch page, watch/: the click was given there; the parts that ask the browser for one are told so)
+      try { if (q.has('shell') && window.parent !== window && window.parent.navigator.userActivation?.hasBeenActive) Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { hasBeenActive: true, isActive: false } }); } catch {} try { history.replaceState(null, '', location.pathname + '?' + q + location.hash); } catch {} })();
+  </script>
+  <script>
     // Which city this page plays, read from the address once, here: ?city=sf is San Francisco (cities/sf: Slop San
     // Francisco, by Kamil (@unable0_) and Mr.doob, MIT; its own scripts and data, the shared engine modules from js/),
     // anything else New York, exactly as before. One city a page: another city is another page load. The title below

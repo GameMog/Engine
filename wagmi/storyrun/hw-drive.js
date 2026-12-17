@@ -551,9 +551,10 @@ export function createHwDrive(R) {
         // own friend, the rest lose three seconds over whose fault it was, and he is off again. The third time is caught)
         // (a lone one has no friend to be hit by: he has him, says what he wants and lets him go, five seconds' start, twice; in the story's
         // first drive as often as it takes: the full-length test of 17 Dec, a first player behind a red light lost the game's first ride)
-        const chances = R.M()?.def?.id === W.pack?.def?.missions?.[0]?.id ? 99 : 2;
+        const chances = W.movie || R.M()?.def?.id === W.pack?.def?.missions?.[0]?.id ? 99 : 2; // (and in a film, movie.js, always)
         chase?.on?.('caught', () => {
           const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < chances ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script && !P.keep).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
+          if (W.movie && (!near.length || (near.length < 2 && quarryModel))) { boxed++; chase.calm = chase.t + 5; chase.caughtT = 0; chase.caughtSent = false; return; } // (a film: he gets away)
           if (!near.length || (near.length < 2 && quarryModel)) { caught = true; return; }
           if (near.length < 2) { boxed++; chase.calm = chase.t + 5; chase.caughtT = 0; chase.caughtSent = false; R.juice?.alert?.(R.tokens(d.why || String(d.chaser)), { sub: boxed >= chances ? 'Last chance. Go.' : 'Go. Go. Go.', tone: 'red', sting: 'up', jolt: 0.4 }); R.M()?.log.push(['hw-chase', 'let-go', boxed]); return; }
           boxed++; chase.calm = chase.t + 3; chase.caughtT = 0; chase.caughtSent = false; chase.wreck(near[0].i); near[0].vx += (near[0].x - car.position.x) * 1.6; near[0].vz += (near[0].z - car.position.z) * 1.6;

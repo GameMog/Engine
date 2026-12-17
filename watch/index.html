@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goonstown: watch the story</title>
+<meta name="description" content="The whole story of Goonstown, played for you like a film.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0710">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Inter:wght@500;600&display=block">
+<style>
+:root { color-scheme: dark; --ink: #fff; --soft: #c9bfd2; --pink: #ff8ac9; --violet: #9a5cff; --dark: #0b0710; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; color: var(--ink); overflow: hidden; font: 500 16px/1.5 Inter, system-ui, sans-serif; }
+#stage, #stage iframe, #shield, #card, #card .art { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+#stage iframe { background: #000; }
+#shield { z-index: 2; }
+body.idle #shield, body.idle { cursor: none; }
+#card { z-index: 3; background: #000; opacity: 1; transition: opacity .6s; display: grid; }
+#card.off { opacity: 0; pointer-events: none; }
+#card .art { background: #000 center / cover no-repeat; opacity: 0; transition: opacity .8s; }
+#card.title .art { opacity: 1; }
+#card.title .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 2, 10, .88), rgba(5, 2, 10, .5) 30%, rgba(5, 2, 10, 0) 52%), linear-gradient(0deg, rgba(5, 2, 10, .6), rgba(5, 2, 10, 0) 24%); }
+#card .in, #card .chap { position: relative; padding: clamp(24px, 5vw, 72px); max-width: 760px; }
+#card .in { display: none; align-self: start; padding-top: clamp(20px, 3.4vw, 52px); } #card.title .in { display: block; } #card.title .chap { display: none; }
+#card .chap { align-self: center; justify-self: center; text-align: center; }
+.kick, .act { font: 600 clamp(15px, 1.5vw, 20px)/1.2 "Barlow Condensed", sans-serif; letter-spacing: .12em; color: var(--pink); }
+h1 { font: italic 800 clamp(56px, 8.4vw, 132px)/.88 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.01em; margin: 6px 0 14px; background: linear-gradient(#fff, #d9c8ff 42%, var(--violet) 58%, #5a2bd0); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; }
+h2 { font: italic 800 clamp(42px, 6vw, 92px)/.95 "Barlow Condensed", Impact, sans-serif; margin: 10px 0 14px; text-wrap: balance; }
+.in p.sub { max-width: 46ch; color: #efe8f6; font-size: clamp(16px, 1.3vw, 19px); }
+.chap .n { color: var(--soft); }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+button { appearance: none; border: 0; font: 600 16px/1 Inter, system-ui, sans-serif; color: var(--ink); background: rgba(24, 16, 34, .82); border-radius: 999px; padding: 14px 20px; min-height: 48px; cursor: pointer; }
+button:hover, button:focus-visible { background: var(--pink); color: #1d0f19; outline: none; }
+button.big { background: var(--pink); color: #1d0f19; font-size: 19px; padding: 18px 34px; } button.big:hover, button.big:focus-visible { background: #fff; }
+.load { width: min(280px, 60vw); height: 3px; margin: 26px auto 0; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.load i { display: block; height: 100%; width: 0; background: var(--pink); transition: width .5s linear; }
+#bar { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; padding: 60px max(18px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: linear-gradient(0deg, rgba(0, 0, 0, .78), rgba(0, 0, 0, 0)); opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+body.awake #bar, body.need #bar { opacity: 1; transform: none; pointer-events: auto; }
+body.need:not(.awake) #bar { background: none; } body.need:not(.awake) #bar > :not(#snd) { visibility: hidden; }
+body:not(.on) #bar { display: none; }
+#now { flex: 1 1 180px; min-width: 0; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px #000; }
+#now b { font-weight: 600; } #now span { color: var(--soft); margin-right: 8px; }
+#bar button.lit { background: var(--pink); color: #1d0f19; }
+#list { position: fixed; z-index: 6; right: 18px; bottom: 86px; width: min(380px, calc(100vw - 36px)); max-height: min(70vh, 640px); overflow: auto; background: rgba(14, 9, 21, .96); border-radius: 18px; padding: 10px; display: none; }
+#list.on { display: block; } #list h3 { font: 600 15px/1.2 "Barlow Condensed", sans-serif; letter-spacing: .1em; color: var(--pink); padding: 14px 12px 6px; }
+#list button { display: flex; gap: 12px; width: 100%; text-align: left; border-radius: 10px; background: none; padding: 12px; font-weight: 500; } #list button span { color: var(--soft); min-width: 22px; } #list button:hover, #list button:focus-visible, #list button.cur { background: rgba(255, 138, 201, .2); color: #fff; }
+#wait { position: fixed; z-index: 2; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .5s; font: italic 800 clamp(26px, 3vw, 44px)/1 "Barlow Condensed", Impact, sans-serif; color: #cbb6ff; } #wait.on { opacity: .55; } #wait.on span { animation: breathe 2.4s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .35; } }
+#paused { position: fixed; z-index: 4; inset: 0; display: none; place-items: center; font: italic 800 clamp(40px, 6vw, 84px)/1 "Barlow Condensed", Impact, sans-serif; text-shadow: 0 2px 20px #000; pointer-events: none; } body.held #paused { display: grid; }
+@media (max-width: 720px) { #bar #play { display: none; } button { padding: 12px 14px; } #now { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="shield"></div>
+<div id="wait" aria-hidden="true"><span>GOONSTOWN</span></div>
+<div id="paused">Paused</div>
+<section id="card" class="title" aria-live="polite">
+  <div class="art" id="art"></div>
+  <div class="in">
+    <p class="kick">YAY AREA, CA</p>
+    <h1>GOONSTOWN</h1>
+    <p class="sub" id="sub">The whole story, played for you. Sit back for about 2 hours 50 minutes; then it begins again.</p>
+    <div class="go"><button type="button" class="big" id="go">Watch</button><button type="button" id="top" hidden>From the beginning</button></div>
+  </div>
+  <div class="chap"><p class="act" id="act"></p><h2 id="ttl"></h2><p class="n" id="num"></p><div class="load"><i id="fill"></i></div></div>
+</section>
+<div id="bar" role="toolbar" aria-label="Film">
+  <button type="button" id="hold">Pause</button>
+  <p id="now"></p>
+  <button type="button" id="snd">Sound on</button>
+  <button type="button" id="subs">Subtitles</button>
+  <button type="button" id="chapters" aria-expanded="false">Chapters</button>
+  <button type="button" id="full">Full screen</button>
+  <button type="button" id="play">Play it yourself</button>
+</div>
+<nav id="list" aria-label="Chapters"></nav>
+<script>
+// The watch page: a story of the game seen like a film. It holds what has to outlive a chapter (the click that gives the sound, the full screen, the screen kept awake, the chapter
+// cards) and shows the game in a frame of its own, one page a chapter: wagmi/storyrun/movie.js in there plays it and tells this page how it is getting on (window.mcWatch.on).
+// ?g=<game's address on gamemog.com> (goonstown); ?pack=<world.json> on this origin (tests); &auto starts at once; &x=<more switches for the game>
+(() => {
+  const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), G = (Q.get('g') || 'goonstown').replace(/[^a-z0-9-]/g, ''), B = document.body, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LS = { get(k, d = null) { try { return JSON.parse(localStorage.getItem('mc.watch.' + G + '.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mc.watch.' + G + '.' + k, JSON.stringify(v)); } catch {} } };
+  const S = { pack: null, frame: null, order: LS.get('order', []), key: LS.get('key', 'mc.pack.hotel-week.movie.v1'), cur: null, state: 'title', since: performance.now(), beat: 0, same: '', sameT: 0, tries: {}, started: false, held: false, mute: false, subs: LS.get('subs', false), sound: false, loops: 0 };
+  const game = () => { try { return S.frame?.contentWindow?.WAGMI || null; } catch { return null; } }, log = (...a) => { (window.__watch ||= []).push([Math.round(performance.now() / 1000), ...a]); console.info('[watch]', ...a); };
+  const saved = () => { try { return JSON.parse(localStorage.getItem(S.key) || 'null') || { v: 1, done: [] }; } catch { return { v: 1, done: [] }; } }, keep = (s) => { try { s ? localStorage.setItem(S.key, JSON.stringify({ ...s, resume: null, at: Date.now() })) : localStorage.removeItem(S.key); } catch {} };
+  const nextId = () => { const d = new Set(saved().done || []); return S.order.find((o) => !d.has(o.id))?.id || S.order[0]?.id || null; }, at = (id) => S.order.findIndex((o) => o.id === id);
+
+  // ---- which story: the game's own address on gamemog.com leads back here with the story in it; read there, the frame taken away again before it loads anything ----
+  async function packOf() {
+    const own = Q.get('pack'); if (own) return own; const hit = (() => { try { return sessionStorage.getItem('mc.watch.pack.' + G); } catch { return null; } })(); if (hit) return hit;
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:2px;height:2px;left:-9px;top:-9px;border:0'; f.setAttribute('aria-hidden', 'true'); f.src = `https://gamemog.com/g/${G}/play`; document.body.appendChild(f);
+    let p = null; for (let i = 0; i < 240 && !p; i++) { await sleep(50); try { p = new URLSearchParams(f.contentWindow.location.search).get('pack'); } catch {} } f.remove();
+    if (p) { LS.set('pack', p); try { sessionStorage.setItem('mc.watch.pack.' + G, p); } catch {} } return p || LS.get('pack');
+  }
+  // (its picture for the title, its chapters' names before the game has told them)
+  async function dress(pack) { try { const u = new URL(pack, location.href), w = await (await fetch(u.href)).json(), a = w.titleArt || {}, tall = innerHeight > innerWidth * 1.1, src = tall ? a.port || a.land : a.land; if (src) $('art').style.backgroundImage = `url("${new URL(src, u).href}")`;
+    const acts = w.acts || [], by = new Map((w.missions || []).map((m) => [m.id, m])), o = []; for (const x of acts) for (const id of x.order || []) if (by.has(id)) o.push({ id, title: by.get(id).title, act: x.name || '' }); if (o.length) { S.order = o; LS.set('order', o); } S.key = `mc.pack.${w.id}.movie.v1`; LS.set('key', S.key); } catch (e) { log('story', String(e)); } list(); greet(); }
+  function greet() { const n = at(nextId()), d = (saved().done || []).length; if (S.started || !d || n <= 0) return; $('go').textContent = `Go on: ${S.order[n].title}`; $('top').hidden = false; }
+
+  // ---- the cards ----
+  function card(kind, id) { const c = $('card'); c.classList.toggle('title', kind === 'title'); if (kind === 'chapter') { const i = at(id), o = S.order[i]; $('act').textContent = o?.act || ''; $('ttl').textContent = o?.title || ''; $('num').textContent = i >= 0 ? `Chapter ${i + 1} of ${S.order.length}` : ''; $('fill').style.width = '4%'; } c.classList.remove('off'); S.cardAt = performance.now(); }
+  async function uncover() { const left = 2600 - (performance.now() - (S.cardAt || 0)); if (left > 0) await sleep(left); $('fill').style.width = '100%'; await sleep(250); $('card').classList.add('off'); }
+
+  // ---- a chapter: the game loaded afresh behind its card ----
+  function load(why) {
+    const id = nextId(); S.cur = id; S.state = 'loading'; S.since = performance.now(); S.beat = performance.now(); S.same = ''; log('load', id, why || '');
+    if (!(S.loops === 0 && !S.started2)) card(at(id) === 0 ? 'title' : 'chapter', id); S.started2 = true; $('go').closest('.go').style.visibility = 'hidden'; $('sub').textContent = at(id) === 0 ? 'The film is loading.' : $('sub').textContent;
+    const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock'; f.title = 'Goonstown'; f.tabIndex = -1; f.inert = true; f.src = `/?city=sf&pack=${encodeURIComponent(S.pack)}&movie=1&shell=1&nogate${Q.get('x') || ''}`; S.frame = f; $('stage').replaceChildren(f);
+  }
+  const again = (why, hard) => { const id = S.cur || nextId(), n = (S.tries[id] = (S.tries[id] || 0) + 1); log('again', id, why, n); if (n >= 3 || hard) { const s = saved(); s.done = [...new Set([...(s.done || []), id])]; keep(s); S.tries[id] = 0; } load(why); };
+
+  // ---- told by the game ----
+  window.mcWatch = { on(type, d) { S.beat = performance.now(); if (d?.key) S.key = d.key;
+    if (type === 'order' && d.order?.length) { S.order = d.order; LS.set('order', d.order); LS.set('key', S.key); list(); }
+    else if (type === 'picture') { if (S.state === 'loading') { S.state = 'playing'; S.since = performance.now(); apply(); uncover(); log('picture', d.id, Math.round(performance.now() / 1000)); } }
+    else if (type === 'beat') { if (d.id) S.cur = d.id; S.sound = !!d.sound; const k = [d.id, d.i, d.line, d.at].join(); if (k !== S.same) { S.same = k; S.sameT = performance.now(); } now(d); }
+    else if (type === 'dark') $('wait').classList.toggle('on', !!d.on && S.state === 'playing');
+    else if (type === 'done') { S.tries[d.id] = 0; setTimeout(() => load('next'), 450); const n = d.next || nextId(); card('chapter', n); }
+    else if (type === 'again') setTimeout(() => again(d.why), 450);
+    else if (type === 'end') { S.loops++; keep(null); log('the end', S.loops); $('sub').textContent = 'The end. It begins again in a moment.'; card('title'); setTimeout(() => load('from the top'), 9000); } }, state: S };
+
+  // ---- the watch over it: a frame that says nothing, or a start that never shows a picture, is loaded again; offline: tried until the page answers ----
+  setInterval(async () => { if (!S.started || document.hidden || S.held || S.busy) { S.beat = performance.now(); return; } const t = performance.now(), quiet = (t - S.beat) / 1000, age = (t - S.since) / 1000;
+    if (S.state === 'loading') $('fill').style.width = `${Math.min(94, 4 + age * 3.2)}%`;
+    const bad = S.state === 'loading' ? (age > 200 ? 'no picture' : null) : quiet > 45 ? 'no word from the game' : (t - S.sameT) / 1000 > 240 && S.same ? 'nothing moves' : null; if (!bad) return;
+    S.busy = true; for (;;) { try { const r = await fetch('/?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); if (r.ok) break; } catch {} card('chapter', S.cur); $('num').textContent = 'Waiting for the connection'; await sleep(15000); } S.busy = false; again(bad); }, 1000);
+
+  // ---- the bar ----
+  function now(d) { const i = at(d.id || S.cur); $('now').innerHTML = ''; if (i >= 0) { const s = document.createElement('span'), b = document.createElement('b'); s.textContent = `${i + 1} of ${S.order.length}`; b.textContent = S.order[i].title; $('now').append(s, b); } B.classList.toggle('need', S.state === 'playing' && !S.sound && !S.mute); $('snd').textContent = !S.sound && !S.mute ? 'Click for sound' : S.mute ? 'Sound off' : 'Sound on'; for (const b of $('list').querySelectorAll('button')) b.classList.toggle('cur', b.dataset.id === (d.id || S.cur)); }
+  function apply() { const g = game(); try { g?.movie?.subs(S.subs); g?.audio?.volume?.(S.mute ? 0 : 1); } catch {} $('subs').classList.toggle('lit', !!S.subs); }
+  function list() { const L = $('list'); L.textContent = ''; let act = null; S.order.forEach((o, i) => { if (o.act !== act) { act = o.act; const h = document.createElement('h3'); h.textContent = act; L.append(h); } const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.dataset.id = o.id; s.textContent = i + 1; b.append(s, o.title); b.onclick = () => jump(o.id); L.append(b); }); }
+  function jump(id) { const i = at(id); if (i < 0) return; const s = i ? { ...saved(), done: S.order.slice(0, i).map((o) => o.id) } : null; keep(s); $('list').classList.remove('on'); hold(false); S.tries = {}; if (!S.started) return begin(); S.loops = S.loops || 0; S.started2 = true; load('chosen'); }
+  function hold(on) { S.held = on; B.classList.toggle('held', on); $('hold').textContent = on ? 'Go on' : 'Pause'; try { game()?.movie?.hold(on); } catch {} }
+  const full = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch {} };
+  $('hold').onclick = () => hold(!S.held); $('full').onclick = full; $('subs').onclick = () => { S.subs = !S.subs; LS.set('subs', S.subs); apply(); };
+  $('snd').onclick = () => { const g = game(); if (!S.sound) { try { g?.movie?.unlock(); } catch {} } else { S.mute = !S.mute; apply(); } now({}); };
+  $('chapters').onclick = () => { const on = $('list').classList.toggle('on'); $('chapters').setAttribute('aria-expanded', on); };
+  $('play').onclick = () => { location.href = G === 'goonstown' ? 'https://goonstown.com/' : `https://gamemog.com/g/${G}`; };
+  let t0 = 0; const wake = () => { B.classList.add('awake'); B.classList.remove('idle'); clearTimeout(t0); t0 = setTimeout(() => { if ($('list').classList.contains('on') || S.held) return wake(); B.classList.remove('awake'); B.classList.add('idle'); }, 2800); };
+  for (const e of ['mousemove', 'pointerdown', 'touchstart', 'keydown']) addEventListener(e, (x) => { if (x.type === 'mousemove' && !x.movementX && !x.movementY) return; wake(); if (x.type !== 'mousemove' && S.started && !S.sound) try { game()?.movie?.unlock(); } catch {} }, { passive: true });
+  $('shield').addEventListener('click', () => { $('list').classList.remove('on'); }); $('shield').addEventListener('dblclick', full);
+  addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (!S.started) { if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); begin(); } } return; }
+    if (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); hold(!S.held); } else if (e.code === 'KeyF') full(); else if (e.code === 'KeyS') $('subs').click(); else if (e.code === 'KeyM') $('snd').click(); else if (e.code === 'KeyN') { const n = S.order[at(S.cur) + 1]; jump(n ? n.id : S.order[0]?.id); } });
+
+  // ---- the screen kept awake; a hidden tab holds the film ----
+  const awake = () => { try { if (!document.hidden) navigator.wakeLock?.request?.('screen').catch(() => {}); } catch {} };
+  document.addEventListener('visibilitychange', () => { awake(); if (!S.held) try { game()?.movie?.hold(document.hidden); } catch {} });
+
+  // ---- the start: a click, or by itself after a while ----
+  async function begin(top) { if (S.started) return; if (!S.pack) { $('go').textContent = 'One moment'; for (let i = 0; i < 150 && !S.pack; i++) await sleep(100); if (!S.pack) { $('go').textContent = 'Try again'; $('sub').textContent = 'The story cannot be reached right now.'; boot(); return; } } if (S.started) return; S.started = true; if (top) keep(null); B.classList.add('on'); awake(); wake(); if (at(nextId()) > 0) card('chapter', nextId()); load('start'); }
+  $('go').onclick = () => begin(); $('top').onclick = () => begin(true);
+  async function boot() { const p = await packOf(); if (!p) return; S.pack = p; dress(p); }
+  boot(); if (Q.has('auto')) { (async () => { for (let i = 0; i < 200 && !S.pack; i++) await sleep(100); begin(); })(); } else setTimeout(() => begin(), 25000);
+})();
+</script>
+</body>
+</html>
