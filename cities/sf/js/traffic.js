@@ -113,7 +113,10 @@ const sfStreet = () => (!window.NYC.PKG && FMD && window.NYC.StreetMirror?.wante
 const SF_MIX = { taxi: 15, sedan10: 17, suv10: 12, suv20: 7, hatch11: 9, minivan20: 6, sport99: 8, gt83: 6, muscle69: 5, sedan80: 6, van92: 7, box95: 4, pickup20: 5 };
 // (the sports cars' paint: bright and dark show colours)
 const SPORTS_PAINTS = [0xb3121a, 0xf2c230, 0xf08a1c, 0x2f63b8, 0x111214, 0xe4e4e0, 0xd8dade, 0x1c8a8c, 0x1f6b3a, 0x7a1e22, 0x6a2fb8, 0x1d3b6c];
-const makeFleet = () => {
+// (made here for a town, known as this file loads; again by createTrafficSystem for San Francisco's streets: fleetMaker)
+let fleetMaker = null;
+let FLEET = (function make() {
+  fleetMaker = make;
   const P = window.NYC.PKG || SF_STREET;
   if (!P) return null;
   const name = String(P.name || ''), state = (name.match(/,\s*([A-Z]{2})\s*$/) || [])[1] || '';
@@ -168,8 +171,7 @@ const makeFleet = () => {
     return list[Math.floor(rnd() * list.length)];
   };
   return { id: P.id || name, region, mix, parked: SF_STREET ? 76 : Math.round(F.parked * (0.6 + 0.4 * Math.min(1, d + 0.4))), pick, paint, random, pace: PACE, proc, group, models, sportsShare, spread };
-};
-let FLEET = makeFleet();
+})();
 
 // Intelligent Driver Model: max acceleration, comfortable braking, time headway, standstill gap; and the sideways
 // acceleration drivers accept in bends, which sets how fast they take each turn or lane shift
@@ -222,7 +224,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // opts.headless: simulate only (no rendering, lights or sparks), for tests/traffic-sim.test.cjs; opts.network: the road
 // network already built (main.js shares it with the street details), else built here
 function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
-  if (!FLEET && (SF_STREET = sfStreet())) FLEET = makeFleet();
+  if (!FLEET && (SF_STREET = sfStreet())) FLEET = fleetMaker();
   const headless = !!opts.headless;
   const group = new THREE.Group();
   group.name = 'ManhattanTrafficAndPedestrians';
