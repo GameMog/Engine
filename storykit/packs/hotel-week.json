@@ -5150,7 +5150,7 @@
          },
          "fov": 50,
          "dur": 2.8,
-         "caption": "The night before"
+         "caption": "Later that night"
         },
         {
          "cam": {
@@ -13141,7 +13141,7 @@
        "passenger": "jake",
        "goal": "coverChase",
        "cap": 120,
-       "objective": "**Stay on** the armored truck as Doug: be seen, don't catch it",
+       "objective": "**Stay on** the armored truck in Doug's car: be seen, don't catch it",
        "barks": {
         "far": [
          {
@@ -19550,7 +19550,7 @@
         },
         {
          "who": "dana",
-         "text": "No. Get them.",
+         "text": "No. Get them. The one in the glasses has my phone.",
          "how": "angry"
         },
         {

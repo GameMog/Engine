@@ -324,7 +324,7 @@ const mission = (id, o) => {
     steps: [
       countdown(u),
       // (the Mayor cut, the owner 16 Dec: "let's get him early meeting Det. Doug & City offiical in a back alley")
-      ...setScene('alley', 'M01.alley', { interior: 'alley', people: ['mayor', 'doug', 'gary', 'kessler'], light: 'night' }).map((c, i) => ({ ...c, set: { ...c.set, time: '02:40' }, ...(i ? {} : { shots: c.shots.map((s, k) => (k ? s : { ...s, caption: 'The night before' })) }) })),
+      ...setScene('alley', 'M01.alley', { interior: 'alley', people: ['mayor', 'doug', 'gary', 'kessler'], light: 'night' }).map((c, i) => ({ ...c, set: { ...c.set, time: '02:40' }, ...(i ? {} : { shots: c.shots.map((s, k) => (k ? s : { ...s, caption: 'Later that night' })) }) })),
       { type: 'vcall', id: 'leadership', title: 'Mega Corp Inc. · Leadership weekly', layout: 'grid', end: 'leave', time: 'day', people: [
         { who: P, office: 'study', label: 'Jake', sub: 'Room 1412' },
         { who: 'priya', office: 'startup', label: 'Priya', sub: 'Mega Corp Inc. · finance', muted: true },
@@ -616,7 +616,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       // (R4 as Doug: be seen, don't catch them; the COVER band; Che in his earbud; the rail crossing ends it (D5))
       ...SAYS('M07.hijack', [1]), ...SAYS('M07.hijack', [2]),
       { type: 'rampage', id: 'r4', anchor: 'fourth-brannan', act: 'hijack', car: 'ironbay', cars: ['ironbay', 'gray-van'], switchTo: false, crew: ['boyd', 'kessler'], playAs: 'doug', passenger: HERO, goal: 'coverChase', cap: 120,
-        objective: '**Stay on** the armored truck as Doug: be seen, don\'t catch it',
+        objective: '**Stay on** the armored truck in Doug\'s car: be seen, don\'t catch it',
         barks: { far: [...PK('M06.barks', [1, 2, 10], { radio: true }), ...RADIO('M07.hijack', [9, 20])], near: [...PK('M06.barks', [6, 7]), ...PK('M07.hijack', [11, 21])], heat: PK('M06.barks', [3, 4], { radio: true }) },
         lines: [...ATR('M07.hijack', { 3: 2, 4: 6, 5: 10, 6: 14, 7: 16, 8: 18, 10: 24, 12: 30, 13: 36, 14: 41, 15: 46, 16: 50, 17: 56, 18: 61, 19: 68 }, [10, 13, 14]), ...ATR('M07.hijack', { 22: 'train' }, [22])],
         outcomes: { clean: { flags: ['r4_cover_clean'] }, noticed: { flags: ['r4_cover_noticed'] }, tooClose: { flags: ['r4_cover_close'] } } },
