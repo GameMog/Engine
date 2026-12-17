@@ -203,7 +203,7 @@ function wedgeFill(id, n = 2) {
   const THREE = globalThis.window?.NYC?.THREE;
   if (!THREE) return Promise.reject(new Error('no three.js for the wedge'));
   W.filling = (async () => {
-    const { buildWedge } = await import('../wedge.js');
+    const { buildWedge } = await importRetry(() => import('../wedge.js'));
     while (W.pool.length < n) {
       const rs = await buildWedge(THREE, { ...HOTEL_CARS[id].wedge });
       // (no lettering on its tail: the owner, "no badges")

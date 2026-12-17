@@ -104,11 +104,13 @@ body.wg-vlive-on #wg .wg-sub:not(.hide) { display: table; margin: 0 auto; paddin
 body.touch-enabled #wg .wg-vlive-share { width: min(220px, 46vw); padding: 24px 10px 9px; } body.touch-enabled #wg .wg-vlive-share h3 { font-size: 17px; } body.touch-enabled #wg .wg-vlive-share ul { font-size: 13px; } body.touch-enabled #wg .wg-vlive-share .big { font-size: 28px; }
 body.touch-enabled.wg-vcall #wg .wg-line { bottom: 78px; }
 /* (GOON ZOOM on a phone: the slide sized by its height too, whole in a low tile; the vote's card not over the radar while he
-   drives, the voices say it; with the words on, the crowd's newest line at the top, clear of them, and the words clear of the vote) */
+   drives, the voices say it; held sideways, the crowd's newest line alone, under the speaker's chin; with the words on, no crowd,
+   and the words clear of the vote) */
 html.mc-phone #wg .wg-vc.show .share h3 { font-size: clamp(13px, min(8cqw, 13cqh), 52px); } html.mc-phone #wg .wg-vc.show .share .big { font-size: clamp(20px, min(15cqw, 22cqh), 110px); } html.mc-phone #wg .wg-vc.show .share ul { font-size: clamp(11px, min(4.6cqw, 7.4cqh), 30px); }
 html.mc-phone body:not(.wg-cine) #wg .wg-vlive-share.show { display: none; }
-html.mc-phone body.wg-subs #wg .wg-vc.show .chat { top: 6px; bottom: auto; left: 10px; right: auto; width: min(264px, 62vw); } html.mc-phone body.wg-subs #wg .wg-vc.show .chat div:not(:last-child) { display: none; }
-html.mc-phone body.wg-subs.wg-vcall:has(#wg .wg-vc.show) #wg .wg-line { bottom: 64px; }
+@media (orientation: landscape) and (max-height: 500px) { html.mc-phone #wg .wg-vc.show .chat div:not(:last-child) { display: none; } }
+html.mc-phone body.wg-subs #wg .wg-vc.show .chat { display: none; }
+html.mc-phone body.wg-subs.wg-vcall:has(#wg .wg-vc.show) #wg .wg-line { bottom: 64px !important; }
 body.touch-enabled #wg .wg-vc .tools { display: none; }
 
 #wg .wg-vc .share { container-type: size; } #wg .wg-vc .share h3 { font-size: clamp(15px, 8cqw, 52px); } #wg .wg-vc .share .big { font-size: clamp(22px, 15cqw, 110px); } #wg .wg-vc .share ul { font-size: clamp(11px, 4.6cqw, 30px); line-height: 1.2; } #wg .wg-vc .share .sl { gap: 1.6cqh; }
@@ -193,12 +195,13 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
   // (his tile takes his double, stood in it as the call rings) and the backdrop. Goonstown r58.1, the owner: the Mega Corp
   // call sat on CONNECTING; pooled under the opening or the beat before, play() adopts them and only stands them up)
   // (a phone: each face on a call is a room and a body of its own in its memory, and about four fit. On a bigger GOON ZOOM those
-  // with the least to do are on with their camera off: their letter, their name, their voice)
+  // with the least to do are on with their camera off: their letter, their name, their voice; never one whose camera is the joke, the
+  // Chief's on his ceiling, before one who only sits there, nor anybody with more than two things to do)
   const PHONE_FACES = 4;
   function lean(plan) {
     if (plan.error || !plan.accent || plan.people.length <= PHONE_FACES || !document.documentElement.classList.contains('mc-phone')) return plan;
     const n = (p) => plan.items.filter((i) => (i.line || i.ev)?.who === p.who).length;
-    plan.people.filter((p) => !p.isHero && p.cam !== 'off').sort((a, b) => n(a) - n(b)).slice(0, plan.people.length - PHONE_FACES).forEach((p) => { p.cam = 'off'; });
+    plan.people.filter((p) => !p.isHero && p.cam !== 'off' && n(p) <= 2).sort((a, b) => (a.cam !== 'close') - (b.cam !== 'close') || n(a) - n(b)).slice(0, plan.people.length - PHONE_FACES).forEach((p) => { p.cam = 'off'; });
     return plan;
   }
   function officeDefs(d) {

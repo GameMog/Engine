@@ -1532,7 +1532,7 @@
         }
         let b = await Promise.race([pre.bytes, new Promise((r) => setTimeout(r, 12000))]);
         // (the server busy that once, as in the minutes of a release: asked again as the story's own loader does, pack.js getBytes)
-        if (!b && window.mcNet) { const r = await window.mcNet.fetchRetry(u.href, { credentials: 'omit', redirect: 'error', cache: 'no-cache' }, { network: false }); b = r.ok ? await r.arrayBuffer() : null; }
+        if (b === null && window.mcNet) { const r = await window.mcNet.fetchRetry(u.href, { credentials: 'omit', redirect: 'error', cache: 'no-cache' }, { network: false }); b = r.ok ? await r.arrayBuffer() : null; }
         return !!(b && JSON.parse(new TextDecoder().decode(b))?.cine?.streets);
       } catch (e) { return false; }
     };

@@ -635,11 +635,11 @@ const S3_CINEMA: Record<string, any> = {
     reshoot: [PARK_TWO(46, 2.8), PARK.Park, PARK.Jake, PARK.Park, PARK.Jake, { ...PARK_TWO(34), on: 'Park', at: 'Jake' }] },
   // 10: dinner. A lens per speaker across the table; the ultrasound in Dana's hand from her "I was going to wait", on the
   // table at Jake's plate from the next scene
-  'M06/dinner': { reshoot: bySpeaker(12, (i) => [null, 'Dana', 'Jake', 'Dana', 'Jake', 'Dana', 'Jake', 'Dana', 'Jake', 'Jake', 'Dana', 'Jake'][i], KITCHEN, KITCHEN_WIDE),
-    acts: { 8: [{ who: 'Dana', hold: { R: 'ultrasound' } }] } },
+  'M06/dinner': { reshoot: bySpeaker(12, (i) => [null, 'Dana', 'Jake', 'Dana', 'Jake', 'Dana', 'Dana', 'Jake', 'Dana', 'Jake', 'Jake', 'Dana'][i], KITCHEN, KITCHEN_WIDE),
+    acts: { 9: [{ who: 'Dana', hold: { R: 'ultrasound' } }] } },
   // ("It's a boy.": Jake's face over Dana's shoulder, her voice)
   'M06/dinner-1': { set: { ultrasound: 'table' }, acts: { 0: [{ who: 'Dana', hold: { R: null } }] },
-    reshoot: [KITCHEN.Dana, { ...KITCHEN.Jake, on: 'Jake', at: 'Dana' }, KITCHEN.Jake, KITCHEN.Dana, KITCHEN.Jake, KITCHEN.Dana, KITCHEN.Jake] },
+    reshoot: [KITCHEN.Jake, KITCHEN.Dana, { ...KITCHEN.Jake, on: 'Jake', at: 'Dana' }, KITCHEN.Jake, KITCHEN.Dana, KITCHEN.Jake, KITCHEN.Dana, KITCHEN.Jake] },
   // 11: the video, lit as the dinner was (one grade through the evening); his phone out to Dana, then in her hand
   'M06/video': { set: { light: 'golden', ultrasound: 'table' },
     acts: { 5: [{ who: 'Jake', hold: { R: 'phone-video' } }], 6: [{ who: 'Jake', hold: { R: null } }, { who: 'Dana', hold: { R: 'phone-video' } }] },
@@ -655,7 +655,7 @@ const S3_CINEMA: Record<string, any> = {
     reshoot: [BAR_WIDE, null, BAR_STAND[S3D], BAR_STAND.Jake, BAR_STAND[S3D], BAR[S3D], BAR.Jake, BAR[S3D], BAR.Jake, BAR[S3D], BAR[S3D], BAR.Jake] },
   'N3/bar-1': { people: { Jake: { at: [-3.6, 0.65], pose: 'sit', seat: 0.75, face: S3D, look: S3D } },
     acts: { 0: [{ who: S3D, hold: { R: 'tumbler' } }, { who: S3D, stance: 'tall', look: 'Jake' }], 2: [{ who: S3D, pose: 'idle' }] },
-    reshoot: [BAR[S3D], BAR[S3D], BAR[S3D]] },
+    reshoot: [BAR[S3D], BAR[S3D], null] },
   // 14: the bakery's corner table, Park's photographs out on it, Jake's finger on Mercer's
   'M07/bakery': { set: { photos: true },
     acts: { 0: [{ who: 'Jake', hand: { side: 'R', at: [0.06, 0.8, 0.42], k: 1 } }], 2: [{ who: 'Jake', hand: null }] },
@@ -681,7 +681,7 @@ function s3Steps(world: any) {
   if (i >= 0) {
     m5.steps[i].id = 's2-vm';
     m5.steps.splice(i, 0, { type: 'cutscene', id: 's2-voicemail', linger: ['voicemail', 'say'],
-      set: { room: 'room-1412', time: '07:50', day: 3, night: 2, people: [{ who: 'Jake', at: [1.0, 1.25], pose: 'sit', seat: 0.55, face: -90, hold: { R: 'phone' } }] },
+      set: { room: 'room-1412', time: '19:40', day: 3, night: 2, people: [{ who: 'Jake', at: [1.0, 1.25], pose: 'sit', seat: 0.55, face: -90, hold: { R: 'phone' } }] },
       shots: [{ cam: [-0.4, 1.35, 0.4], look: { rel: 'Jake', up: -0.25 }, fov: 36, dur: 2.4, port: { cam: [-0.6, 1.4, 0.6], look: { rel: 'Jake', up: -0.35 }, fov: 48, open: 1, aim: false } },
         { cam: [-1.2, 1.55, 3.0], look: [0.6, 1.0, 0.2], fov: 56, dur: 2.2, port: { cam: [-0.9, 1.5, 1.5], look: { rel: 'Jake', up: -0.35 }, fov: 60, open: 1, aim: false } }] });
   }
@@ -1870,7 +1870,7 @@ for (const m of world.missions) m.steps.forEach((s: any, i: number) => { if (!s.
   if (dc) {
     dc.video = { office: 'kitchen', light: 'day' };
     dc.room = { lens: 'hero',
-      set: { room: 'room-1412', time: '16:52', day: 1, people: [{ who: 'Jake', at: [0.15, 0.35], face: 20, pose: 'idle' }] },
+      set: { room: 'room-1412', time: '19:30', day: 1, people: [{ who: 'Jake', at: [0.15, 0.35], face: 20, pose: 'idle' }] },
       shots: [
         // (2 Dec, the owner's approved plant, no words: a wordless second on the console, the red drive in its back port
         // (rooms-hw.js room1412Bought: the console at -0.79, 0.752, -0.04 turned round, the drive 0.155 m behind it))
@@ -1910,7 +1910,7 @@ s3Steps(world);
 // set on the nightstand; the door closing softly from inside. Structure only, no words)
 for (const m of world.missions) if (m.id === 'N4') { const i = m.steps.findIndex((st: any) => st.id === 'hall4');
   if (i >= 0 && !m.steps.some((st: any) => st.id === 'fragments')) m.steps.splice(i + 1, 0, { type: 'cutscene', id: 'fragments',
-    set: { room: 'room-1412', light: 'night', time: '01:10', day: 5, night: 4, mussed: true, water: false, people: [
+    set: { room: 'room-1412', light: 'night', time: '02:10', day: 5, night: 4, mussed: true, water: false, people: [
       { who: 'Jake', at: [1.94, 0.58], y: 0.62, face: 180, pose: 'lie' },
       { who: DOUG, at: [2.2, -0.45], face: 0, pose: 'idle', look: 'Jake', hold: { R: 'phone' } }] },
     shots: [
@@ -2001,6 +2001,10 @@ if (!a.includes('--no-voice')) {
     };
     if (raw.opening) walk(raw.opening, 'opening', 'OPEN');
     for (const m of raw.acts.flatMap((x: any) => x.missions)) walk(m.steps, 's', m.id);
+    // (the Mayor cut moved these calls into his chases, where no card names them: still heard down a telephone, not from the back seat)
+    for (const [m, s, who] of [['M05', 'slipper', ['Det. Doug']], ['M07', 'sixmin', ['Det. Doug']], ['M07', 'cops', ['Lucy Navarro', 'Park']], ['M07', 'crooked', ['Det. Doug', 'Stitch', 'Whiteout', 'Dana']],
+      ['M09', 'wanted', ['Det. Doug', 'Park']], ['M10', 'bridge', ['Park', 'Det. Doug']], ['M10', 'fog', ['Det. Doug']]] as [string, string, string[]][])
+      for (const x of (world.missions.find((q: any) => q.id === m)?.steps.find((q: any) => q.id === s)?.talk || []) as any[]) if (who.includes(x.who) && !/^(Okay|Hotel Guy)\.$/.test(x.text)) { const l = lines.find((v: any) => v.who === x.who && v.text === x.text); if (l) l.fx = 'phone'; } // (those two are said to his face as well)
     // (a line the walk does not reach, a voicemail's: the gate's own)
     for (const l of plan.lines as any[]) if (!seen.has(`${l.who}\u0000${l.text}`)) { seen.add(`${l.who}\u0000${l.text}`); lines.push({ id: l.id, who: l.who, text: l.text, clip: l.clip, ...(phone.has(l.id) ? { fx: 'phone' } : {}) }); }
     // (C3.4: the clinic kerb's said steps, put in by this tool (above), voiced as the walk would have them)

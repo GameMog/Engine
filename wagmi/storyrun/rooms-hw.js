@@ -544,7 +544,7 @@ function hotelLobby(K, def) {
   // on Ocampo's line. Act I's lobby (def.tv unset) unchanged)
   if (def.tv) { const T = K.grp(w / 2 - 0.06, 2.62, 0.7, -PI / 2); T.name = 'hw-lobby-tv';
     K.box(1.16, 0.68, 0.05, K.std({ color: '#0C0C0E', roughness: 0.4, metalness: 0.3 }), 0, 0, 0, { parent: T }); K.box(0.2, 0.2, 0.06, K.std({ color: '#1A1A1C', roughness: 0.5, metalness: 0.4 }), 0, 0.24, -0.04, { parent: T });
-    const nt = newsT(K, newsTex('OFFICER KILLED · PERSON OF INTEREST SOUGHT', { sub: 'BREAKING NEWS', inset: 'STORE CAMERA', line: 'POLICE PRESS BRIEFING  ·  A PERSON OF INTEREST SOUGHT', clock: '23:40', ticker: 'CITY POLICE DEPARTMENT PRESS BRIEFING  ·  ANYONE WITH INFORMATION IS ASKED TO CALL  ·  ' }));
+    const nt = newsT(K, newsTex('OFFICER KILLED · PERSON OF INTEREST SOUGHT', { sub: 'BREAKING NEWS', inset: 'STORE CAMERA', line: 'POLICE PRESS BRIEFING  ·  A PERSON OF INTEREST SOUGHT', clock: '3:04', ticker: 'CITY POLICE DEPARTMENT PRESS BRIEFING  ·  ANYONE WITH INFORMATION IS ASKED TO CALL  ·  ' }));
     const onM = K.std({ map: nt, emissive: '#FFFFFF', emissiveMap: nt, emissiveIntensity: 1.2, roughness: 0.3 }), offM = K.std({ color: '#050608', roughness: 0.06, metalness: 0.4 });
     const scr = K.plane(1.1, 0.62, def.tv === 'news' ? onM : offM, 0, 0.34, 0.028, { parent: T }); scr.userData.keep = true;
     const tl = new THREE.PointLight('#8AB0FF', def.tv === 'news' ? 1.2 : 0, 4.5, 2); tl.position.set(-0.4, 0.3, 0.6); T.add(tl);
@@ -2272,7 +2272,7 @@ function fidiRestaurant(K, def) {
 // the clock and the crawl. The footage is drawn as soon as its picture is loaded; until then the frame without it)
 const NEWS_IMG = (() => { const o = {}; if (typeof Image === 'undefined') return o; for (const k of ['street', 'cctv']) { const im = new Image(); im.decoding = 'async'; im.src = new URL(`./media/hw-news-${k}.jpg`, import.meta.url).href; o[k] = im; } return o; })();
 const newsReady = (k) => { const im = NEWS_IMG[k]; return !!(im && im.complete && im.naturalWidth); };
-function newsTex(head, { sub = 'BREAKING NEWS', ticker = 'POLICE ASK PUBLIC FOR INFORMATION  ·  CALL THE TIP LINE  ·  ', inset = 'STORE CAMERA', line = 'TENDERLOIN  ·  POLICE ASK THE PUBLIC FOR INFORMATION', clock = '9:11', w = 1024, h = 576 } = {}) {
+function newsTex(head, { sub = 'BREAKING NEWS', ticker = 'POLICE ASK PUBLIC FOR INFORMATION  ·  CALL THE TIP LINE  ·  ', inset = 'STORE CAMERA', line = 'TENDERLOIN  ·  POLICE ASK THE PUBLIC FOR INFORMATION', clock = '7:54', w = 1024, h = 576 } = {}) {
   const [c, x] = cv(w, h);
   const paint = () => {
     x.save(); x.textAlign = 'left';
@@ -2283,7 +2283,7 @@ function newsTex(head, { sub = 'BREAKING NEWS', ticker = 'POLICE ASK PUBLIC FOR 
     // (the inset: the store camera's still, its frame, its timestamp)
     const ix = w - 330, iy = 34, iw = 300, ih = 225;
     if (newsReady('cctv')) x.drawImage(NEWS_IMG.cctv, ix, iy, iw, ih); else { x.fillStyle = '#4A4A4A'; x.fillRect(ix, iy, iw, ih); }
-    x.fillStyle = 'rgba(255,255,255,0.85)'; x.font = '600 14px "Courier New", monospace'; x.fillText('CAM 2   06-01 18:07:43', ix + 10, iy + 22);
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.font = '600 14px "Courier New", monospace'; x.fillText('CAM 2   06-01 20:13:43', ix + 10, iy + 22);
     x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 3; x.strokeRect(ix, iy, iw, ih);
     x.fillStyle = 'rgba(10,16,28,0.82)'; x.fillRect(ix, iy + ih, iw, 28); x.fillStyle = '#FFFFFF'; x.font = '700 16px Arial'; x.fillText(inset, ix + 10, iy + ih + 20);
     // (the bug: LIVE and the place, top left)

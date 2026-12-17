@@ -43,9 +43,9 @@ export async function runTaunt(R, d0, t) {
   // 1. the ring: a FaceTime from Dana
   await R.delay(0.2, t);
   try { sfx.play('ring', { gain: 0.16, times: 2 }); } catch {}
-  ui.caller(from, R.colorOf?.(from) || '#D98E04', 'FaceTime');
+  ui.caller(from, R.colorOf?.(from) || '#D98E04', 'Video call');
   await R.delay(Math.max(1.2, Math.min(4, d.ring || 2.5)), t);
-  ui.caller(from, R.colorOf?.(from) || '#D98E04', 'FaceTime · on call');
+  ui.caller(from, R.colorOf?.(from) || '#D98E04', 'Video call · on call');
   // (the lead, 4 Dec: a cinematic takeover, not the corner widget. First a beat on Jake (his white earbuds, no phone in
   // hand), then the FaceTime over most of the screen in a phone's frame, the city dimmed round it, a handheld wobble and a
   // video call's grain on the picture; at the wheel it stays big for its first seconds, then goes to the corner)

@@ -273,10 +273,11 @@ export function createHwDrive(R) {
         }
       }
       // (M06, beat 11: the upload done on Jake's phone after 'You call the inspector', before Doug rings in the kitchen)
-      const ui7 = def.id === 'M06' ? steps.findIndex((s) => s && s.id === 's7-call') : -1;
-      if (ui7 >= 0) { const mis = R.M(); const w7 = () => { if (R.M() !== mis || mis.i > ui7) return; if (mis.i === ui7) { R.phone?.toast('Video uploaded · Received 19:58', 4); return; } setTimeout(w7, 100); }; w7(); }
+      const ui7 = def.id === 'M06' ? steps.findIndex((s) => s && s.id === 'doug-rings') : -1;
+      if (ui7 >= 0) { const mis = R.M(); const w7 = () => { if (R.M() !== mis || mis.i > ui7) return; if (mis.i === ui7) { R.phone?.toast('Video uploaded · Received 22:16', 4); return; } setTimeout(w7, 100); }; w7(); }
       // (N5, S4-U6: the anchor's line with the news on Jake's phone, the card up while the line plays)
-      const ni = steps.findIndex((s) => s && s.type === 'say' && /news anchor/i.test(String(s.who || '')));
+      // (N5's own, not the anchor's line of any mission before it: the card says an officer is dead)
+      const ni = def.id === 'N5' ? steps.findIndex((s) => s && s.type === 'say' && /news anchor/i.test(String(s.who || ''))) : -1;
       if (ni >= 0) {
         const mis = R.M(), sd = steps[ni];
         const watch = () => { if (R.M() !== mis) return; if (mis.i >= ni && mis.i <= ni + 2) { newsCard({ line: sd.text, secs: Math.max(7, Math.min(12, String(sd.text || '').length / 14)) }); return; } if (mis.i > ni + 2) return; setTimeout(watch, 100); };

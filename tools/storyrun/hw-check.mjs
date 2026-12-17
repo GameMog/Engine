@@ -19,7 +19,8 @@ export const authorNote = (text) => typeof text === 'string' && AUTHOR_NOTE.test
 // (the speakers shown under another name until the story names them: Hotel Week's masked robbers. Kessler, Doug's
 // task-force man, is unmasked in M11; Mercer is introduced by name in M07 ('Officer Mercer'), his face first seen in M02's
 // witness scene, where he is still the masked man the player heard at the counter)
-export const LABEL_AS = [{ who: 'Kessler', as: 'Masked man', until: 'M11' }, { who: 'Mercer', as: 'Masked man', until: 'M07' }];
+// (the Mayor cut: GOON ZOOM has Kessler under his own name from M06 on, and nobody says whose ceiling the fifth floor's is before M05)
+export const LABEL_AS = [{ who: 'Kessler', as: 'Masked man', until: 'M06' }, { who: 'Mercer', as: 'Masked man', until: 'M07' }, { who: 'Chief Che', as: 'A calm voice', until: 'M05' }];
 
 export const CHECK = `(() => {
   const P = [], phone = document.documentElement.classList.contains('mc-phone');

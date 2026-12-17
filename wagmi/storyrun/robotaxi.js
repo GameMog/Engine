@@ -15,6 +15,7 @@ import * as THREE from 'three/webgpu';
 import { mph, BRAND, LINES, lawSpeed, turnAt, signalsAlong, simplifyPath } from './robotaxi-law.js';
 import { armTo } from '../mission/m3-set.js';
 import { orientHand, grip } from './wardrobe.js';
+import { importRetry } from '../net.js';
 export { mph, BRAND, LINES, lawSpeed, turnAt, signalsAlong, simplifyPath };
 
 // ------------------------------------------------------------------------------------------------ the car itself --
@@ -292,7 +293,7 @@ export function unseatFrom(R, f) { if (!f) return; if (f.root) delete f.root.use
 // his phone); a police car with its driver still in it the same way (hw-drive.js, after a ride as Doug)
 export async function dismissTaxi(R, d = {}, t, { toast = true } = {}) {
   const { W, app } = R, C = W.hwTaxi; if (!C) return;
-  const { createDriver } = await import('../mission/m2-drive.js');
+  const { createDriver } = await importRetry(() => import('../mission/m2-drive.js'));
   const h = C.obj.rotation.y, p = C.obj.position, ahead = { x: p.x + Math.sin(h) * 140, z: p.z + Math.cos(h) * 140 };
   if (toast) { R.phone?.toast(`${BRAND} · trip ended`, 2.5); try { createRideAudio().cue('chime'); } catch {} }
   const path = simplifyPath(R.routeOf ? R.routeOf([{ x: p.x, z: p.z, heading: h }, ahead]) : [[p.x, p.z], [ahead.x, ahead.z]]);

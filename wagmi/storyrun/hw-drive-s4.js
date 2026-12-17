@@ -186,7 +186,7 @@ export function newsCard({ head = 'OFFICER KILLED · PERSON OF INTEREST SOUGHT',
   if (!document.getElementById('hw-n5news-css')) { const st = document.createElement('style'); st.id = 'hw-n5news-css'; st.textContent = NEWS_CSS; document.head.appendChild(st); }
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const el = document.createElement('div'); el.id = 'hw-n5news'; el.setAttribute('role', 'status');
-  el.innerHTML = `<div class="bar">${esc(head)}</div><div class="row"><div class="pic">${esc(String(who)[0] || '?')}</div><div><div class="who">${esc(who)}</div><div class="src">known online as “${esc(alias)}”</div><div class="src">LIVE · 2:00 AM</div></div></div><div class="line">${esc(line)}</div>`;
+  el.innerHTML = `<div class="bar">${esc(head)}</div><div class="row"><div class="pic">${esc(String(who)[0] || '?')}</div><div><div class="who">${esc(who)}</div><div class="src">known online as “${esc(alias)}”</div><div class="src">LIVE · 3:00 AM</div></div></div><div class="line">${esc(line)}</div>`;
   document.getElementById('hw-n5news')?.remove();
   document.body.appendChild(el); document.body.classList.add('hw-n5news');
   requestAnimationFrame(() => el.classList.add('on'));

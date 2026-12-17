@@ -168,7 +168,7 @@ export function createRunner(ctx) {
   // (a world's own evenings by its id, clock.js EVENINGS: Hotel Week's Mission 07 golden hour and Day Seven dusk)
   if (hwClock) hwClock.evenings = EVENINGS[def0.id] || null;
   // (the Mayor cut: the neon city, neon.js, and the night that goes with it: clock.js NEON)
-  if (hwClock && def0.cine?.neon && !/[?&]neon=0\b/.test(location.search)) { hwClock.neon = true; importRetry(() => import('./neon.js')).then((m) => { W.neon = m.createNeon(W, { phone: !!window.NYC?.quality?.phone, day: () => dayHour(hwClock.T).day }); }).catch((e) => console.warn('[neon]', e)); }
+  if (hwClock && def0.cine?.neon && !/[?&]neon=0\b/.test(location.search)) { hwClock.neon = true; importRetry(() => import('./neon.js')).then((m) => { W.neon = m.createNeon(W, { phone: !!window.NYC?.quality?.phone, day: () => { const h = dayHour(hwClock.T); return h.day >= 7 && h.hour >= 21 ? 1 : h.day; } }); }) /* (the last night: the vote is over, its boards are down) */.catch((e) => console.warn('[neon]', e)); }
   // (the streets' own light and mirror, with the night: streets.js)
   if (hwClock) importRetry(() => import('./streets.js')).then((m) => { if (m.streetsWanted(def0)) { W.streets = m.createStreets(W); W.wetStreets = !!W.streets; } }).catch((e) => console.warn('[storyrun] streets', e));
   if (hwClock && def0.clock?.start && ctx.save?.campaign?.T == null) hwClock.T = hwClock.unlock - (parseCountdown(def0.clock.start) ?? 160);
@@ -2316,6 +2316,7 @@ export function createRunner(ctx) {
     // itself, so the black before that scene is not their download. Where the night look is drawn they stand ready, index.js)
     if (world.def?.voice?.pace && !window.NYC?.LateShaders?.live) (async () => {
       for (const n of warmList((world.def.missions || [])[0]?.steps, 0, { castName, heroName })) { const c = world.castOf(n), u = c?.glb && world.asset(c.glb); if (u) await fetchRetry(u, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}); }
+      await fetchRetry('assets/vehicles/gwagon/gwagon.glb', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}); // (the Kastell in the alley, kastell.js)
     })();
     if (o.place) putPlayer(placeOf(o.place), 'walk');
     // (its own time, else Mission 1's: index.js firstTime)
@@ -5795,18 +5796,18 @@ export function createRunner(ctx) {
       // (C3.2, the owner: "BLACK SCREEN for a while just before the public hearing": a set (a room of its own) was built and
       // compiled only once its scene began, ~6 s held behind the dip to black. In a paced world the next scene's set is built
       // while the drive, the time cut or the walk before it runs (no other set or call between), so the dip is only the fade)
-      // (never in a chase on a machine with nothing to spread the work over its frames, late-shaders.js: it waits for the step after)
-      const flatOut = !!(d.chaser || d.quarry) && !window.NYC?.LateShaders?.live;
-      if (W.cineGrade && d.type !== 'vcall' && !setRun?.active && !flatOut) {
+      // (never with a chase between here and it, on a machine with nothing to spread the work over its frames, late-shaders.js: built after it)
+      const flatOut = (j) => !window.NYC?.LateShaders?.live && (M.def.steps || []).slice(M.i, j).some((x) => x?.chaser || x?.quarry);
+      if (W.cineGrade && d.type !== 'vcall' && !setRun?.active) {
         const sts = M.def.steps || [];
         for (let j = M.i + 1; j < Math.min(sts.length, M.i + 5); j++) { const n = sts[j];
-          if (n?.type === 'vcall' && !n.live) { if (!SET_AHEAD.has(n)) { SET_AHEAD.add(n); const S0 = setsOf(); S0.pool({ ...(S0.poolDefs?.() || {}), ...vcallOf().playPool(n) }, { cap: 10 }).then((k) => M?.log.push(['call-ahead', n.id || null, k])).catch((e) => console.warn('[storyrun] call ahead', e)); } break; }
+          if (n?.type === 'vcall' && !n.live) { if (!flatOut(j) && !SET_AHEAD.has(n)) { SET_AHEAD.add(n); const S0 = setsOf(); S0.pool({ ...(S0.poolDefs?.() || {}), ...vcallOf().playPool(n) }, { cap: 10 }).then((k) => M?.log.push(['call-ahead', n.id || null, k])).catch((e) => console.warn('[storyrun] call ahead', e)); } break; }
           if (n?.type === 'cutscene' && n.set) break; }
       }
-      if (W.pack?.def?.voice?.pace && /^(ridealong|robotaxi|drive|ride|time|npc|search|place|walk|favor|say)$/.test(d.type) && !setRun?.active && !flatOut) {
+      if (W.pack?.def?.voice?.pace && /^(ridealong|robotaxi|drive|ride|time|npc|search|place|walk|favor|say)$/.test(d.type) && !setRun?.active) {
         const sts = M.def.steps || [];
         for (let j = M.i + 1; j < Math.min(sts.length, M.i + 6); j++) { const n = sts[j];
-          if (n?.type === 'cutscene' && n.set && typeof n.set === 'object') { if (!SET_AHEAD.has(n.set)) { SET_AHEAD.add(n.set); setsOf().prepare({ cut: n.set }, { prime: true, hold: false }).then(() => M?.log.push(['set-ahead', n.id || null])).catch((e) => console.warn('[storyrun] set ahead', e)); } break; }
+          if (n?.type === 'cutscene' && n.set && typeof n.set === 'object') { if (!flatOut(j) && !SET_AHEAD.has(n.set)) { SET_AHEAD.add(n.set); setsOf().prepare({ cut: n.set }, { prime: true, hold: false }).then(() => M?.log.push(['set-ahead', n.id || null])).catch((e) => console.warn('[storyrun] set ahead', e)); } break; }
           if (n?.type === 'cutscene' || n?.type === 'call' || n?.type === 'set' || n?.type === 'vcall' || n?.type === 'explore') break; }
       }
       // (a horse alongside the car: in the ride the step wants first, rideFor)
