@@ -7,7 +7,7 @@
  "credits": {
   "lines": [
    "Every person, company and officer in this story is invented. The task force, the security contractor and every business are fictional.",
-   "Jake is a stylised original model, made with the permission of the man who inspired him.",
+   "Jake is a stylized original model, made with the permission of the man who inspired him.",
    "GTA VI, PlayStation, Waymo and the Clift Royal Sonesta are named with permission. No GTA VI gameplay, footage or artwork is shown.",
    "The story and its events are fiction. San Francisco is real."
   ],
@@ -71,6 +71,42 @@
    {
     "name": "Jensen Wong",
     "role": "Mega Corp"
+   },
+   {
+    "name": "Jenna Reyes",
+    "role": "the getaway driver"
+   },
+   {
+    "name": "The Mayor",
+    "role": "of Goonstown"
+   },
+   {
+    "name": "Gary Plum",
+    "role": "Parking and Traffic"
+   },
+   {
+    "name": "Chief Che",
+    "role": "the fifth floor"
+   },
+   {
+    "name": "Lucy Navarro",
+    "role": "Mega Corp"
+   },
+   {
+    "name": "Jay",
+    "role": "the wheelman"
+   },
+   {
+    "name": "Duke",
+    "role": "snacks"
+   },
+   {
+    "name": "Kessler",
+    "role": "the lookout"
+   },
+   {
+    "name": "Whiteout, Rocky and Stitch",
+    "role": "new hires"
    }
   ]
  },
@@ -5047,7 +5083,7 @@
      },
      "card": "slam",
      "stakes": "Seven nights, one game, thirteen years of waiting. And an errand.",
-     "passLine": "The robotaxi waits at the kerb with its hazards on.",
+     "passLine": "The robotaxi waits at the curb with its hazards on.",
      "steps": [
       {
        "type": "countdown",
@@ -5113,7 +5149,8 @@
           "rel": "mayor"
          },
          "fov": 50,
-         "dur": 2.8
+         "dur": 2.8,
+         "caption": "The night before"
         },
         {
          "cam": {
@@ -7924,7 +7961,7 @@
       {
        "type": "say",
        "who": "doug",
-       "text": "Scoot over. Pull it around the block for me. Relax, you're with me.",
+       "text": "Pull it around the block for me. Relax, you're with me.",
        "wait": true
       },
       {
@@ -7933,7 +7970,7 @@
        "label": "Drove Doug's police car round the block",
        "verb": "drive",
        "filmedBy": "a woman walking a dog",
-       "where": "Polk St",
+       "where": "The Embarcadero",
        "to": "@emb_bryant",
        "objective": "**Pull it around the block** for Doug"
       },
@@ -8179,7 +8216,7 @@
       "drive",
       "tail"
      ],
-     "stakes": "Lunch with a friend of the city.",
+     "stakes": "Dinner with a friend of the city.",
      "passLine": "You want the paperwork to look perfect, or you want the city to work?",
      "steps": [
       {
@@ -9244,7 +9281,7 @@
     "stats": [
      {
       "label": "Countdown",
-      "value": "121:00:00"
+      "value": "118:00:00"
      },
      {
       "label": "Favors",
@@ -9252,9 +9289,9 @@
      }
     ],
     "cliff": {
-     "kicker": "DAY TWO · 11:00 PM",
+     "kicker": "DAY THREE · 2:00 AM",
      "text": "IT WAS ONE STORY.",
-     "sub": "The robbery, the lunch and the bag in the trunk."
+     "sub": "The robbery, the dinner and the bag in the trunk."
     }
    }
   },
@@ -9642,7 +9679,7 @@
        "car": "lucy-sedan",
        "passenger": "mandi",
        "from": "@halcyon",
-       "screen": "Good morning, Lucy",
+       "screen": "Good evening, Lucy",
        "electric": true,
        "route": [
         "@hospital"
@@ -9808,7 +9845,7 @@
          "text": "Drive, Hotel."
         }
        ],
-       "objective": "**Lose** the Goon Squad: Jenna shoots their tyres. Get to the hospital"
+       "objective": "**Lose** the Goon Squad: Jenna shoots their tires. Get to the hospital"
       },
       {
        "type": "time",
@@ -11393,6 +11430,20 @@
         },
         {
          "cam": {
+          "rel": "dana",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "dana"
+         },
+         "fov": 38,
+         "say": "dana",
+         "line": "Explain to me how a man who took a week off to play a video game is spending it in police cars."
+        },
+        {
+         "cam": {
           "rel": "jake",
           "right": 0.35,
           "up": 0.05,
@@ -11460,20 +11511,6 @@
          "fov": 38,
          "say": "dana",
          "line": "I was going to wait until your week was over. I wanted you to have it. Then you started coming home smelling like a patrol car."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "jake",
-         "line": "Dana."
         }
        ]
       },
@@ -11511,6 +11548,20 @@
         "ultrasound": false
        },
        "shots": [
+        {
+         "cam": {
+          "rel": "jake",
+          "right": 0.35,
+          "up": 0.05,
+          "fwd": 1.4
+         },
+         "look": {
+          "rel": "jake"
+         },
+         "fov": 38,
+         "say": "jake",
+         "line": "Dana."
+        },
         {
          "cam": {
           "rel": "dana",
@@ -11815,21 +11866,6 @@
          "fov": 38,
          "say": "dana",
          "line": "And your Mr. Price. I read filings for a living, Jake. Give me one night with his."
-        },
-        {
-         "cam": {
-          "rel": "jake",
-          "right": 0.35,
-          "up": 0.05,
-          "fwd": 1.4
-         },
-         "look": {
-          "rel": "jake"
-         },
-         "fov": 38,
-         "say": "doug",
-         "line": "Jake. It's me. Call me back.",
-         "how": "warm"
         }
        ]
       },
@@ -12910,34 +12946,6 @@
             "fov": 38,
             "say": "mandi",
             "line": "He didn't guess, Hotel. Somebody told him."
-           },
-           {
-            "cam": {
-             "rel": "mandi",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "mandi"
-            },
-            "fov": 38,
-            "say": "mandi",
-            "line": "He misses the same note every time."
-           },
-           {
-            "cam": {
-             "rel": "jake",
-             "right": 0.35,
-             "up": 0.05,
-             "fwd": 1.4
-            },
-            "look": {
-             "rel": "jake"
-            },
-            "fov": 38,
-            "say": "jake",
-            "line": "Every night. Same song, same note. I've started waiting for it."
            }
           ]
          }
@@ -13133,7 +13141,7 @@
        "passenger": "jake",
        "goal": "coverChase",
        "cap": 120,
-       "objective": "**Stay on** the armoured truck as Doug: be seen, don't catch it",
+       "objective": "**Stay on** the armored truck as Doug: be seen, don't catch it",
        "barks": {
         "far": [
          {
@@ -13568,6 +13576,10 @@
          "text": "She walked out, Jake. Somebody walked her out. Units have the black SUV from Polk northbound on the Embarcadero. Ferry Building. Six minutes. Go."
         },
         {
+         "who": "mandi",
+         "text": "He talks over her."
+        },
+        {
          "who": "jake",
          "text": "Six minutes. Mission Bay to the Ferry Building in six minutes."
         },
@@ -13605,10 +13617,6 @@
          "who": "mandi",
          "text": "I'm sure they have a meeting about it.",
          "how": "deadpan"
-        },
-        {
-         "who": "mandi",
-         "text": "He talks over her."
         },
         {
          "who": "jake",
@@ -13671,7 +13679,7 @@
          "text": "Don't brake. Never brake."
         }
        ],
-       "objective": "**Drive** to the Ferry Building in six minutes, with the men on your bumper"
+       "objective": "**Drive** to the Ferry Building before the clock runs out, with the men on your bumper"
       },
       {
        "type": "timer",
@@ -14040,7 +14048,7 @@
          "text": "Okay."
         }
        ],
-       "objective": "**Outrun** the police, and answer your phone"
+       "objective": "**Outrun** the police"
       },
       {
        "type": "set",
@@ -16709,28 +16717,14 @@
          "text": "The van has the book. The van knows where my grandfather is. Stay on the van."
         },
         {
-         "who": "duke",
-         "text": "Champ! Twice in one week! Nice driving Thursday!",
-         "how": "shout"
-        },
-        {
-         "who": "jake",
-         "text": "How does he know I was driving on Thursday?"
-        },
-        {
-         "who": "mandi",
-         "text": "Ask him after. Left.",
-         "how": "deadpan",
-         "shoot": true
-        },
-        {
          "who": "jake",
          "text": "That's Hyde Street. Hyde Street is basically a wall.",
          "how": "scared"
         },
         {
          "who": "mandi",
-         "text": "Then climb it."
+         "text": "Then climb it.",
+         "shoot": true
         },
         {
          "who": "jake",
@@ -17126,14 +17120,31 @@
        "id": "m09-time-5"
       },
       {
+       "type": "say",
+       "who": "jake",
+       "text": "A company block. My company's block. Who books rooms in my company's block?",
+       "wait": true,
+       "if": "!chime_missed",
+       "id": "m09-say-9"
+      },
+      {
+       "type": "say",
+       "who": "mandi",
+       "text": "Somebody with a company card. Drive.",
+       "wait": true,
+       "if": "!chime_missed",
+       "id": "m09-say-10"
+      },
+      {
        "type": "timer",
        "id": "screen-clock",
        "name": "screen",
-       "seconds": 200,
+       "seconds": 720,
        "label": "LIVE SCREEN",
        "fail": "soft",
        "flag": "live_screen_late",
-       "lateLabel": "LATE"
+       "lateLabel": "LATE",
+       "if": "!chime_missed"
       },
       {
        "type": "ridealong",
@@ -17218,14 +17229,6 @@
          "who": "mandi",
          "text": "There's that \"we\" again.",
          "how": "deadpan"
-        },
-        {
-         "who": "jake",
-         "text": "A company block. My company's block. Who books rooms in my company's block?"
-        },
-        {
-         "who": "mandi",
-         "text": "Somebody with a company card. Drive."
         },
         {
          "who": "gary",
@@ -17418,6 +17421,10 @@
           {
            "who": "mandi",
            "text": "Roxanne."
+          },
+          {
+           "who": "w2",
+           "text": "Not today. Today I'm working."
           }
          ]
         }
@@ -17430,10 +17437,6 @@
        "from": "Dana",
        "order": "lines",
        "lines": [
-        {
-         "who": "w2",
-         "text": "Not today. Today I'm working."
-        },
         {
          "who": "w1",
          "text": "Dana. One."
@@ -17455,7 +17458,7 @@
        "text": "Champ. Real quick. Before she sees. Could you sign the slipper?",
        "how": "hushed",
        "wait": true,
-       "id": "m09-say-9"
+       "id": "m09-say-11"
       },
       {
        "type": "say",
@@ -17464,21 +17467,28 @@
        "how": "hushed",
        "pre": 0.8,
        "wait": true,
-       "id": "m09-say-10"
+       "id": "m09-say-12"
       },
       {
        "type": "say",
        "who": "w2",
        "text": "Bye, Hotel.",
        "wait": true,
-       "id": "m09-say-11"
+       "id": "m09-say-13"
       },
       {
        "type": "say",
        "who": "doug",
        "text": "Hotel Guy. Pier Fourteen's clear. Where are you?",
        "wait": true,
-       "id": "m09-say-12"
+       "id": "m09-say-14"
+      },
+      {
+       "type": "say",
+       "who": "jake",
+       "text": "Laundry.",
+       "wait": true,
+       "id": "m09-say-15"
       }
      ],
      "next": "M10"
@@ -17750,7 +17760,7 @@
          "how": "hushed"
         }
        ],
-       "objective": "**Lose** the police, and work out the scheme with Park"
+       "objective": "**Lose** the police, and work out the scheme with Park, Rosa and Jenna in the back"
       },
       {
        "type": "npc",
@@ -17930,7 +17940,7 @@
         },
         {
          "who": "park",
-         "text": "I'm forty minutes away. Wait for me. Do not go there without me, Jake."
+         "text": "Wait for me. Do not go there without me, Jake."
         },
         {
          "who": "jake",
@@ -18928,7 +18938,7 @@
     "stats": [
      {
       "label": "Countdown",
-      "value": "46:00:00"
+      "value": "42:15:00"
      },
      {
       "label": "Copies of the video left",
@@ -18936,7 +18946,7 @@
      }
     ],
     "cliff": {
-     "kicker": "DAY SIX · 2:00 AM",
+     "kicker": "DAY SIX · 5:45 AM",
      "text": "A DEADLINE.",
      "sub": "The countdown has stopped being a treat."
     }
@@ -19540,17 +19550,12 @@
         },
         {
          "who": "dana",
-         "text": "No. Get them. The one in the glasses has my phone.",
+         "text": "No. Get them.",
          "how": "angry"
         },
         {
          "who": "jake",
          "text": "You want me to CHASE the people who kidnapped you?"
-        },
-        {
-         "who": "dana",
-         "text": "It has Doug's whole face on it! Go!",
-         "how": "shout"
         },
         {
          "who": "jake",
@@ -21730,7 +21735,7 @@
        "quarry": {
         "car": "kastell",
         "name": "The Mayor",
-        "alert": "Pink truck. Dead ahead.",
+        "alert": "Black truck. Dead ahead.",
         "flip": 40,
         "hits": 9,
         "backup": [
@@ -24219,7 +24224,7 @@
           "lines": [
            "Recorded",
            "Minuted",
-           "Four million watching"
+           "Eleven million watching"
           ],
           "big": "LIVE"
          }
@@ -24475,7 +24480,7 @@
      "verbs": [
       "drive"
      ],
-     "stakes": "Fifty-eight minutes.",
+     "stakes": "One hour.",
      "passLine": "Each one is only a place again.",
      "steps": [
       {

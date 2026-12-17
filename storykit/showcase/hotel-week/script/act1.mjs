@@ -266,7 +266,7 @@ DOUG: (getting back in) Perfect. That's perfect.
 JAKE: What did I just do?
 DOUG: You honked. Very well.
 @ 21:10 A one-way street off Polk. Doug pulls to the kerb and gets out.
-DOUG*: Scoot over. Pull it around the block for me. Relax, you're with me.
+DOUG*: Pull it around the block for me. Relax, you're with me.
 > The player drives an unmarked police car for one block. A woman walking a dog films the hotel guy at the wheel of a cop car.
 DOUG*: Look at you. Ten and two. You play driving games?
 JAKE*: I play everything.

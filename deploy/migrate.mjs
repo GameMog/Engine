@@ -3359,7 +3359,7 @@ export const MIGRATIONS = [
   {
     // 17 Dec, Goonstown, the Mayor cut (the owner, 16 Dec: more action from the first minute to the last, a new Mayor of Goonstown,
     // no longer than it was): the story of all twenty-one missions and nights rewritten round him (storykit/showcase/hotel-week), his
-    // Goon Zoom shows, chases that turn round on the hunter, 431 new lines (voices) and 271 gone; two new bodies, the Mayor and Gary
+    // Goon Zoom shows, chases that turn round on the hunter, 432 new lines (voices) and 276 gone; two new bodies, the Mayor and Gary
     // (HW_MAYOR_BODIES); the streets at night asked for (cine.streets, cine.chaseCam, cine.neon: the engine's, MogCity goonstown-mayor).
     // From C5.5.2's world (HW_MAYOR_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-mayor',

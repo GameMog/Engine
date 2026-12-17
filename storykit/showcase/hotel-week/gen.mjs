@@ -320,11 +320,11 @@ const mission = (id, o) => {
 // ── M01 · Out of Office ──
 {
   const u = unit('M01'); CUR = u;
-  mission('M01', { start: '@halcyon', stakes: 'Seven nights, one game, thirteen years of waiting. And an errand.', passLine: 'The robotaxi waits at the kerb with its hazards on.',
+  mission('M01', { start: '@halcyon', stakes: 'Seven nights, one game, thirteen years of waiting. And an errand.', passLine: 'The robotaxi waits at the curb with its hazards on.',
     steps: [
       countdown(u),
       // (the Mayor cut, the owner 16 Dec: "let's get him early meeting Det. Doug & City offiical in a back alley")
-      ...setScene('alley', 'M01.alley', { interior: 'alley', people: ['mayor', 'doug', 'gary', 'kessler'], light: 'night' }).map((c) => ({ ...c, set: { ...c.set, time: '02:40' } })),
+      ...setScene('alley', 'M01.alley', { interior: 'alley', people: ['mayor', 'doug', 'gary', 'kessler'], light: 'night' }).map((c, i) => ({ ...c, set: { ...c.set, time: '02:40' }, ...(i ? {} : { shots: c.shots.map((s, k) => (k ? s : { ...s, caption: 'The night before' })) }) })),
       { type: 'vcall', id: 'leadership', title: 'Mega Corp Inc. · Leadership weekly', layout: 'grid', end: 'leave', time: 'day', people: [
         { who: P, office: 'study', label: 'Jake', sub: 'Room 1412' },
         { who: 'priya', office: 'startup', label: 'Priya', sub: 'Mega Corp Inc. · finance', muted: true },
@@ -415,7 +415,7 @@ const mission = (id, o) => {
         talk: [...TALK(lines('M03.dockrun')), ...TALK(lines('M03.dockflip')).map((l, i) => (i === 0 ? { ...l, after: 'flee' } : l))],
         objective: '**Get away** from the dock, along the water', checkpoint: true, sting: 'roar' },
       clock('21:10', 'night', 0),
-      sayStep(F[7]), favor('block', { to: '@emb_bryant', objective: '**Pull it around the block** for Doug' }),
+      sayStep(F[7]), favor('block', { to: '@emb_bryant', where: 'The Embarcadero', objective: '**Pull it around the block** for Doug' }),
       sayStep(F[8]), sayStep(F[9]), sayStep(F[10]),
       // (Story v2, D2: the fake log)
       ...lines('M03.d2').map((l) => sayStep(l)),
@@ -431,7 +431,7 @@ const mission = (id, o) => {
 {
   const u = unit('M04'); CUR = u;
   const C = lines('M04.chase');
-  mission('M04', { vehicle: 'doug-car', start: '@fidi-restaurant', verbs: ['drive', 'tail'], stakes: 'Lunch with a friend of the city.', passLine: 'You want the paperwork to look perfect, or you want the city to work?',
+  mission('M04', { vehicle: 'doug-car', start: '@fidi-restaurant', verbs: ['drive', 'tail'], stakes: 'Dinner with a friend of the city.', passLine: 'You want the paperwork to look perfect, or you want the city to work?',
     steps: [
       countdown(u),
       ...setScene('lunch', 'M04.lunch', { interior: 'restaurant', people: [HERO, 'doug', 'price'] }),
@@ -518,11 +518,11 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       ...setScene('fur', 'M05.lobby', { interior: 'hotel-lobby', people: [HERO, 'ocampo', 'mandi'] }),
       clock('19:52', 'dusk', 0),
       ...streetScene('curb', 'M05.curb', { people: [HERO, 'mandi', 'kessler', 'duke'], at: 'halcyon', sting: 'hit' }),
-      { type: 'ridealong', id: 'sedan1', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', from: '@halcyon', screen: 'Good morning, Lucy', electric: true, route: ['@hospital'], driveOff: false,
+      { type: 'ridealong', id: 'sedan1', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', from: '@halcyon', screen: 'Good evening, Lucy', electric: true, route: ['@hospital'], driveOff: false,
         chaser: 'The Goon Squad', chaserCar: 'gray-van', chaserCars: ['gray-van', 'goon-car', 'mercer-sedan'], chaserCount: 3, heat: 3, lose: false, gunner: { max: 16, every: 2.2, barks: GUNNER_BARKS },
         why: 'The Goon Squad boxed you in.', checkpoint: true, sting: 'screech',
         talk: TALK(lines('M05.chase')).map((l) => (/personality/.test(l.text) ? { ...l, shoot: true } : l)),
-        objective: '**Lose** the Goon Squad: Jenna shoots their tyres. Get to the hospital' },
+        objective: '**Lose** the Goon Squad: Jenna shoots their tires. Get to the hospital' },
       clock('20:10', 'dusk', 0),
       ...setScene('victor', 'M05.victor', { interior: 'hospital-room', people: [HERO, 'victor'] }),
       clock('20:18', 'dusk', 0),
@@ -566,7 +566,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       { type: 'place', id: 'm06-home', at: { '@': 'jake-house', mode: 'walk' } },
       clock('21:55', 'golden', 0),
       ...setScene('dinner', 'M06.dinner', { interior: 'kitchen', people: [HERO, 'dana'] }),
-      ...setScene('video', 'M06.video', { interior: 'kitchen', people: [HERO, 'dana'], to: 11 }),
+      ...setScene('video', 'M06.video', { interior: 'kitchen', people: [HERO, 'dana'], to: 10 }),
       { type: 'call', id: 'doug-rings', who: 'doug', ring: 6, decline: { meters: { doug: { add: -2 } } }, voicemail: { text: "Jake. It's me. Call me back.", secs: 3 } },
       clock('22:25', 'night', 0),
       ...streetScene('door', 'M06.door', { people: [HERO, 'dana'] }),
@@ -616,7 +616,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       // (R4 as Doug: be seen, don't catch them; the COVER band; Che in his earbud; the rail crossing ends it (D5))
       ...SAYS('M07.hijack', [1]), ...SAYS('M07.hijack', [2]),
       { type: 'rampage', id: 'r4', anchor: 'fourth-brannan', act: 'hijack', car: 'ironbay', cars: ['ironbay', 'gray-van'], switchTo: false, crew: ['boyd', 'kessler'], playAs: 'doug', passenger: HERO, goal: 'coverChase', cap: 120,
-        objective: '**Stay on** the armoured truck as Doug: be seen, don\'t catch it',
+        objective: '**Stay on** the armored truck as Doug: be seen, don\'t catch it',
         barks: { far: [...PK('M06.barks', [1, 2, 10], { radio: true }), ...RADIO('M07.hijack', [9, 20])], near: [...PK('M06.barks', [6, 7]), ...PK('M07.hijack', [11, 21])], heat: PK('M06.barks', [3, 4], { radio: true }) },
         lines: [...ATR('M07.hijack', { 3: 2, 4: 6, 5: 10, 6: 14, 7: 16, 8: 18, 10: 24, 12: 30, 13: 36, 14: 41, 15: 46, 16: 50, 17: 56, 18: 61, 19: 68 }, [10, 13, 14]), ...ATR('M07.hijack', { 22: 'train' }, [22])],
         outcomes: { clean: { flags: ['r4_cover_clean'] }, noticed: { flags: ['r4_cover_noticed'] }, tooClose: { flags: ['r4_cover_close'] } } },
@@ -634,8 +634,8 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       { type: 'ridealong', id: 'sixmin', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', electric: true, from: '@fourth_mb', route: ['@emb_bryant', '@ferry'], driveOff: false,
         chaser: 'Kessler and Jay', chaserCar: 'gray-van', chaserCars: ['gray-van', 'goon-blue'], chaserCount: 2, heat: 4, lose: false, gunner: { max: 16, every: 2.2, barks: GUNNER_BARKS },
         why: 'The men got to you before the women did.', checkpoint: true, sting: 'screech',
-        talk: [...T(RP, 0, 2), ...PLAIN(SX, 0, 4), ...T('M07.bosses'), ...T(RP, 2), ...PLAIN(SX, 4)],
-        objective: '**Drive** to the Ferry Building in six minutes, with the men on your bumper' },
+        talk: [...T(RP, 0, 3), ...PLAIN(SX, 0, 4), ...T('M07.bosses'), ...T(RP, 3), ...PLAIN(SX, 4)],
+        objective: '**Drive** to the Ferry Building before the clock runs out, with the men on your bumper' },
       { type: 'timer', id: 'ferry-stop', name: 'ferry', stop: true },
       { ...sayStep(lines('M07.late')[0]), id: 'early', if: '!sixmin_late' },
       ...SAYS('M06.barks', [18, 19]),
@@ -652,7 +652,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       // (the Mayor cut: he saves the market, so the police chase him for it; Lucy and Park ring at the wheel: the bakery is gone)
       { type: 'ridealong', id: 'cops', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', electric: true, from: '@unionsquare', route: ['@vanness'], driveOff: false, ...COPS, heat: 3,
         why: 'The police boxed in the man who saved the market.', checkpoint: true, sting: 'siren',
-        talk: [...T('M07.cops'), ...T('M07.lucy'), ...T('M07.park')], objective: '**Outrun** the police, and answer your phone' },
+        talk: [...T('M07.cops'), ...T('M07.lucy'), ...T('M07.park')], objective: '**Outrun** the police' },
       rel({ park: 1 }),
       clock('20:40', 'night', 0),
       // (rule two on Polk: the anchor, Doug's lead, the three-way call; the coat in the window; then the women's Kastell up
@@ -763,7 +763,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       { type: 'ridealong', id: 'hyde', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', from: '@reyes-market', electric: true, driveOff: false,
         route: ['@hyde-union', '@hyde-filbert', '@port-gate'], chaser: 'The Goon Squad', chaserCar: 'gray-van', chaserCars: ['gray-van', 'goon-car', 'goon-car'], chaserCount: 3, heat: 2, lose: false,
         setpiece: 'hyde-jump', gunner: { max: 16, every: 2.4, barks: GUNNER_BARKS }, why: 'The Goon Squad boxed you in.', checkpoint: true, sting: 'screech',
-        talk: TALK(lines('M09.jump')).map((l) => ({ ...l, ...(JUMP_AT[l.text] ? { after: JUMP_AT[l.text] } : {}), ...(/^Don't say "we"/.test(l.text) ? { screen: 'Partner access · Office of the Chief · Live' } : {}), ...(/^Ask him after/.test(l.text) ? { shoot: true } : {}) })),
+        talk: TALK(lines('M09.jump')).map((l) => ({ ...l, ...(JUMP_AT[l.text] ? { after: JUMP_AT[l.text] } : {}), ...(/^Don't say "we"/.test(l.text) ? { screen: 'Partner access · Office of the Chief · Live' } : {}), ...(/^Then climb it/.test(l.text) ? { shoot: true } : {}) })),
         during: [{ ...callStep('M09.navarro', 'lucy'), auto: true, on: 'screen' }],
         objective: '**Chase** the van up Hyde St: boost over the top at Filbert' },
       ...streetScene('fuse', 'M09.fuse', { people: [HERO, 'mandi'], at: 'port-gate' }),
@@ -787,11 +787,13 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       clock('21:14', 'night', 0),
       // (the Mayor cut: the dash to Fourteenth and Mission: the whole police department behind him and the Goon Squad in front,
       // knocking the road clear, because the Mayor wants him on time)
-      { type: 'timer', id: 'screen-clock', name: 'screen', seconds: 200, label: 'LIVE SCREEN', fail: 'soft', flag: 'live_screen_late', lateLabel: 'LATE' },
+      // (the chime caught: he has phoned the Clift, so the company's block and her screen's twelve minutes are his to know; the chime missed: neither)
+      ...lines('M09.tomission').slice(4).map((l) => sayStep(l, { if: '!chime_missed' })),
+      { type: 'timer', id: 'screen-clock', name: 'screen', seconds: 720, label: 'LIVE SCREEN', fail: 'soft', flag: 'live_screen_late', lateLabel: 'LATE', if: '!chime_missed' },
       { type: 'ridealong', id: 'escort', driver: HERO, car: 'lucy-sedan', passenger: 'mandi', electric: true, from: '@civiccenter', route: ['@octavia', '@mission_14'], driveOff: false, ...COPS, heat: 4,
         quarry: { car: 'goon-blue', name: 'Jay', alert: 'He is clearing the road. Stay behind him.', hits: 12, crew: [{ who: 'boyd', seat: 'driver' }] },
         why: 'The police boxed you in, escort and all.', checkpoint: true, sting: 'siren',
-        talk: [...T('M09.escort', 0, 6), ...T('M09.tomission'), ...T('M09.escort', 6)], during: LATER('M09.thanks', [66, 72, 75]), objective: '**Get** to Fourteenth and Mission: it is a trap, and it has an escort' },
+        talk: [...T('M09.escort', 0, 6), ...T('M09.tomission', 0, 4), ...T('M09.escort', 6)], during: LATER('M09.thanks', [66, 72, 75]), objective: '**Get** to Fourteenth and Mission: it is a trap, and it has an escort' },
       { type: 'timer', id: 'screen-stop', name: 'screen', stop: true },
       { ...TAUNT('m09-rule6a', 'M09.laundromat', [1, 2, 4, 5], { caller: 'w1', layers: ['none'] }), if: '!chime_missed' },
       { ...TAUNT('m09-rule6b', 'M09.laundromat', [1, 2, 3, 5], { caller: 'w1', layers: ['none'] }), if: 'chime_missed' },
@@ -799,11 +801,11 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
         { id: 'laundromat', play: 'fight', lead: 'dana', drive: false, to: '@mission_14', name: 'Fourteenth and Mission', objective: '**Lose slowly**', radio: [],
           fight: { enemies: ['duke'], arena: '@mission_14', win: 'survive', timer: 26, hp: 100, objective: '**Lose slowly**', why: 'Duke caught him at the dryers.',
             barks: PK('M09.laundromat', PR('M09.laundromat', 6, 13)).map((l, i) => ({ ...l, at: 1 + i * 3 })) },
-          card: { reveal: true }, after: PK('M09.laundromat', PR('M09.laundromat', 14, 17)) },
+          card: { reveal: true }, after: PK('M09.laundromat', PR('M09.laundromat', 14, 18)) },
       ] },
-      TAUNT('m09-dana', 'M09.laundromat', [18, 19, 20], { caller: 'w1', layers: ['chime'] }),
+      TAUNT('m09-dana', 'M09.laundromat', [19, 20], { caller: 'w1', layers: ['chime'] }),
       ...lines('M09.signed').map((l) => sayStep(l)),
-      ...SAYS('M09.laundromat', [21, 22]),
+      ...SAYS('M09.laundromat', [21, 22, 23]),
     ] });
 }
 
@@ -820,7 +822,7 @@ const COPS = { chaser: 'The police', chaserCar: 'doug-interceptor', chaserCars: 
       clock('22:00', 'night', 0),
       // (the Mayor cut: the scheme explained in a moving car, with the police behind an inspector of police)
       { type: 'ridealong', id: 'scheme-run', driver: HERO, car: 'lucy-sedan', passenger: 'park', electric: true, from: '@reyes-market', route: ['@vanness', '@reyes-market'], driveOff: false, ...COPS, chaserCount: 2, heat: 3,
-        why: 'The police boxed in an inspector of police.', checkpoint: true, sting: 'siren', talk: [...T('M10.lilies'), ...T('M10.scheme')], objective: '**Lose** the police, and work out the scheme with Park' },
+        why: 'The police boxed in an inspector of police.', checkpoint: true, sting: 'siren', talk: [...T('M10.lilies'), ...T('M10.scheme')], objective: '**Lose** the police, and work out the scheme with Park, Rosa and Jenna in the back' },
       ...streetScene('ruiz', 'M10.ruiz', { people: [HERO, 'ruiz'] }),
       rel({ ruiz: 2 }),
       clock('22:24', 'night-fog', 0),
@@ -972,7 +974,7 @@ function kastellDebut(steps) {
       // (the purple car: he hunts the Mayor's truck; every screen turns pink (the live call, over the drive); the truck turns round;
       // Dana rings from the hood of her car. The turn comes after the twist's last line)
       { type: 'ridealong', id: 'mychat', driver: HERO, car: 'jensen-car', rain: true, from: '@king_4th', route: ['@sixth_folsom', '@larkin_eddy', '@city-hall'], driveOff: false,
-        quarry: { car: 'kastell', name: 'The Mayor', alert: 'Pink truck. Dead ahead.', flip: 40, hits: 9, backup: ['goon-blue', 'gray-van'], crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] }, heat: 4, why: 'Chat decided.',
+        quarry: { car: 'kastell', name: 'The Mayor', alert: 'Black truck. Dead ahead.', flip: 40, hits: 9, backup: ['goon-blue', 'gray-van'], crew: [{ who: 'kessler', seat: 'driver' }, { who: 'mayor', seat: 'passenger' }] }, heat: 4, why: 'Chat decided.',
         talk: TALK(lines('M12.mychat')).map((l, i) => (i === 2 ? { ...l, after: 'flip' } : l)), objective: "**Hunt** the Mayor's truck", checkpoint: true, sting: 'roar',
         during: [{ ...live, live: true, at: 11 }, { ...callStep('M12.dana', 'dana'), at: 52, pickup: true }] },
       // (the bus, at last: heard and felt as the car stops)
@@ -1054,7 +1056,7 @@ function kastellDebut(steps) {
       // (Z6: Doug's phone, Stitch's link: Jake is let in, and it goes out to every screen in the city)
       goonZoom('zoom6', 'M13.waiting', [['mayor', 'backstage', 'The Mayor', 'Goonstown'], ['w3', 'boardroom', 'Stitch (minutes)', 'holding cell two'], ['price', 'greenroom', 'Nolan Price', 'signing in one minute'], ['che', 'exec', 'FIFTH FLOOR', 'camera: ceiling', { blur: true }], ['gary', 'startup', 'Gary (Parking)', 'sideways'], ['player', 'lot', 'Hotel Guy', 'waiting to be let in', { late: true }]],
         { as: { 'che-voice': 'che', [HERO]: 'player' }, title: 'HOTEL GUY IS WAITING TO BE LET IN', ev: {
-          3: [{ do: 'join', who: 'player' }], 7: [{ do: 'share', who: 'w3', slide: { title: 'LIVE ON EVERY SCREEN IN THE CITY', lines: ['Recorded', 'Minuted', 'Four million watching'], big: 'LIVE' } }], 9: [{ do: 'unshare', who: 'w3' }],
+          3: [{ do: 'join', who: 'player' }], 7: [{ do: 'share', who: 'w3', slide: { title: 'LIVE ON EVERY SCREEN IN THE CITY', lines: ['Recorded', 'Minuted', 'Eleven million watching'], big: 'LIVE' } }], 9: [{ do: 'unshare', who: 'w3' }],
           10: [{ do: 'unblur', who: 'che' }], 14: [{ do: 'share', who: 'w3', slide: { title: 'LET HIM COOK', lines: ['Kill him: 3%'], big: '97%' } }], 15: [{ do: 'unshare', who: 'w3' }], end: [{ do: 'drop', who: 'mayor' }, { do: 'wait', secs: 0.6 }] } }),
       ...streetScene('knees', 'M13.knees', { people: [HERO, 'doug', 'park', 'ruiz', 'dana'], first: false }),
       rel({ dana: 2 }),
@@ -1066,7 +1068,7 @@ function kastellDebut(steps) {
   const u = unit('M14'); CUR = u;
   const D = byId('M14.drive'), DL = lines('M14.drive').filter((l) => l.who === 'victor'), JL = lines('M14.drive').filter((l) => l.who === 'mandi');
   // (Goonstown: Act III's car legs in the purple supercar)
-  mission('M14', { vehicle: 'jensen-car', start: '@jake-house', verbs: ['drive'], stakes: 'Fifty-eight minutes.', passLine: 'Each one is only a place again.',
+  mission('M14', { vehicle: 'jensen-car', start: '@jake-house', verbs: ['drive'], stakes: 'One hour.', passLine: 'Each one is only a place again.',
     steps: [
       countdown(u),
       ...setScene('home14', 'M14.home', { interior: 'kitchen', people: [HERO, 'dana'] }),
@@ -1116,10 +1118,10 @@ function kastellDebut(steps) {
 const ACTS = [
   { id: 'act-1', name: 'ACT I · THE RIDE', missions: ['M01', 'M02', 'N1', 'M03', 'M04', 'N2'],
     end: { title: 'END OF ACT I', heading: 'THE PASSENGER SEAT', story: ['Jake watched a man shot over a produce counter, and rode for two days beside the officer who answered the call.', 'Every favor he did for Doug was filmed by a stranger.'],
-      stats: [{ label: 'Countdown', value: '121:00:00' }, { label: 'Favors', value: '5' }], cliff: { kicker: 'DAY TWO · 11:00 PM', text: 'IT WAS ONE STORY.', sub: 'The robbery, the lunch and the bag in the trunk.' } } },
+      stats: [{ label: 'Countdown', value: '118:00:00' }, { label: 'Favors', value: '5' }], cliff: { kicker: 'DAY THREE · 2:00 AM', text: 'IT WAS ONE STORY.', sub: 'The robbery, the dinner and the bag in the trunk.' } } },
   { id: 'act-2', name: 'ACT II · THE ARRANGEMENT', missions: ['M05', 'M06', 'N3', 'M07', 'M08', 'N4', 'M09', 'M10', 'N5'],
     end: { title: 'END OF ACT II', heading: 'THE PRICE OF KNOWING', story: ['The internet\'s favorite hotel guest is its favorite suspect. Victor is missing.', 'Under the bridge, Doug waited for the foghorn.'],
-      stats: [{ label: 'Countdown', value: '46:00:00' }, { label: 'Copies of the video left', value: '1' }], cliff: { kicker: 'DAY SIX · 2:00 AM', text: 'A DEADLINE.', sub: 'The countdown has stopped being a treat.' } } },
+      stats: [{ label: 'Countdown', value: '42:15:00' }, { label: 'Copies of the video left', value: '1' }], cliff: { kicker: 'DAY SIX · 5:45 AM', text: 'A DEADLINE.', sub: 'The countdown has stopped being a treat.' } } },
   { id: 'act-3', name: 'ACT III · CHECKOUT', missions: ['M11', 'M12', 'N6', 'M13', 'M14', 'N7'] },
 ];
 const acts = ACTS.map((a) => ({ id: a.id, name: a.name, missions: a.missions.map((id) => M[id]), ...(a.end ? { end: a.end } : {}) }));
@@ -1133,7 +1135,7 @@ const pack = clean({
   storykit: 2, id: 'hotel-week', title: 'Goonstown', kicker: 'YAY AREA, CA', tagline: words('He waited 13 years to play {GTA}. He spent a week living it.'),
   credits: { lines: [
     'Every person, company and officer in this story is invented. The task force, the security contractor and every business are fictional.',
-    'Jake is a stylised original model, made with the permission of the man who inspired him.',
+    'Jake is a stylized original model, made with the permission of the man who inspired him.',
     'GTA VI, PlayStation, Waymo and the Clift Royal Sonesta are named with permission. No GTA VI gameplay, footage or artwork is shown.',
     'The story and its events are fiction. San Francisco is real.',
   ], cast: [
@@ -1141,7 +1143,10 @@ const pack = clean({
     { name: 'Victor Reyes', role: 'Reyes Market' }, { name: 'Inspector Elena Park', role: 'investigator' }, { name: 'Officer Mateo Ruiz', role: 'a young officer' },
     { name: 'Ray Mercer', role: 'task force' }, { name: 'Nolan Price', role: 'a safer San Francisco' }, { name: 'Auntie', role: 'the body shop' },
     { name: 'Junie', role: 'a fan' }, { name: 'Sal', role: 'the body shop' }, { name: 'Mr. Hoang', role: 'the noodle counter' },
-    { name: 'Rosa', role: 'the flower shop' }, { name: 'Mr. Ocampo', role: 'the night desk' }, { name: 'Jensen Wong', role: 'Mega Corp' }] },
+    { name: 'Rosa', role: 'the flower shop' }, { name: 'Mr. Ocampo', role: 'the night desk' }, { name: 'Jensen Wong', role: 'Mega Corp' },
+    { name: 'Jenna Reyes', role: 'the getaway driver' }, { name: 'The Mayor', role: 'of Goonstown' }, { name: 'Gary Plum', role: 'Parking and Traffic' },
+    { name: 'Chief Che', role: 'the fifth floor' }, { name: 'Lucy Navarro', role: 'Mega Corp' }, { name: 'Jay', role: 'the wheelman' },
+    { name: 'Duke', role: 'snacks' }, { name: 'Kessler', role: 'the lookout' }, { name: 'Whiteout, Rocky and Stitch', role: 'new hires' }] },
   calls: { ringOut: 'decline', style: 'fold' },
   look: 'cinematic',
   base: { engine: 'mogcity-1', city: 'sf', cityBuild: 'sf-mogcity-1' },

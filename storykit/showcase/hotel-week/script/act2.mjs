@@ -189,6 +189,7 @@ DANA: Sit. Eat the broccoli first, I'm watching.
 JAKE: The hotel bed's too soft. I sink. I wake up at the bottom of it.
 DANA/tease: Good. Then you'll come home.
 // PLANT for M07.polk: "The bed's too soft. Like yours."
+DANA: Explain to me how a man who took a week off to play a video game is spending it in police cars.
 JAKE: Something is wrong with it, Dana. All of it. I can't prove it yet.
 DANA: You can't fix everything you walk past.
 JAKE: I didn't walk past it. I was buying your broccoli.
@@ -304,9 +305,6 @@ DOUG: I know I did. I'm not threatening you, Jake. I'm explaining how this looks
 DOUG/warm: Get some sleep. It's a boy, by the way. I can always tell.
 > Doug leaves forty percent. At the far end of the bar, sunglasses on at one in the morning, Jenna has been there the whole time.
 MANDI: He didn't guess, Hotel. Somebody told him.
-> The piano misses its note again.
-MANDI: He misses the same note every time.
-JAKE: Every night. Same song, same note. I've started waiting for it.
 > Upstairs. 1413's door is shut now, and on its handle hangs a DO NOT DISTURB sign: the same sign as the one that made him famous. Outside it, a room-service tray under a silver lid.
 > He checks the corridor both ways before he closes his own door. The countdown: 95:00:00.
 `);
@@ -737,9 +735,6 @@ scene('M09.jump', { title: "The Hyde Street Jump", clock: '20:55', light: 'night
 > In motion. The grey van, and the Kastell behind it: Rocky driving, Duke in the window. Jake drives; Jenna works the window.
 JAKE/urgent: They're splitting! The van's going up the hill, the car's coming round behind us!
 MANDI: The van has the book. The van knows where my grandfather is. Stay on the van.
-DUKE/shout: Champ! Twice in one week! Nice driving Thursday!
-JAKE: How does he know I was driving on Thursday?
-MANDI/deadpan: Ask him after. Left.
 JAKE/scared: That's Hyde Street. Hyde Street is basically a wall.
 MANDI: Then climb it.
 JAKE/scared: There's a cable car!
@@ -903,7 +898,7 @@ MERCER: And your wife. I know where they put her. I didn't sign up for wives, ma
 MERCER/scared: The lot under the bridge, south tower. I'm here now. Ten minutes, then I leave. Come alone.
 > Jake looks through the door: Jenna on the phone to Lucy, her coat over the crate, the keys in its pocket. He reaches for them.
 JAKE: Park. It's Mercer. He wants a deal. Under the bridge. Ten minutes, then he's gone.
-PARK: I'm forty minutes away. Wait for me. Do not go there without me, Jake.
+PARK: Wait for me. Do not go there without me, Jake.
 JAKE: He said alone.
 PARK: They always say alone. Wait.
 JAKE: He said ten minutes.

@@ -47,7 +47,7 @@ export const HW_RECORD = `deploy/migrations/${HW_ID}-story.json`;
 export const HW_DIR = `deploy/migrations/${HW_ID}`;
 /** The clips' lengths and how they were made (written by --export, from the world's voice folder's manifest.json). */
 export const HW_VOICE = `deploy/migrations/${HW_ID}-voice.json`;
-const HW_BLURB = 'Jake, the Hotel Guy, has waited thirteen years for GTA VI. He checks into the Clift for launch week, does a favour for a grocer '
+const HW_BLURB = 'Jake, the Hotel Guy, has waited thirteen years for GTA VI. He checks into the Clift for launch week, does a favor for a grocer '
   + 'on Ellis Street and wakes up famous, with Det. Doug, a friend of the city, at his door. Seven days and seven nights in the Yay Area\'s '
   + 'underworld, every drive at the wheel, in three acts. Goonstown.';
 /**

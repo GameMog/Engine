@@ -519,9 +519,8 @@ JAKE: They closed all of them! Why is every sign pink?
 DANA: That's not a closure, that's a route. I read permits for a living. Somebody wants us back at the hotel.
 // P1: Gary's pink stamps steer them home, where Doug is waiting with a camera.
 JAKE: They're turning off. We lost them. Oh, good. Oh, that's so good.
-DANA/angry: No. Get them. The one in the glasses has my phone.
+DANA/angry: No. Get them.
 JAKE: You want me to CHASE the people who kidnapped you?
-DANA/shout: It has Doug's whole face on it! Go!
 JAKE/shout: Okay! Okay! I'm chasing the kidnappers! With my wife!
 WHITEOUT/deadpan: We're being followed. That's illegal.
 DANA: Faster. I've had two days of rules.
