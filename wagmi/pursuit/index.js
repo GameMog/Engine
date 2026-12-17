@@ -336,6 +336,8 @@ export function install(W) {
       const vel = wk ? wk.velOf(v) : [v.tx * v.speed, v.tz * v.speed];
       test(v.x, v.z, dims(v)[0], vel[0], vel[1], true);
     }
+    // (and the cars the city has parked at the kerb, which are none of the crash's: cities/sf/js/traffic.js `parked`)
+    if (!(P.ghost > 0)) for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.abs(v.x - P.x) < 40 && Math.abs(v.z - P.z) < 40) test(v.x, v.z, v.halfWidth || 0.95, 0, 0, true);
     for (const O of chase ? chase.cars : []) if (O !== P && !O.gone) test(O.x, O.z, O.hw, Math.sin(O.h) * O.speed, Math.cos(O.h) * O.speed);
     if (!best) { P.blockT = Math.max(0, P.blockT - dt); return null; }
     // (lat > 0: it is to the left, so by on its right first)
@@ -575,6 +577,19 @@ export function install(W) {
           W.crash?.fx?.spark(hit.x, 0.55, hit.z, -hit.nz, hit.nx, Math.round(clamp(sp * 1.4, 6, 30)), 6);
           if (sp > 6) W.crash?.fx?.bits(hit.x, 0.7, hit.z, pvx * 0.4, pvz * 0.4, Math.round(sp * 0.5), Math.random() < 0.5 ? 'glass' : 'plastic');
         }
+      }
+    }
+    // the cars parked at the kerb: shoved, turned and left where they end up, as his own car leaves them (traffic.js
+    // updateParked slides them on from the push)
+    for (const P of cars) {
+      if (P.ghost > 0 || !(Math.abs(P.speed) > 1)) continue;
+      for (const v of TS?.parked || []) {
+        if (!v.placed || v.taken || Math.abs(v.x - P.x) > 8 || Math.abs(v.z - P.z) > 8 || !boxes(P.x, P.z, P.h, P.hw, P.hl, v.x, v.z, v.yaw, v.bodyW || v.halfWidth || 0.95, v.bodyL || v.half || 2.3, hit)) continue;
+        P.x += hit.nx * hit.pen * 0.45; P.z += hit.nz * hit.pen * 0.45; v.x -= hit.nx * hit.pen * 0.55; v.z -= hit.nz * hit.pen * 0.55;
+        const mv = massOf(v), [pvx, pvz] = velAt(P), vn = (pvx - v.vx) * hit.nx + (pvz - v.vz) * hit.nz; if (vn >= -0.15) continue;
+        const sp = -vn, jn = 1.15 * sp / (1 / P.mass + 1 / mv); kick(P, hit.nx * jn, hit.nz * jn, P.mass, P.mass * (P.hl * P.hl + P.hw * P.hw) / 3);
+        v.vx -= hit.nx * jn / mv; v.vz -= hit.nz * jn / mv; v.yawVel += clamp(((hit.x - v.x) * -hit.nz + (hit.z - v.z) * hit.nx) * sp * 0.05, -1.6, 1.6); rock(P, hit.nx, hit.nz, sp); damage(P, sp * 0.25, 'traffic');
+        if (sp > 2 && P.hitCool <= 0) { P.hitCool = 0.25; play('carHit', { pos: [hit.x, 0.6, hit.z], vol: clamp(sp / 16, 0.2, 1.1) }); W.crash?.fx?.spark(hit.x, 0.55, hit.z, -hit.nz, hit.nx, Math.round(clamp(sp * 1.4, 6, 30)), 6); }
       }
     }
     // the street furniture (the crash's props: poles snap, small things fly)

@@ -29,13 +29,23 @@ const { THREE } = window.NYC;
 const T = window.NYC.TSL;
 const { Fn, If, Loop, uniform, texture, vec2, vec3, vec4, float, int, mix, max, min, clamp, smoothstep, abs, length, dot, pow, exp, normalize, positionWorld, cameraPosition, uv, sin, cos, fract, floor, time } = T;
 
-let _wanted = null;
-function wanted() {
-  if (_wanted === null) {
+// the machine and the world it is for, the same for every part of it: asked for (index.html), WebGPU, a computer. Asked of the
+// device and not of the tier it runs (a phone set to High is still a phone)
+let _here = null, _wanted = null;
+function here() {
+  if (_here === null) {
     const Q = window.NYC.quality;
     if (!Q || !Q.tier) return false;
+    let hand = !!(Q.phone || Q.probe?.phone); try { hand = hand || !!window.mcGfx?.isPhone?.() || matchMedia('(pointer: coarse)').matches; } catch (e) { /* no page */ }
+    _here = !!window.NYC.streetMirrorWanted && Q.backend !== 'webgl2' && !hand;
+  }
+  return _here;
+}
+function wanted() {
+  if (_wanted === null) {
+    if (!window.NYC.quality?.tier) return false;
     let off = false; try { off = new URLSearchParams(location.search).get('mirror') === '0'; } catch (e) { /* no URL */ }
-    _wanted = !off && !!window.NYC.streetMirrorWanted && Q.backend !== 'webgl2' && !Q.phone;
+    _wanted = !off && here();
   }
   return _wanted;
 }
@@ -169,13 +179,16 @@ function target(src) {
 // (never anything that wears the road's, its paint's or the pavement's material: the target would be read while it is drawn)
 const ROOTS = /^(SFLandmarks|SFTransit|HighwayTraffic|MainStreets|PlayerTaxiCar|neon-signs|neon-glow|neon-boards|neon-posts|lowsun-.*|wagmi-traffic-.*)$/;
 const STREET = /^(LampHeads|SignalLenses|SignalHeads|MuniShelter(Adverts|Frames))$/;
+// (the game's own, which come and go: every car it drives, chases with or parks, the story's blocks and its smashed shop front)
+const LIVE = /^(lowsun-|wagmi-(traffic-|chase|parked|hw-left|knocked|suv|mack-car|van$|roadster$)|hw-(scene-|parked-|block|rowhouse|front-door)|rampage-(storefront|neon))/;
 const FRONTS = /^SF(Stoops|GarageDoors|Spires)$/; // (the fronts' small dressing: not seen in a reflection)
 const NOT = /^(ShadowProxy|SF(Terrain|Ground|Region.*|GradeSeparation|Bridges)|TownFeatures|RoadMarkings.*|People.*|Player(Person|Cyclist|Helicopter)|StreetPeople.*|WeatherParticles|wagmi-(vapor|skids|marker.*|gps.*)|crash-(water|part-.*|key)|fight-.*|neon-spill|hero-light.*)$/;
 const still = new WeakSet(), list = [];
 const reads = (o) => [].concat(o.material || []).some((m) => m && m.userData && m.userData.readsMirror);
 function put(root, live) {
   list.push(root); if (!live && still.has(root)) return; if (!live) still.add(root);
-  root.traverse((o) => { if (!(o.isLight || NOT.test(o.name) || reads(o))) o.layers.enable(LAYER); });
+  // (a thing left out is left out whole: the cards inside a car's painted lights have no name of their own)
+  const walk = (o) => { if (o.isLight || NOT.test(o.name)) return; if (!reads(o)) o.layers.enable(LAYER); for (const c of o.children) walk(c); }; walk(root);
 }
 // (a chunk of the street far down it is a few pixels of water: its layer put on and off by how far it stands)
 const _s = new THREE.Sphere(), FAR = { lamps: 190, signals: 150, fronts: 420 };
@@ -187,7 +200,7 @@ function gather(app) {
   list.length = 0; const s = app.scene, at = app.cameraSystem.camera.position, isCar = (o) => !!(o.userData && (o.userData.car || o.userData.mirror));
   for (const o of s.children) {
     if (o.isLight || NOT.test(o.name)) continue;
-    if (isCar(o) || o.name === 'PlayerTaxiCar' || /^(lowsun-|wagmi-traffic-)/.test(o.name)) { put(o, true); continue; }
+    if (isCar(o) || o.name === 'PlayerTaxiCar' || LIVE.test(o.name)) { put(o, true); continue; }
     if (ROOTS.test(o.name) || o === app.lightingSystem?.sky) { put(o); continue; }
     if (o.name === 'ManhattanCityBlocks') { for (const c of o.children) if (!FRONTS.test(c.name)) within(c, at, FAR.fronts); continue; }
     if (o.name === 'SFStreetDetails') { for (const c of o.children) if (STREET.test(c.name)) within(c, at, /^Signal/.test(c.name) ? FAR.signals : FAR.lamps); continue; }
@@ -251,6 +264,8 @@ function render(renderer, app) {
   // (the scene's own calls before a render are for the city's lens: the trees', the runner's guard on it)
   const own = Object.prototype.hasOwnProperty.call(sc, 'onBeforeRender'), obr = sc.onBeforeRender; sc.onBeforeRender = () => {};
   const info = renderer.info.render, d0 = info.drawCalls, tr0 = info.triangles;
+  // (the sun's shadow maps are the city's lens's: three would fit and draw them again for this one, sky-occlusion.js's trap)
+  const sh = app.lightingSystem.sunLight?.shadow, au = sh?.autoUpdate; if (sh) sh.autoUpdate = false;
   try {
     renderer.autoClear = true; renderer.setClearColor(0x05060c, 1);
     renderer.setMRT(sp.getMRT()); renderer.setRenderTarget(rt); renderer.render(sc, cam);
@@ -258,18 +273,18 @@ function render(renderer, app) {
     uSrcA.value = rt.textures[0]; quad.material = mA; renderer.setRenderTarget(rtA); quad.render(renderer);
     uSrcB.value = rtA.texture; quad.material = mB; renderer.setRenderTarget(rtB); quad.render(renderer);
     tSharp.value = rt.textures[0]; tSoft.value = rtB.texture;
-  } finally { if (own) sc.onBeforeRender = obr; else delete sc.onBeforeRender; renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
+  } finally { if (sh) sh.autoUpdate = au; if (own) sc.onBeforeRender = obr; else delete sc.onBeforeRender; renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; renderer.setClearColor(_cc, R0.c); }
   S.draws = info.drawCalls - d0; S.tris = info.triangles - tr0; S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1;
   return true;
 }
 
 function set(o = {}) {
-  if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; if (S.on) planeY = null; }
+  if (o.k != null) { const was = S.on; U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; if (S.on && !was) planeY = null; }
   if (o.scale > 0) S.scale = o.scale; if (o.every >= 1) S.every = o.every | 0;
   for (const k of ['film', 'pool', 'ripple', 'rain']) if (Number.isFinite(o[k])) U[k].value = o[k];
   return stats();
 }
 const stats = () => ({ on: S.on, k: U.k.value, scale: S.scale, size: [S.w, S.h], list: S.list, draws: S.draws, tris: S.tris, ms: +S.ms.toFixed(2), frames: S.n });
 
-window.NYC.StreetMirror = { wanted, shade, grainAt, grainTexture, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, LAYER, list, regather: () => { listAt = -1; } };
+window.NYC.StreetMirror = { here, wanted, shade, grainAt, grainTexture, set, render, stats, U, get rt() { return rt; }, get soft() { return rtB; }, get cam() { return cam; }, LAYER, list, regather: () => { listAt = -1; } };
 })();

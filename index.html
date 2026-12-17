@@ -1509,9 +1509,23 @@
     // (San Francisco's data is fetched from its own folder: cities/sf/js/data-loader.js, region.js)
     window.NYC.CITY = MC_CITY;
     if (MC_CITY === 'sf') Object.assign(window.NYC, { BASE: new URL('./cities/sf/', document.baseURI).href });
-    // (street-mirror.js: its nodes go into the road's materials for a story world, ?pack=, which turns it on itself
-    // (cine.streets) once its pack is in; the city is built before that)
-    window.NYC.streetMirrorWanted = MC_CITY === 'sf' && OQ.has('pack');
+    // (a story world's soaked night streets, cities/sf/js/street-*.js. The city is built before the story's own runner has read
+    // its pack, and some of it, the road's stones, the parked cars, is there by day too: so only a world that asks, cine.streets
+    // in its pack, has any of it, and the pack's bytes, already on their way, are looked at first. ?streets=1: any world; 0: none)
+    window.NYC.streetMirrorWanted = false;
+    const asksStreets = async () => {
+      if (MC_CITY !== 'sf' || !OQ.has('pack')) return false;
+      const q = OQ.get('streets'); if (q != null) return q !== '0';
+      try {
+        const u = new URL(OQ.get('pack'), location.href); let pre = window.__mcPackPre;
+        if (!pre || pre.href !== u.href) {
+          if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.origin !== location.origin && u.origin !== 'https://gamemog.com')) return false;
+          pre = window.__mcPackPre = { href: u.href, bytes: fetch(u.href, { credentials: 'omit', redirect: 'error', cache: 'no-cache' }).then((r) => (r.ok && (!r.url || r.url === u.href) ? r.arrayBuffer() : null)).catch(() => null) };
+        }
+        const b = await Promise.race([pre.bytes, new Promise((r) => setTimeout(r, 12000))]);
+        return !!(b && JSON.parse(new TextDecoder().decode(b))?.cine?.streets);
+      } catch (e) { return false; }
+    };
     // (a Hometown package's data/*.bin.gz from its own folder)
     if (MC_PKG) Object.assign(window.NYC, { BASE: new URL(`./cities/pkg/packages/${MC_PKG}/`, document.baseURI).href });
 
@@ -1521,7 +1535,7 @@
     // (net: a dynamic import again when its fetch failed, js/net-retry.js's or, before it has run (it was busy and is
     // being asked for again), the head's own)
     const net = (load, label) => (window.mcNet || window.mcScriptRetry).importRetry(load, label);
-    let cityChain = Promise.resolve();
+    let cityChain = asksStreets().then((v) => { window.NYC.streetMirrorWanted = v; });
     // (the loading meter's engine stage: the city's scripts run, of those the address needs)
     let engDone = 0; const engTotal = nycAppScripts.filter((u) => !/^town:/.test(u)).length;
     const addCityScript = (src) => (cityChain = cityChain.then(() => window.mcScriptRetry?.idle()).then(() => new Promise((res0) => {

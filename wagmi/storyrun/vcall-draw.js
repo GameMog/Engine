@@ -179,6 +179,7 @@ export function createGrid(W) {
         const cv = renderer.domElement, W0 = cv.clientWidth || innerWidth, H0 = cv.clientHeight || innerHeight;
         const c = feedClip(f.rect, W0, H0);
         r.cc.set(c.cx, c.cy); r.U.cc.value.copy(r.cc); r.U.cs.value.set(c.sx, c.sy);
+        window.NYC?.StreetBlur?.card?.(slot, c.cx, c.cy, c.sx, c.sy); // (a story world's streets: no speed and no mist on it)
         const host = into || app.scene; r.mesh.userData.keep = true;
         if (r.mesh.parent !== host) host.add(r.mesh);
       }

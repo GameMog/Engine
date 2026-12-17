@@ -46,6 +46,8 @@ import { moverOf, noGaze, giveGaze, unglass, devTag, installCss } from './rampag
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const V = () => new THREE.Vector3();
+// (a car the city has parked where a story car is to stand: off the street, as a ride's kerb is cleared)
+const freeKerb = (W, P, r = 7.5) => { const TS = W.app?.trafficSystem; for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.hypot(v.x - P.x, v.z - P.z) < r) { try { TS.take(v); } catch { /* it stays */ } } };
 const ARMS = ['upperarm01_', 'lowerarm01_', 'wrist_'];
 const MASKED = new Set(['Duke', 'Kessler', 'Mercer']);
 // (the women: their white three-hole balaclava and gloves, never off in Act II)
@@ -770,7 +772,7 @@ const STAGERS = {
       app.scene.add(kL, fL); cleanups.push(() => { kL.removeFromParent(); fL.removeFromParent(); }); }
     clearCrowd(wallAt.x, wallAt.z, 16);
     // the Kastell nose out at the kerb past it, its rear (the winch) to the ATM
-    place(lead, sAt + 6.5, side * (site.kerb - 1.3), null, 0);
+    place(lead, sAt + 6.5, side * (site.kerb - 1.3), null, 0); freeKerb(W, lead);
     const chain = buildChain(THREE, phone ? 14 : 22); app.scene.add(chain.mesh); cleanups.push(() => chain.dispose());
     const hitch = () => { const v = V().set(0, 0.62, -(lead.hl || 2.4) - 0.15); lead.group.updateMatrixWorld(true); return lead.group.localToWorld(v); };
     const B = createPaperBurst(W, { phone }); cleanups.push(() => B.dispose());
@@ -827,7 +829,7 @@ const STAGERS = {
   async polk(c) {
     const { R, W, d, site, route, sAt, lead, place, fr, phone, note, cleanups, ground, speak, clearCrowd } = c;
     const app = W.app;
-    place(lead, sAt, site.side * (site.kerb - 1.6), null, 0);
+    place(lead, sAt, site.side * (site.kerb - 1.6), null, 0); freeKerb(W, lead);
     const plate = tempPlate(lead); cleanups.push(() => plate.dispose());
     // (the wash over its lane near the north end, its way along the route)
     const wS = route.len - (site.wash?.back || 34), wp = offsetAt(route, wS, site.lane);
@@ -890,7 +892,7 @@ const STAGERS = {
   // the women's white car at the kerb, away
   async bait(c) {
     const { site, route, sAt, lead, place, fr, note, sayAt, speak, d, ground } = c;
-    place(lead, sAt, site.side * (site.kerb - 1.4), null, 0);
+    place(lead, sAt, site.side * (site.kerb - 1.4), null, 0); freeKerb(c.W, lead);
     return {
       shots: [
         // (low from its front three-quarter: Rocky at the passenger window, Whiteout at the wheel)

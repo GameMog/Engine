@@ -1924,6 +1924,25 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
     }
     return parkEdges;
   }
+  // (San Francisco's rails, GEO.transit: a streetcar stops for nothing, sf-transit.js, so no car is left standing in its way)
+  const RAIL = 32; let rails = null;
+  function onRails(x, z, r) {
+    if (!rails) {
+      rails = new Map();
+      for (const t of (window.NYC.GEO && window.NYC.GEO.transit) || []) for (let P = t.pts, i = 0; i + 3 < P.length; i += 2) {
+        const s = [P[i], P[i + 1], P[i + 2], P[i + 3]], n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 12));
+        for (let k = 0; k <= n; k++) { const key = `${Math.floor((s[0] + (s[2] - s[0]) * k / n) / RAIL)},${Math.floor((s[1] + (s[3] - s[1]) * k / n) / RAIL)}`; let c = rails.get(key); if (!c) rails.set(key, c = []); if (c[c.length - 1] !== s) c.push(s); }
+      }
+    }
+    const a = Math.floor(x / RAIL), b = Math.floor(z / RAIL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of rails.get(`${a + i},${b + j}`) || []) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], k = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / Math.max(1e-6, dx * dx + dz * dz)));
+      if (Math.hypot(x - s[0] - dx * k, z - s[1] - dz * k) < r) return true;
+    }
+    return false;
+  }
+  // (and the story's own cars at the kerb, wagmi/storyrun/streetkit.js: its dressed blocks line both sides with theirs)
+  const storyKerb = (x, z, r) => { try { return !!window.WAGMI?.kerbBodies?.(x, z, r)?.length; } catch { return false; } };
   function parkCar(v, rMin, rMax, hidden) {
     const pool = parkPool();
     if (!pool.length) return false;
@@ -1961,6 +1980,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
       if (held(x, z, v.half + 3) || blockers.some((k) => Math.hypot(x - k.x, z - k.z) < 25)) continue;
       const own = window.WAGMI && window.WAGMI.car && window.WAGMI.car.position;
       if (own && Math.hypot(x - own.x, z - own.z) < 9) continue;
+      if (SF_STREET && (storyKerb(x, z, v.half + 0.8) || st.some((t) => onRails(x + e.dx * t, z + e.dz * t, v.halfWidth + 1.5)))) continue;
       // (every corner and the middle of each side on the roadway: no curb, sidewalk, lawn or building under the car)
       let clear = true;
       for (const t of st) for (const w of [-v.halfWidth, 0, v.halfWidth]) {
@@ -2007,17 +2027,22 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
       settleParked(o);
     }
   }
-  let parkT0 = null;
+  let parkT0 = null, kerbLook = 0;
   function updateParked(dt, jump) {
     let budget = jump ? Infinity : 3;
     if (parkT0 === null) parkT0 = clock;
     // (in the town's first seconds a car not yet placed may stand anywhere; after that only out of view)
     const early = clock - parkT0 < 4;
+    const look = SF_STREET && clock - (kerbLook || -9) > 1.5; if (look) kerbLook = clock;
     for (const v of parked) {
       if (v.taken) { if (clock < v.takenUntil) continue; v.taken = false; v.placed = false; v.wasPlaced = true; }
+      // (a story's block built since over the place it stands in: it goes)
+      if (look && v.placed && storyKerb(v.x, v.z, v.half * 0.6)) { v.placed = false; v.wasPlaced = true; }
+      // (no room for it round here: asked again in a while, not every frame)
+      if (!v.placed && !jump && v.retryAt > clock) continue;
       const d = v.placed ? Math.hypot(v.x - focusX, v.z - focusZ) : Infinity;
       if (!v.placed || (jump && d > PARK_MAX)) {
-        if (budget > 0) { budget--; const free = jump || (early && !v.wasPlaced); parkCar(v, free ? 0 : 60, PARK_MAX, !free); if (v.placed) v.wasPlaced = true; }
+        if (budget > 0) { budget--; const free = jump || (early && !v.wasPlaced); if (!parkCar(v, free ? 0 : 60, PARK_MAX, !free)) v.retryAt = clock + 0.6 + Math.random() * 1.2; if (v.placed) v.wasPlaced = true; }
       } else if (budget > 0 && d > PARK_KEEP && !visible(v.x, v.z, v.half + 2)) {
         budget--; if (!parkCar(v, 60, PARK_MAX, true)) v.placed = true;
       }
@@ -2343,7 +2368,8 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
 
   function renderCar(c) {
     // (a ready-made car, once its model has loaded; its procedural body until then)
-    const MB = c.model ? modelBodies[c.model] : null;
+    // (a car a world draws with its own model, c.skin, below: its interceptors, the owner's sports cars)
+    const MB = c.model && !c.skin ? modelBodies[c.model] : null;
     if (MB) return renderModelCar(c, MB);
     const rotY = c.yaw + c.yawOffset + (abandoned ? c.askew || 0 : 0);
     const sinY = Math.sin(rotY);
@@ -2791,7 +2817,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
       if (v.bus) renderBus(v);
       else renderCar(v);
     }
-    if (parked.length) updateParked(dt, jump);
+    if (parked.length && !abandoned) updateParked(dt, jump);
     if (!headless) syncVehicleMeshes();
 
     // 2. Pedestrians
@@ -2934,6 +2960,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
       on = !!on;
       if (on === abandoned) return;
       abandoned = on;
+      if (on) for (const v of parked) v.placed = false; // (nobody parks in a ruin)
       for (const v of vehicles) {
         if (v.bus) { v.disabled = on; if (on) { v.edge = null; v.conn = null; v.commit = null; } continue; }
         if (on) {

@@ -1521,7 +1521,7 @@ export function createRunner(ctx) {
   // that pass is not built, or with ?focus=0)
   const FOCUS = !/[?&]focus=0\b/.test(globalThis.location?.search || ''), fo = { who: null, si: -1, hb: null, at: 0, d: 4, t: 0 }, _fo = new THREE.Vector3();
   function focusOn(p, l, who, si) {
-    const B = window.NYC?.StreetBlur; if (!FOCUS || !B?.focus || !B.wanted?.()) return; const t = performance.now(), cut = si !== fo.si || t - fo.t > 500, dt = Math.min(0.1, (t - fo.t) / 1000); fo.t = t;
+    const B = window.NYC?.StreetBlur; if (!FOCUS || !W.streets || !B?.focus || !B.wanted?.()) return; const t = performance.now(), cut = si !== fo.si || t - fo.t > 500, dt = Math.min(0.1, (t - fo.t) / 1000); fo.t = t;
     if (cut || who !== fo.who || (!fo.hb && t - fo.at > 400)) { fo.at = t; fo.who = who; fo.si = si; let q = null; try { q = who && shotPeople().find((x) => x.name === who); } catch { /* not staged yet */ } fo.hb = q ? headBoneOf(q.fig) : null; }
     const dx = l[0] - p[0], dy = l[1] - p[1], dz = l[2] - p[2], n = Math.hypot(dx, dy, dz) || 1; let F = n;
     if (fo.hb) { fo.hb.getWorldPosition(_fo); const b = ((_fo.x - p[0]) * dx + (_fo.y - p[1]) * dy + (_fo.z - p[2]) * dz) / n; if (b > 0.3 && b < 40) F = b; }
@@ -2258,6 +2258,8 @@ export function createRunner(ctx) {
       if (!hold) setRun?.use(null);
       if (opening) { ui.placeOff(); ui.gameTitle(false, true); }
       if (!beat) D.block(false);
+      // (the lens's focus ends with the scene, on the cut back to play; a set held on its last frame keeps it: endLinger)
+      if (!hold) window.NYC?.StreetBlur?.focus?.(null);
       await D.release(0.6);
       W.cutscene = false; if (!beat && !hold) ui.cine(false);
     }
@@ -2383,7 +2385,7 @@ export function createRunner(ctx) {
   async function endLinger(dip = true) {
     if (!linger) return; linger = null;
     if (dip) await ui.fade(1, 0.25);
-    document.body.classList.remove('wg-linger'); W.cutscene = false;
+    document.body.classList.remove('wg-linger'); W.cutscene = false; window.NYC?.StreetBlur?.focus?.(null);
     try { await setRun?.release(); } catch (err) { console.warn('[storyrun] set', err); }
     if (dip) ui.cine(false);
     if (dip) ui.fade(0, 0.4);

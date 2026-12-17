@@ -30,7 +30,7 @@ function wanted() {
   if (_wanted === null) {
     const Q = window.NYC.quality; if (!Q || !Q.tier) return false;
     let off = false; try { off = new URLSearchParams(location.search).get('streetlight') === '0'; } catch (e) { /* no URL */ }
-    _wanted = !off && !!window.NYC.streetMirrorWanted && Q.backend !== 'webgl2' && !Q.phone;
+    _wanted = !off && !!window.NYC.StreetMirror?.here();
   }
   return _wanted;
 }

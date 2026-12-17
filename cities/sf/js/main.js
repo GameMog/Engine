@@ -538,14 +538,21 @@ async function initApp() {
       if (!(scenePass.scene === scene && scene.visible && window.__NYC_APP)) { const r = draw(frame); for (const M of after) { try { M.away?.(window.__NYC_APP, frame.renderer); } catch (e) { console.warn('[streets]', e); } } return r; }
       // (every matrix of the scene worked out once, here, for all of the frame's renders of it)
       const auto = scene.matrixWorldAutoUpdate; if (auto && !window.NYC.ORIGIN) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
-      const each = (list) => { for (const M of list) { try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.set({ k: 0 }); } } };
+      // (one that fails is put away for good: asked again each frame it would fail again, and three does not unwind a render
+      // that threw)
+      const each = (list) => { for (const M of list) { if (M.failed) continue; try { M.render(frame.renderer, window.__NYC_APP); } catch (e) { console.warn('[streets]', e); M.failed = true; const set = M.set; M.set = (o) => set({ ...o, k: 0 }); M.set({}); } } };
       try { each(before); const r = draw(frame); each(after); return r; } finally { scene.matrixWorldAutoUpdate = auto; }
     };
   }
 
   // (what the grade reads: the city's picture, or that picture with the street's speed in it, street-blur.js)
   const gradeColor = window.NYC.StreetBlur?.wanted() ? window.NYC.StreetBlur.source(scenePass.renderTarget.textures[0]) : scenePassColor;
-  let colorGrade = createPostProcessing(renderer, gradeColor, ssrPass || vec4(0), scenePassDepth, cameraSystem.camera, lightingSystem);
+  // (as the road becomes a mirror the screen's own reflections go: the street would stand in it twice, and sharp over the
+  // blurred picture; while they are gone their pass is not drawn, which on the tiers that have it pays for the mirror)
+  const mirrorK = ssrPass && window.NYC.StreetMirror?.wanted() ? window.NYC.StreetMirror.U.k : null;
+  if (mirrorK) { const draw = ssrPass.updateBefore.bind(ssrPass); ssrPass.updateBefore = (frame) => (mirrorK.value > 0.999 ? undefined : draw(frame)); }
+  const ssrOver = mirrorK ? ssrPass.mul(mirrorK.oneMinus()) : ssrPass || vec4(0);
+  let colorGrade = createPostProcessing(renderer, gradeColor, ssrOver, scenePassDepth, cameraSystem.camera, lightingSystem);
   let { bloomPass } = colorGrade;
   // (phone tier: bloom at a quarter of the resolution, as New York's phone tier)
   const phoneBloom = (b) => { if (window.NYC.quality.phone && b?.setResolutionScale) b.setResolutionScale(PHONE_PROFILE.bloomScale); return b; };
