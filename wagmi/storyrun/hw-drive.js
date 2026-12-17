@@ -549,9 +549,13 @@ export function createHwDrive(R) {
         if (!quarryModel && (d.chaserCount || 1) === 1 && d.chaserKind !== 'police') prox = createProximity(W, R.castName(d.chaser) || d.chaser, chaserDist);
         // (the Mayor cut: boxed in is not the end of it, twice: in a chase of two or more the one at his door is hit by its
         // own friend, the rest lose three seconds over whose fault it was, and he is off again. The third time is caught)
+        // (a lone one has no friend to be hit by: he has him, says what he wants and lets him go, five seconds' start, twice; in the story's
+        // first drive as often as it takes: the full-length test of 17 Dec, a first player behind a red light lost the game's first ride)
+        const chances = R.M()?.def?.id === W.pack?.def?.missions?.[0]?.id ? 99 : 2;
         chase?.on?.('caught', () => {
-          const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < 2 ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script && !P.keep).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
-          if (near.length < 2) { caught = true; return; }
+          const near = (d.press ?? !!W.pack?.def?.cine?.press) && boxed < chances ? (chase.cars || []).filter((P) => !P.wrecked && !P.gone && !P.script && !P.keep).sort((a, b) => Math.hypot(a.x - car.position.x, a.z - car.position.z) - Math.hypot(b.x - car.position.x, b.z - car.position.z)) : [];
+          if (!near.length || (near.length < 2 && quarryModel)) { caught = true; return; }
+          if (near.length < 2) { boxed++; chase.calm = chase.t + 5; chase.caughtT = 0; chase.caughtSent = false; R.juice?.alert?.(R.tokens(d.why || String(d.chaser)), { sub: boxed >= chances ? 'Last chance. Go.' : 'Go. Go. Go.', tone: 'red', sting: 'up', jolt: 0.4 }); R.M()?.log.push(['hw-chase', 'let-go', boxed]); return; }
           boxed++; chase.calm = chase.t + 3; chase.caughtT = 0; chase.caughtSent = false; chase.wreck(near[0].i); near[0].vx += (near[0].x - car.position.x) * 1.6; near[0].vz += (near[0].z - car.position.z) * 1.6;
           try { W.crash?.director?.parts?.burst?.(null, near[0].x, near[0].z, 40, [Math.sin(near[0].h), Math.cos(near[0].h)]); W.crash?.jolt?.(0.7, 0, 0); } catch {}
           R.juice?.alert?.('They hit each other', { sub: boxed === 2 ? 'Last chance. Go.' : 'Go. Go. Go.', tone: 'red', sting: 'up', jolt: 0.5 }); R.M()?.log.push(['hw-chase', 'boxed', boxed]);

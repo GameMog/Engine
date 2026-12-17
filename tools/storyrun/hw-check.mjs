@@ -1,6 +1,6 @@
 // Hotel Week: what a shot of the game must not show (the quality loop's UI checks, round 2), evaluated in the page as a
 // shot is taken by hw-beats.mjs and hw-slice.mjs. Returns a list of problems (empty: clean).
-//   - 'Ockams' anywhere but the publisher's own credit line ('Ockams Inc.', the credits roll)
+//   - 'Ockams' anywhere (no company's name in the game: the owner, 17 Dec)
 //   - a video call's window or picture (vcall.js .wg-vc, .wg-vfeed, the phone's call scene) over a step that is not that call
 //   - the phone's call device open over a cutscene (fold.js: a pill in the top bar instead)
 //   - the countdown pill out of the viewport; the page wider than the screen
@@ -28,7 +28,7 @@ export const CHECK = `(() => {
   const W = window.WAGMI, r = W && W.mission && W.mission.run ? W.mission.run() : null, type = r && r.type;
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const texts = [];
   for (let n; (n = tw.nextNode()); ) { const t = n.textContent.trim(); if (t && n.parentElement && vis(n.parentElement)) texts.push([t, n.parentElement]); }
-  for (const [t] of texts) if (/Ockams/.test(t) && t !== 'Ockams Inc.') P.push('ockams: ' + t.slice(0, 60));
+  for (const [t] of texts) if (/Ockams/.test(t)) P.push('ockams: ' + t.slice(0, 60));
   if (type !== 'vcall') { for (const e of document.querySelectorAll('#wg .wg-vc, #wg .wg-vfeed.on, #wg .wg-fold.on.scene')) if (vis(e)) P.push('call window over ' + (type || 'opening') + ': ' + e.className); }
   const fold = document.querySelector('#wg .wg-fold.on:not(.scene) .dev');
   if (document.body.classList.contains('wg-cine') && phone && fold && vis(fold)) P.push('call device open over a cutscene');
