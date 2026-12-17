@@ -187,8 +187,6 @@ export function preloadHotelCars(ids = Object.keys(HOTEL_CARS), { lod = 0 } = {}
     return get.then((g) => { loaded.set(k, g); if (id0 !== id) loaded.set(key(id0, lod), g); return g; });
   }));
 }
-// (a car whose model is built ahead and kept in hand, one taken out of it: made up again)
-export function refillHotelCar(id0) { const id = hotelCarId(id0), m = HOTEL_CARS[id], THREE = globalThis.window?.NYC?.THREE; if (m?.gwagon) KASTELL_BUILD.m?.fillKastell(THREE, 2).catch((e) => console.warn('[kastell] fill', e)); else if (m?.wedge) wedgeFill(id).catch((e) => console.warn('[storyrun] wedge', e)); }
 export const hotelCarLoaded = (id, lod = 0) => loaded.has(key(hotelCarId(id), lod));
 
 // (the beacons' strobe: red and blue in turn, each a double flash, ~1.4 Hz; one clock for every car so a convoy reads as

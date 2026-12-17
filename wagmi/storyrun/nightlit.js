@@ -45,10 +45,12 @@ export function createNightLit(W, dressing = {}) {
       try {
         const n = night(); if (!(n > 0)) return;
         // (a world whose streets light themselves, streets.js: its grade is its own, clock.js STREETS, as far as they are on)
-        const own = 1 - Math.max(0, Math.min(1, W.streets?.k ?? 0)), B = cg.bloomPass, st = B.strength.value, th = B.threshold.value;
+        // A scene's faces are lit close and bright for their own lens (runner.js keyLight): there the glow is held as it always was,
+        // or a white coat burns out; the street's light stays
+        const own = 1 - Math.max(0, Math.min(1, W.streets?.k ?? 0)), held = Math.max(own, Math.min(1, W.streets?.scene ?? 0)), B = cg.bloomPass, st = B.strength.value, th = B.threshold.value;
         cg.exposure.value *= 1 + 0.28 * n * own;
-        B.strength.value = st + (Math.min(st, 0.34 - 0.14 * n) - st) * own;
-        B.threshold.value = own < 1 ? Math.max(th, 1.0) + (Math.max(th, 1.0 + 0.6 * n) - Math.max(th, 1.0)) * own : Math.max(th, 1.0 + 0.6 * n);
+        B.strength.value = st + (Math.min(st, 0.34 - 0.14 * n) - st) * held;
+        B.threshold.value = held < 1 ? Math.max(th, 1.0) + (Math.max(th, 1.0 + 0.6 * n) - Math.max(th, 1.0)) * held : Math.max(th, 1.0 + 0.6 * n);
       } catch (e) { console.warn('[storyrun] night grade', e); }
     };
   }

@@ -157,7 +157,7 @@ const POOLS = { awning: ['awning', 'round'], small: ['box', 'lamp', 'ac', 'pipe'
 const R_SCAN = 175, STEP = 22, CAP_LIGHT = 90;
 export function createDress(W) {
   const N = window.NYC, F = N?.StreetFront, app = W.app; if (!F?.wanted?.()) return null;
-  const S = { painted: false, stopped: false, on: true, spill: 1, ms: 0, lit: 0, scan: 0, count: {} }, group = [], pools = {};
+  const S = { painted: false, stopped: false, on: true, spill: 1, out: -1.2, ms: 0, lit: 0, scan: 0, count: {} }, group = [], pools = {};
   // the pictures, a few milliseconds of them a frame behind the story's cover; then the pieces, compiled before any is seen
   const art = paintSteps(F.L), tiles = wallSteps(); let a = null, t = null, index = null;
   const paint = () => {
@@ -217,9 +217,9 @@ export function createDress(W) {
   // what all of it throws on the street: an open shop's window, the lamp over a door, a string of bulbs
   const drop = N.StreetLight?.add?.('shops', (put) => {
     F.track(); if (!S.painted || S.stopped || !S.on) return; const g = N.cityUniforms?.uInteriorGlow?.value ?? 0, k = Math.max(0, Math.min(1, (g - 0.8) / 0.4)); if (!(k > 0.02)) return; let n = 0;
-    for (const s of pool) { const open = 1 - F.shutOf(s.u) * 2; if (!(open > 0.02)) continue; if (++n > CAP_LIGHT) break; const q = (s.u.trade === 7 ? 0.42 : 0.8) * (0.5 + 0.62 * ((s.u.tint * 7) % 1)) * Math.min(1, open) * k * S.spill; put({ x: s.x + s.nx * 4.4, z: s.z + s.nz * 4.4, kind: 1, hx: s.u.W * 0.5 + 2.6, hz: 4.6, a: Math.atan2(s.nx, s.nz), h: 2.1, r: 1.25 * q, g: (0.9 + 0.16 * s.u.tint) * q, b: (0.5 + 0.26 * s.u.tint) * q }); } S.lit = n;
-    for (const d of doors) put({ x: d.x + d.nx * 2.6, z: d.z + d.nz * 2.6, kind: 1, hx: 3.4, hz: 2.8, a: Math.atan2(d.nx, d.nz), h: 2.6, r: 0.5 * k, g: 0.34 * k, b: 0.17 * k });
-    for (const c of strings) put({ x: c.x, z: c.z, kind: 0, hx: 10, hz: 10, h: 6.4, r: 1.0 * k, g: 0.68 * k, b: 0.36 * k });
+    for (const s of pool) { const open = 1 - F.shutOf(s.u) * 2; if (!(open > 0.02)) continue; if (++n > CAP_LIGHT) break; const q = (s.u.trade === 7 ? 1.6 : 3) * (0.5 + 0.62 * ((s.u.tint * 7) % 1)) * Math.min(1, open) * k * S.spill; put({ x: s.x + s.nx * (4.6 + S.out), z: s.z + s.nz * (4.6 + S.out), kind: 1, hx: s.u.W * 0.5 + 2.6, hz: 4.6, a: Math.atan2(s.nx, s.nz), h: 3.6, r: 1.25 * q, g: (0.9 + 0.16 * s.u.tint) * q, b: (0.5 + 0.26 * s.u.tint) * q }); } S.lit = n;
+    for (const d of doors) put({ x: d.x + d.nx * 2.6, z: d.z + d.nz * 2.6, kind: 1, hx: 3.4, hz: 2.8, a: Math.atan2(d.nx, d.nz), h: 2.6, r: 0.8 * k, g: 0.54 * k, b: 0.27 * k });
+    for (const c of strings) put({ x: c.x, z: c.z, kind: 0, hx: 10, hz: 10, h: 6.4, r: 1.6 * k, g: 1.08 * k, b: 0.56 * k });
   });
-  return { set: (o = {}) => { if (Number.isFinite(o.spill)) S.spill = o.spill; if (o.on != null) { S.on = !!o.on; if (S.painted) F.set({ k: S.on ? 1 : 0 }); } }, walls: (...q) => index?.near(...q), stats: () => ({ ...S, todo: todo.length, front: F.stats() }), stop() { S.stopped = true; drop?.(); F.set({ k: 0 }); for (const m of group) { m.removeFromParent(); m.dispose?.(); } } };
+  return { set: (o = {}) => { if (Number.isFinite(o.spill)) S.spill = o.spill; if (Number.isFinite(o.out)) S.out = o.out; if (o.on != null) { S.on = !!o.on; if (S.painted) F.set({ k: S.on ? 1 : 0 }); } }, walls: (...q) => index?.near(...q), stats: () => ({ ...S, todo: todo.length, front: F.stats() }), stop() { S.stopped = true; drop?.(); F.set({ k: 0 }); for (const m of group) { m.removeFromParent(); m.dispose?.(); } } };
 }

@@ -33,17 +33,20 @@
 // ---------------------------------------------------------------- the ladder
 // sharp: the canvas's pixels to a CSS pixel, where the screen has them (a plain screen has one, and its top rung is 5).
 // mirror: the road's picture, its height as a share of the window's, drawn every `every`th frame. probe: the car's cube, sides
-// a frame. mist: lamps lit in the air, `fog` their picture's share of the window. gpu, cpu: what it was measured to add to a
-// frame on an M5 at 1512 x 862, ms: only their shares are used, to pick where to begin (pickStart)
+// a frame. mist: lamps lit in the air, `fog` their picture's share of the window. A scene's focus goes with the mirror (FOCUS),
+// the awnings and the cables with the fuller mist (DRESS), the fine rain from 3 up. gpu, cpu: ms each adds to a frame on an M5
+// at 1512 x 862, the shares of them measured turn about (16 Dec, the rest of the Mac busy): only the shares are used, to pick
+// where to begin (pickStart). The mirror is the street's draws over again, 2.9 ms of script in a chase, so it is drawn every second
+// frame and the one between reads it where it now stands (street-mirror.js U.lag)
 export const RUNGS = [
   { sharp: 1, light: 0, probe: 0, mirror: 0, every: 1, mist: 0, fog: 0.25, blur: 0, gpu: 0, cpu: 0 },
   { sharp: 1, light: 1, probe: 0, mirror: 0, every: 1, mist: 0, fog: 0.25, blur: 0, gpu: 0.9, cpu: 0.4 },
-  { sharp: 1, light: 1, probe: 1, mirror: 0.34, every: 2, mist: 12, fog: 0.25, blur: 0, gpu: 2.2, cpu: 2 },
-  { sharp: 1, light: 1, probe: 1, mirror: 0.5, every: 1, mist: 12, fog: 0.25, blur: 0, gpu: 3.2, cpu: 3.4 },
-  { sharp: 1, light: 1, probe: 2, mirror: 0.5, every: 1, mist: 28, fog: 0.5, blur: 0, gpu: 3.9, cpu: 3.8 },
-  { sharp: 1, light: 1, probe: 2, mirror: 0.5, every: 1, mist: 28, fog: 0.5, blur: 1, gpu: 4.6, cpu: 4 },
-  { sharp: 1.25, light: 1, probe: 2, mirror: 0.5, every: 1, mist: 28, fog: 0.5, blur: 1, gpu: 7, cpu: 4 },
-  { sharp: 1.5, light: 1, probe: 2, mirror: 0.5, every: 1, mist: 28, fog: 0.5, blur: 1, gpu: 10, cpu: 4 },
+  { sharp: 1, light: 1, probe: 1, mirror: 0.34, every: 3, mist: 12, fog: 0.25, blur: 0, gpu: 1.8, cpu: 1.4 },
+  { sharp: 1, light: 1, probe: 1, mirror: 0.5, every: 2, mist: 12, fog: 0.25, blur: 0, gpu: 2.7, cpu: 2.2 },
+  { sharp: 1, light: 1, probe: 2, mirror: 0.5, every: 2, mist: 28, fog: 0.5, blur: 0, gpu: 3.3, cpu: 2.5 },
+  { sharp: 1, light: 1, probe: 2, mirror: 0.5, every: 2, mist: 28, fog: 0.5, blur: 1, gpu: 4, cpu: 2.6 },
+  { sharp: 1.25, light: 1, probe: 2, mirror: 0.5, every: 2, mist: 28, fog: 0.5, blur: 1, gpu: 6.4, cpu: 2.6 },
+  { sharp: 1.5, light: 1, probe: 2, mirror: 0.5, every: 2, mist: 28, fog: 0.5, blur: 1, gpu: 9.4, cpu: 2.6 },
 ];
 export const TOP = RUNGS.length - 1, SHARPEST = Math.max(...RUNGS.map((r) => r.sharp));
 // the rung that does less of the processor's work than this one: where to go when it, not the card, holds the frame up
@@ -87,12 +90,21 @@ export const WATCH = {
   clean: 10, rest: 20,    // s with nothing late, and since the last change, before a step up is tried
   trial: 1.5,             // s it is run unseen
   spare: 0.7, room: 0.86, // a step up needs the processor under this share of the goal, and the card (where it can be timed) under that
+  full: 0.95,             // the processor is what holds a late frame up, or has no room for a step that asks nothing more of it, over this share.
+                          // (Its ms say less than they seem to: one with time to spare runs slow on purpose. An M5 that a chase takes
+                          // 12 ms of at sixty a second does the same in 8 when it has to)
   again: [45, 120, 300, 720], // s before a rung that failed is tried again, longer each time, then not this visit. One that failed
                           // unseen moves one along this; one that failed on the picture, two: it had looked as if it would hold
 };
 /** The frame to keep, ms: sixty a second, or the screen's own where that is slower (a 50 Hz one). */
 export const goalOf = (refresh = 16.7) => (refresh > 17.5 ? Math.min(refresh, 20.9) : 16.7);
 const N = 32;
+/**
+ * The card's own clock, or null where it is not to be believed: it adds up a frame's passes one by one, and a card that draws them
+ * side by side (Apple's do: 52 ms of passes in a frame that takes 9) says far more than the frame took. A frame that held its time
+ * cannot have kept the card longer than that.
+ */
+export const believed = (ms, lag, goal = 16.7) => (ms == null || (ms > goal * 0.95 && lag < 0.06) ? null : ms);
 /**
  * The watch with no page: frame(ms, work, { covered, calm }) -> null or what to do, { kind: 'down' | 'try' | 'up' | 'back', to, from, why }.
  * covered: nothing the player sees (a title, a fade, a mission being put together): not counted. calm: no chase, no scene.
@@ -130,17 +142,17 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
       tryLost += l; tryN++; if (!calm || bar) return stop(false, 'busy');
       if (tryN * 1 >= 20 && tryLost / tryN > 0.2) return stop(false, 'late');
       if (t - changed < watch.trial) return null;
-      const g = gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null;
-      return stop(tryLost / Math.max(1, tryN) < 0.05 && w95 < goal * 0.8 && !(g > goal * watch.room), g > goal * watch.room ? 'card' : w95 >= goal * 0.8 ? 'cpu' : 'late');
+      const g = believed(gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null, tryLost / Math.max(1, tryN), goal);
+      return stop(tryLost / Math.max(1, tryN) < 0.05 && w95 < goal * watch.full && !(g > goal * watch.room), g > goal * watch.room ? 'card' : w95 >= goal * watch.full ? 'cpu' : 'late');
     }
     if (seen < watch.grace) return null;
     late = isLate ? late + dt : Math.max(0, late - dt); clean = L > 0.045 ? 0 : clean + dt;
     if (rung > 0 && late >= watch.hold && t - changed >= watch.cool) {
-      const cpu = w95 > goal * watch.spare, k = L >= watch.very ? 3 : L >= watch.heavy ? 2 : 1;
+      const cpu = w95 > goal * watch.full, k = L >= watch.very ? 3 : L >= watch.heavy ? 2 : 1;
       return down(cpu ? Math.min(rung - k, lighter(rung)) : rung - k, cpu ? 'cpu' : 'card');
     }
     const up = rung + 1;
-    if (up <= max && calm && !bar && clean >= watch.clean && t - changed >= watch.rest && t >= (again[up] || 0) && w95 < goal * watch.spare) { mode = 'try'; base = rung; tried = up; tryLost = 0; tryN = 0; gpus.length = 0; return go('try', up, 'room'); }
+    if (up <= max && calm && !bar && clean >= watch.clean && t - changed >= watch.rest && t >= (again[up] || 0) && w95 < goal * (RUNGS[up].cpu > RUNGS[rung].cpu + 0.05 ? watch.spare : watch.full)) { mode = 'try'; base = rung; tried = up; tryLost = 0; tryN = 0; gpus.length = 0; return go('try', up, 'room'); }
     return null;
   }
   return {
@@ -155,18 +167,20 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
 // ---------------------------------------------------------------- where to begin
 /**
  * The first rung, from what a frame took behind the title with the look off and with the top rung on, unseen:
- * { gpu, cpu, lag } each (ms, ms, share; gpu null where the card cannot be timed). A chase costs more than a title's view, so a
- * frame is filled to three fifths, and a machine never seen before begins one lower than that allows.
+ * { gpu, cpu, lag } each (ms, ms, share; gpu null where the card cannot be timed, or says what it cannot have done: believed()).
+ * The frames say the most: all of it at once, on the sharpest canvas, with the story still coming in, is more than any chase
+ * asks, so what lost a little time then begins on the plain canvas with every effect, and what lost much begins low. A machine
+ * never seen before begins one lower than all that allows, and the watch is quick: a wrong guess is gone in two seconds.
  */
 export function pickStart({ off, on, goal = 16.7, top = TOP, max = top, known = null } = {}) {
   max = Math.min(max, top); if (known != null) return Math.max(0, Math.min(max, known));
+  if ((off?.lag ?? 0) > 0.5) return 0; // (the plain city does not hold here: none of it, and the next title asks again)
   const T = RUNGS[top], need = (r, k) => (off?.[k] == null || on?.[k] == null ? null : off[k] + Math.max(0, on[k] - off[k]) * (T[k] > 0 ? Math.min(1, RUNGS[r][k] / T[k]) : 1));
+  const lost = Math.max(0, (on?.lag ?? 0) - (off?.lag ?? 0) / 2), held = lost <= 0.05 ? max : lost <= 0.28 ? 5 : lost <= 0.5 ? 3 : lost <= 0.8 ? 2 : 1; // (half of what it loses without the look is the load's, not the machine's)
   for (let r = max; r > 0; r--) {
     const g = need(r, 'gpu'), c = need(r, 'cpu');
-    if (g != null && g > goal * 0.63) continue; if (c != null && c > goal * 0.54) continue;
-    // (no clock on the card: the frames themselves say, and only whether all of it held)
-    if (g == null && (on?.lag ?? 0) > 0.05) return Math.min(r, (on.lag > 0.3 ? 1 : 2));
-    return Math.max(1, r - 1);
+    if (g != null && g > goal * 0.63) continue; if (c != null && c > goal * (off.cpu > goal * 0.8 ? 0.9 : 1.1)) continue; // (slow on purpose while it has time to spare: WATCH.full)
+    return Math.max(1, Math.min(held, max > 1 ? r - 1 : r));
   }
   return 0;
 }
@@ -187,7 +201,7 @@ export function writeLook(storage, patch, now = Date.now()) {
 }
 
 // ---------------------------------------------------------------- the page's side
-const FOCUS = 2; // (the lowest rung whose scenes have a focus)
+const FOCUS = 2, DRESS = 4; // (the lowest rung whose scenes have a focus; whose walls have their awnings, street-dress.js)
 const UNSEEN = 0.002; // (over the thousandth at which a pass and its branches wake: all of the price, none of the picture)
 const IN = 1.2, OUT = 0.3; // s
 const PARTS = [
@@ -252,6 +266,8 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
     covered = !W || gate || !!W.paused || !!W.photo?.on || R === 'prep' || (late > 20 && S.busyS < 8) || dark > 0.5;
     calm = !covered && !W.cutscene && !b.contains('wg-cine') && !/^(prep|cutin|event|switch)$/.test(R || '') && !W.pursuit?.chase && !W.hwInSet?.();
     N$.LateShaders?.hurry?.(gate || dark > 0.9);
+    // (what hangs on the walls, street-dress.js: awnings, pipes, cables, and their light. There once its own file is in)
+    const D = W?.streets?.dress; if (D?.set && !parts.has('dress')) register({ name: 'dress', from: DRESS, set: (k) => D.set({ on: k > 0.5 }) });
     // (the window put on another screen, sharper or plainer)
     if (S.dpr !== dprOf()) { S.dpr = dprOf(); if (S.state === 'watch') { gov.max = top(); if (S.shown > gov.max) { gov.at(gov.max); apply(gov.max); } else sharpen(S.shown); } }
   }
@@ -265,13 +281,15 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
   function feed(ms, work) {
     const g = S.gauge; if (!g) return; if (g.skip > 0) { g.skip--; return; } if (ms < 250) { g.ms.push(ms); g.work.push(work); } if (g.ms.length % 3 === 0) readClock((v) => g.gpu.push(v));
     // (the worst sixth of them left out: the story is still coming in behind the title)
-    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); g.res({ gpu: g.gpu.length >= 3 ? mid(g.gpu) : null, cpu: mid(g.work), lag: +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3), n: g.ms.length }); }
+    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); const lag = +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3); g.res({ gpu: believed(g.gpu.length >= 3 ? mid(g.gpu) : null, lag, G), cpu: mid(g.work), lag, n: g.ms.length }); }
   }
   // the start: the rung it held last time; a machine not seen before is tried, off and then with all of it on, unseen
   async function begin() {
     if (S.begun) return; S.begun = true;
     // (not before the city is up: main.js runs every pass once behind its loading screen, warm())
     while (S.warming || !app()?.ready) await new Promise((r) => setTimeout(r, 50));
+    // (the signs, storyrun/neon.js, are hidden until he comes by one: theirs made now, or the first of a chase stayed dark a moment)
+    if (N$.LateShaders?.live) { const signs = app().scene?.children.filter((o) => /^neon-/.test(o.name)) || []; if (signs.length) app().warm?.(signs, { hold: false })?.catch?.(() => {}); }
     if (pin != null) { S.state = 'pinned'; gov.max = TOP; gov.at(pin); apply(pin, { quick: true }); return; }
     if (!(may.max > 0) || S.choice === 'off') { S.state = 'off'; apply(0, { quick: true }); return; }
     const M = top(); gov.max = M;

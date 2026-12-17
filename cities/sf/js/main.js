@@ -319,7 +319,7 @@ async function initApp() {
   // (a story world's night streets: only where its pack asks for them (index.html), and on a machine that can carry them, said
   // here for good, before the sky and the first material are made; nothing of them is built otherwise: wagmi/storyrun/looks.js.
   // Such a machine keeps the pause menu's word on it; in a world that has none there is nothing at all)
-  let looks = null;
+  let looks = null, late = null; // (late: no shader built in a frame of play, late-shaders.js; in from the end of the loading screen)
   if (window.NYC.streetMirrorWanted) {
     try {
       const L = await (window.mcNet || window.mcScriptRetry).importRetry(() => import(new URL('wagmi/storyrun/looks.js', document.baseURI).href), 'looks'), may = L.askLook({ probe, quality: window.NYC.quality });
@@ -1283,7 +1283,7 @@ async function initApp() {
   // (a world with the night look. Its passes are run once here, all of them, unseen and with nothing drawn, so that whatever
   // they need that the city did not is made now, side by side, behind the loading screen; and from here on no frame builds a
   // shader: what comes later is made beside the game and drawn when it is ready, late-shaders.js)
-  const late = looks?.may.max > 0 && window.NYC.StreetMirror?.wanted() && window.NYC.LateShaders?.install(renderer, scene, { target: () => scenePass.renderTarget, mrt: () => sceneMRT }) ? window.NYC.LateShaders : null;
+  late = looks?.may.max > 0 && window.NYC.StreetMirror?.wanted() && window.NYC.LateShaders?.install(renderer, scene, { target: () => scenePass.renderTarget, mrt: () => sceneMRT }) ? window.NYC.LateShaders : null;
   if (looks?.may.max > 0 && window.NYC.StreetMirror?.wanted()) try {
     late?.on(); late?.hurry(true); looks.warm(true);
     const seen = []; scene.traverse((o) => { if (o.frustumCulled && !o.userData.shadowProxy) { seen.push(o); o.frustumCulled = false; } });

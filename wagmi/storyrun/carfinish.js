@@ -83,10 +83,10 @@ function glass(m, { tint = '#05070A', low = 0.6, high = 0.94, rough = 0.03, red 
   const turned = () => made('turned', () => pow(float(1).sub(facing()), 3.2)), its = m.opacityNode; m.opacityNode = its ? mix(its, FIN.y, turned()) : made('glass', () => mix(FIN.x, FIN.y, turned())); m.emissiveNode = made('red glass', () => asRed(night().mul(0.05).add(LAMPS.x.mul(0.2)).mul(facing().mul(0.7).add(0.3)).mul(power()).mul(FIN.z)));
   m.outputNode = made('on glass', () => vec4(output.rgb.div(max(output.a, 0.05)), output.a)); mirror(m, 'coat', false); if (red) m.userData.lamp = 'drawn'; return m;
 }
-// (a white car is white: the night's even light is violet and would make it lilac all over. Less of that reaches it (shade), and half
-// the colour of what does is taken back out, so it is its lit sides and its dark ones that show its shape)
+// (a white car is white: the night's even light is violet and would make it lilac all over. Less of that reaches it (shade), and two
+// thirds of the colour of what does is taken back out, so it is its lit sides and its dark ones that show its shape)
 // (and where a lamp stands right over it, bright and not burnt out: a knee, so it keeps its shape and does not glow)
-const whitened = (m, but = null) => { const f = (b) => { const keep = b || float(0), l = dot(output.rgb, vec3(0.2126, 0.7152, 0.0722)).toVar(), over = max(l.sub(0.6), 0), knee = min(l, 0.6).add(over.div(over.mul(1.4).add(1))).div(max(l, 0.001)); return vec4(mix(output.rgb, mix(vec3(l), output.rgb, max(float(0.5), keep)).mul(mix(knee, float(1), keep)), K), output.a); }; m.outputNode = but ? f(but) : made('white', f); return m; };
+const whitened = (m, but = null) => { const f = (b) => { const keep = b || float(0), l = dot(output.rgb, vec3(0.2126, 0.7152, 0.0722)).toVar(), over = max(l.sub(0.6), 0), knee = min(l, 0.6).add(over.div(over.mul(1.4).add(1))).div(max(l, 0.001)); return vec4(mix(output.rgb, mix(vec3(l), output.rgb, max(float(0.36), keep)).mul(mix(knee, float(1), keep)), K), output.a); }; m.outputNode = but ? f(but) : made('white', f); return m; };
 
 // ---------------------------------------------------------------- lamps
 // a lamp's own place: each separate lens of a lamp part is given where on it a point is (aLamp: across, up, its half width and
@@ -378,7 +378,7 @@ export function startCars(W) {
   const back = () => { for (const o of away) o.visible = true; away.length = 0; }; n.afterMirror = back;
   function reflect(car) {
     back(); for (const m of images.children) m.visible = false; if (!(n.StreetMirror.U.k.value > 0.001)) return;
-    for (const r of near) { const m = r.image, o = r.ref.deref(); if (!m || !o || r.d > 130) continue; if (m.parent !== images) images.add(m); o.updateWorldMatrix(true, false); m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; m.visible = true; const drawn = r.his ? car.mesh : /^(wagmi-traffic-|lowsun-)/.test(o.name) ? o : null; if (drawn?.visible) { drawn.visible = false; away.push(drawn); } }
+    for (const r of near) { const m = r.image, o = r.ref.deref(); if (!m || !o || r.d > 130) continue; if (m.parent !== images) { m.layers.set(n.StreetMirror.LAYER); m.matrixAutoUpdate = false; images.add(m); } o.updateWorldMatrix(true, false); m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = true; /* (the scene's own matrices were worked out before this) */ const drawn = r.his ? car.mesh : o; if (drawn?.visible) { drawn.visible = false; away.push(drawn); } }
   }
   // what they throw on the road, with the rest of the street's light; and the street they mirror, found at the last moment before the frame
   const off = n.StreetLight.add('cars', (put) => {
@@ -403,9 +403,10 @@ export function startCars(W) {
       const H = await import('./vehicles/hotel-cars.js'), said = JSON.stringify(def?.missions?.find((m) => m.id === id)?.steps || []), at = new Map(), say = (word, k) => { const i = said.indexOf(word); if (i >= 0) at.set(k, Math.min(at.get(k) ?? 1e9, i)); }, named = (v) => String(v).replace(/^hotel\//, '');
       for (const [k, v] of Object.entries(def?.carModels || {})) say(`"${k}"`, named(v)); for (const k of Object.keys(H.HOTEL_CARS)) say(`"${k}"`, k); say('"type":"robotaxi"', 'driftline-robotaxi'); for (const w of ['"chaser"', '"pursuit"', '"heat"']) { say(w, named(def?.policeCar || 'doug-interceptor')); say(w, 'gray-van'); }
       for (const [k] of [...at].sort((p, q) => p[1] - q[1])) {
-        if (ready.has(k) || stopped) continue; ready.add(k); try { await H.preloadHotelCars([k]); } catch { continue; } const car = H.buildHotelCar(THREE, k); if (!car) continue; H.refillHotelCar(k);
+        if (ready.has(k) || stopped) continue; ready.add(k); try { await H.preloadHotelCars([k]); } catch { continue; } const car = H.buildHotelCar(THREE, k); if (!car) continue;
         const seen = new Set(), parts = []; car.group.traverse((m) => { if (!m.isMesh || !m.geometry?.attributes?.position) return; for (let p = m; p; p = p.parent) if (!p.visible) return; const key = [].concat(m.material).map((x) => x.uuid).join() + Object.keys(m.geometry.attributes).join(); if (!seen.has(key)) { seen.add(key); parts.push(m); } });
         for (const m of parts) { if (stopped) return; m.frustumCulled = false; await app.warm(m, { hold: false }); await frame(); } S.ahead = [...(S.ahead || []), `${k} ${parts.length}`];
+        if (k === 'kastell') (await import('./kastell.js')).fillKastell(THREE, 2).catch(() => {}); // (this one came out of the few kept ahead)
       }
     } catch (e) { console.warn('[car finish] ahead', e); } finally { busy = false; }
   }

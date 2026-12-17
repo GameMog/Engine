@@ -2063,6 +2063,8 @@ export function createRunner(ctx) {
         // (the shot on screen, for a playtest's camera: hw-beats.mjs shoots a beat at the same step, shot and time on a
         // computer and a phone)
         W.shotNow = { step: opening ? 'opening' : M?.def?.steps?.[M.i]?.id || null, si, n: live.length, at: now(), who: null, subject: subjectOf(s), pov: !!s.pov, names: shotNames(s) };
+        // (the night look leaves what has no shader yet out of a frame, late-shaders.js: never the people of a shot)
+        try { window.NYC?.LateShaders?.need?.(shotPeople().map((q) => { let r = q.fig?.root || q.fig?.bones?.head; while (r?.parent && !r.parent.isScene) r = r.parent; return r; })); } catch { /* not staged yet */ }
         // (C3.1.1, the owner: "we must HEAR the gunshot". The class rule: a shot on screen or implied in a cutscene is written
         // on the shot it lands on, `bang` (true, or the seconds into the shot of each report: [0, 0.9]), and heard there: a
         // loud sharp report with a short room tail (gunner.js gunshot), the one sound the cut keeps)

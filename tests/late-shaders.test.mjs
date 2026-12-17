@@ -98,6 +98,17 @@ test('changed while it waited its turn: what is built is what it is by then, and
   } finally { M.done(); }
 });
 
+test("a shader written in slices is its own material's, whatever the frames in between drew", async () => {
+  const clock = { t: 0 }, M = made({ clock }); try {
+    // (three's: one node for "this material's map", handed each material's in turn; and the text is put together last)
+    const ref = { node: { value: null }, reference: null, updateReference(b) { this.reference = b.material; }, updateValue() { this.node.value = this.reference.map; } }, N = M.R._nodes; M.R.debug = { onNodeBuilderCreated: null };
+    N.getForRenderAsync = async function (ro, rest) { const b = { material: ro.material, nodes: new Set([ref, { node: 1 }]) }; M.R.debug.onNodeBuilderCreated(b, ro); ref.updateReference(b); ref.updateValue(); for (let i = 0; i < 3; i++) { clock.t += 50; await rest(); } const s = { vertexShader: 'v' + ref.node.value, fragmentShader: 'f' + ro.initialCacheKey }; M.log.texts++; this.nodeBuilderCache.set(ro.initialCacheKey, s); ro._nodeBuilderState = s; return (N.get(ro).nodeBuilderState = s); };
+    M.L.install(M.R, M.city); M.L.on(); const bag = M.thing('bag', 'leather'); bag.material.map = 'leather, filtered'; M.frame([bag]);
+    const others = setInterval(() => { ref.node.value = 'another, nearest'; }, 1); assert.equal(await M.L.idle({ max: 1e9 }), true); clearInterval(others);
+    assert.deepEqual([...N.nodeBuilderCache.values()].map((s) => s.vertexShader), ['vleather, filtered']); assert.deepEqual(M.frame([bag]), ['bag']);
+  } finally { M.done(); }
+});
+
 test("a warm-up goes through the same queue, for the city's picture when none is named, and takes what is hidden or out of view too", async () => {
   const M = made(); try {
     const pic = { name: 'the city' }, outputs = { name: 'one' }; M.L.install(M.R, M.city, { target: () => pic, mrt: () => outputs }); M.L.on();

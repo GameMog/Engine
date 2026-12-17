@@ -121,10 +121,12 @@ test('the start: behind the title, off and then all of it on; one lower than the
   const fast = { off: { gpu: 3, cpu: 3.5, lag: 0 }, on: { gpu: 9, cpu: 6, lag: 0 } }; assert.equal(pickStart(fast), TOP - 1);
   const mid = { off: { gpu: 6, cpu: 4, lag: 0 }, on: { gpu: 17, cpu: 8, lag: 0.4 } }, m = pickStart(mid); assert.ok(m >= 2 && m <= 4, `${m}`);
   assert.equal(pickStart({ off: { gpu: 13, cpu: 5, lag: 0.1 }, on: { gpu: 30, cpu: 9, lag: 1 } }), 0, 'the plain city fills the frame: none of it');
-  assert.equal(pickStart({ off: { gpu: 4, cpu: 11, lag: 0 }, on: { gpu: 6, cpu: 17, lag: 0.3 } }), 0, 'nor with the processor full');
+  assert.equal(pickStart({ off: { gpu: 4, cpu: 15, lag: 0.1 }, on: { gpu: 6, cpu: 21, lag: 0.6 } }), 0, 'nor with the processor full'); assert.equal(pickStart({ off: { gpu: 4, cpu: 11, lag: 0 }, on: { gpu: 6, cpu: 17, lag: 0.3 } }), 3, 'and half of it with it nearly so');
   assert.equal(pickStart({ ...fast, max: 2 }), 1, 'a ceiling');
   // (no clock on the card: only whether the frames held)
-  assert.equal(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0 } }), TOP - 1); assert.ok(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0.5 } }) <= 1);
+  assert.equal(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0 } }), TOP - 1); assert.equal(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0.2 } }), 5, 'every effect, on the plain canvas'); assert.ok(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0.9 } }) <= 1);
+  // (an M5 as it was read, 16 Dec: its processor idling along at sixty a second, its clock adding up passes drawn side by side)
+  assert.equal(pickStart({ off: { gpu: null, cpu: 7.8, lag: 0 }, on: { gpu: 111.7, cpu: 13.4, lag: 0.175 } }), 5);
   assert.equal(pickStart({ known: 4 }), 4, 'a machine known already'); assert.equal(pickStart({ known: 7, top: 5 }), 5);
 });
 
@@ -181,8 +183,10 @@ test('on the page: what the streets ask for is held to the rung it is on, faded 
 test('on the page: a rung held for pictures, a step of somebody else\'s, a scene\'s focus', async () => {
   const P = page({ search: '?look=2', dpr: 2 }); try {
     const got = []; P.L.register({ name: 'awnings', from: 3, set: (k) => got.push(k) }); P.L.register({ name: 'awnings', set() {} }); assert.equal(P.L.register({ name: 'no set' }), false);
-    P.L.play(P.W, P.S); await P.run(0.2); assert.equal(P.L.state, 'pinned'); assert.equal(P.L.rung, 2); assert.equal(P.last('mirror').scale, 0.34); assert.equal(P.last('mirror').every, 2); assert.equal(P.last('blur').k, 0); assert.equal(got.at(-1), 0); assert.equal(P.sent.sharp, 1);
+    P.L.play(P.W, P.S); await P.run(0.2); assert.equal(P.L.state, 'pinned'); assert.equal(P.L.rung, 2); assert.equal(P.last('mirror').scale, 0.34); assert.equal(P.last('mirror').every, 3); assert.equal(P.last('blur').k, 0); assert.equal(got.at(-1), 0); assert.equal(P.sent.sharp, 1);
     P.NYC.StreetBlur.focus(4); assert.equal(P.sent.focus, 4); P.L.hold(7); await P.run(0.1); assert.equal(P.sent.sharp, 1.5); assert.ok(Math.abs(P.last('mirror').scale - 0.5 / 1.5) < 1e-9, 'a share of the window, not of the sharper canvas'); assert.equal(got.at(-1), 1); assert.equal(P.last('blur').k, 1);
+    // (the awnings, once the streets have them)
+    const hung = []; P.W.streets = { dress: { set: (o) => hung.push(o.on) } }; await P.run(0.5); assert.equal(hung.at(-1), true); P.L.hold(3); await P.run(0.1); assert.equal(hung.at(-1), false); P.L.hold(4); await P.run(0.1); assert.equal(hung.at(-1), true);
     P.L.hold(1); P.NYC.StreetBlur.focus(4); assert.equal(P.sent.focus, null, 'no focus under the rung the road mirrors at'); await P.run(8, 60); assert.equal(P.L.rung, 1, 'held, however slow');
     // (the grade asks for the screen's own density: never more than the rung's, and never more than asked)
     P.L.hold(7); assert.equal(P.L.wish(2), 1.5); assert.equal(P.L.wish(1.25), 1.25); assert.match(P.L.say().how, /^Held at step 2 of 7/);

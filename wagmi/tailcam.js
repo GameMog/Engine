@@ -74,7 +74,7 @@ const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); },
 // a car as drawn (m, the axles' middle the origin, nose +z): wide [half its width, up, z] where it is widest from behind, low
 // [up, z] its lowest edge seen from there, top [[up, z], ...] its roofline's ends (not a light bar or a lidar's dome), box
 // [half its width, its top, its tail, its nose], mirrors and all. Read off the models in the game: car.body is 0.10 m short
-// at Doug's tail, and the Waymo's takes in its mirrors and its lidar
+// at Doug's tail, and the robotaxi's takes in its mirrors and its lidar
 export const REARS = Object.freeze({
   muscle69: { wide: [0.888, 0.686, -2.745], low: [0.353, -2.63], top: [[1.368, 0.309], [1.399, -0.5]], box: [0.979, 1.4, -2.784, 2.467] },
   waymo: { wide: [0.926, 0.978, -2.155], low: [0.2, -2.26], top: [[1.734, 0.34], [1.94, -0.86]], box: [1.078, 2.112, -2.261, 2.319] },

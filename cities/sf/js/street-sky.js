@@ -142,13 +142,12 @@ const lies = (eye, dir, d, open) => {
   // through it goes by as much hole as fog)
   const tilt = select(dir.y.lessThan(0), min(dir.y, -0.0004), max(dir.y, 0.0004)).toVar(), tA = U.floor.sub(y0).div(tilt).toVar(), tB = U.top.add(TS).sub(y0).div(tilt).toVar();
   const t0 = clamp(min(tA, tB), 0, d).toVar(), t1 = clamp(max(tA, tB), 0, d).toVar(), mid = t0.add(t1).mul(0.5).toVar();
-  const hole = (m) => smoothstep(U.holes.sub(0.28), U.holes.add(0.3), texture(clouds(), eye.xz.add(dir.xz.mul(m)).add(U.drift.zw).div(1700)).level(0).a);
-  const wisp = hole(mid).toVar(), bank = U.bank.mul(thick).mul(d).mul(mix(wisp, U.holes.oneMinus(), smoothstep(350, 1400, t1.sub(t0)))).mul(smoothstep(U.near.x, U.near.y, mid)).toVar();
+  const wisp = smoothstep(U.holes.sub(0.28), U.holes.add(0.3), texture(clouds(), eye.xz.add(dir.xz.mul(mid)).add(U.drift.zw).div(1700)).level(0).a).toVar(), bank = U.bank.mul(thick).mul(d).mul(mix(wisp, U.holes.oneMinus(), smoothstep(350, 1400, t1.sub(t0)))).mul(smoothstep(U.near.x, U.near.y, mid)).toVar();
   bank.mulAssign(mix(float(1), float(0.42), open.mul(smoothstep(0.12, 0.46, dir.y))));
   // (the haze, by how high over the ground this way runs: whole along a street, thin off a hill or up to a tower's top;
-  // heavier where the bank has come down to the road)
+  // heavier where the bank has come down to the road: a level way never leaves it, and its wisps are read at its end)
   const half = eye.add(dir.mul(d.mul(0.5))).toVar(), over = window.NYC.groundHeightNode ? half.y.sub(window.NYC.groundHeightNode(half.xz)) : y0.add(dy.mul(0.5));
-  const h = U.haze.mul(d).mul(exp(max(over, 0).div(-72))).mul(hole(d.mul(0.8)).mul(U.far).mul(smoothstep(130, 480, d)).add(1)).toVar();
+  const h = U.haze.mul(d).mul(exp(max(over, 0).div(-72))).mul(wisp.mul(U.far).mul(smoothstep(130, 480, d)).add(1)).toVar();
   return { much: float(1).sub(exp(bank.add(h.mul(h)).negate())), wisp };
 };
 const level = (dir) => dir.xz.div(max(length(dir.xz), 0.0001));
