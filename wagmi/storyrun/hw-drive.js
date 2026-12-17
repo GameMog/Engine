@@ -86,9 +86,12 @@ function carCard(text) {
 // and its body has no dash screen: the greeting reached only the HUD card and the insert found nothing to frame. A
 // landscape panel, 0.30 x 0.17 m, on the dash's middle under the windscreen, glass-black until its words are drawn, put on
 // the car once by a ride that shows words on it (sedanScreen and dashInsert find it by its size, as a sheet car's)
+// (a screen he can see: the car he wears hides his own car's body, dash and all, and the insert cut to that hidden screen,
+// black, for as long as it ran: M05's 'Good morning, Lucy' in the MEGA 7)
+const shown = (m) => { for (let p = m; p; p = p.parent) if (p.visible === false) return false; return true; };
 export function dashScreenOf(car) {
   const g = car.mesh || car.roadster?.anchor; if (!g) return null;
-  let found = null; g.traverse((m) => { const P = m.isMesh && m.geometry?.type === 'PlaneGeometry' && m.geometry.parameters; if (!found && P && Math.abs(P.width - 0.3) < 1e-3 && Math.abs(P.height - 0.17) < 1e-3) found = m; });
+  let found = null; g.traverse((m) => { const P = m.isMesh && m.geometry?.type === 'PlaneGeometry' && m.geometry.parameters; if (!found && P && Math.abs(P.width - 0.3) < 1e-3 && Math.abs(P.height - 0.17) < 1e-3 && shown(m)) found = m; });
   if (found) return found;
   const B = car.body || { z1: 2.3, top: 1.2 }, scr = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.17), new THREE.MeshStandardMaterial({ color: '#05070A', emissive: '#1A2A3A', emissiveIntensity: 0.8, roughness: 0.2 }));
   scr.name = 'hw-dash-screen'; scr.rotation.order = 'YXZ'; scr.rotation.y = Math.PI; scr.rotation.x = -0.35;
@@ -98,7 +101,7 @@ export function dashScreenOf(car) {
 }
 export function dashInsert(app, car, secs = 2.4, root = null) {
   let scr = null;
-  (root || car.mesh || car.roadster?.anchor)?.traverse?.((m) => { const P = m.isMesh && m.geometry?.type === 'PlaneGeometry' && m.geometry.parameters; if (!scr && P && ((Math.abs(P.width - 0.3) < 1e-3 && Math.abs(P.height - 0.17) < 1e-3) || (Math.abs(P.width - 0.36) < 1e-3 && Math.abs(P.height - 0.13) < 1e-3))) scr = m; });
+  (root || car.mesh || car.roadster?.anchor)?.traverse?.((m) => { const P = m.isMesh && m.geometry?.type === 'PlaneGeometry' && m.geometry.parameters; if (!scr && P && ((Math.abs(P.width - 0.3) < 1e-3 && Math.abs(P.height - 0.17) < 1e-3) || (Math.abs(P.width - 0.36) < 1e-3 && Math.abs(P.height - 0.13) < 1e-3)) && shown(m)) scr = m; });
   const cs = app.cameraSystem, cam = cs?.camera; if (!scr || !cam) return false;
   const prev = cs.update, t0 = performance.now(), pos = new THREE.Vector3(), n = new THREE.Vector3(), fov0 = cam.fov;
   cs.update = function (dt, el) {

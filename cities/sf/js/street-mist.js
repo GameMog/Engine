@@ -15,7 +15,7 @@ const T = window.NYC.TSL;
 const { Fn, If, Loop, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, int, mix, max, min, clamp, smoothstep, length, dot, normalize, atan, sqrt, exp, sin, fract, floor } = T;
 const MAX = 32, REACH = 210;
 const wanted = () => !!window.NYC.StreetMirror?.wanted();
-const U = { k: uniform(0), haze: uniform(1), n: uniform(0, 'int'), t: uniform(0),
+const U = { k: uniform(0), here: uniform(0), haze: uniform(1), n: uniform(0, 'int'), t: uniform(0),
   invP: uniform(new THREE.Matrix4()), world: uniform(new THREE.Matrix4()), eye: uniform(new THREE.Vector3()),
   beamAt: uniform(new THREE.Vector3()), beamTo: uniform(new THREE.Vector3(0, 0, 1)), beam: uniform(0) };
 const P4 = Array.from({ length: MAX }, () => new THREE.Vector4()), C4 = Array.from({ length: MAX }, () => new THREE.Vector4());
@@ -69,7 +69,7 @@ function put(x, y, z, r, g, b, power = 1, size = 0.4, down = false) {
   const o = pool[used] || (pool[used] = {}); used++; o.x = x; o.y = y; o.z = z; o.r = r; o.g = g; o.b = b; o.p = power; o.s = down ? size : -size; o.d = d + Math.max(0, 8 - ahead) * 2.4; cand.push(o);
 }
 function render(renderer, app) {
-  if (!S.on || !(U.k.value > 0.001)) return false; const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!src?.depthTexture) return false;
+  U.here.value = 0; if (!S.on || !(U.k.value > 0.001)) return false; const sp = app.postFX?.scenePass, src = sp?.renderTarget; if (!src?.depthTexture) return false;
   const t0 = performance.now(); if (!rt) build(src); const cam = sp.camera || app.cameraSystem.camera, SL = window.NYC.StreetLight;
   U.invP.value.copy(cam.projectionMatrixInverse); U.world.value.copy(cam.matrixWorld); _c.setFromMatrixPosition(cam.matrixWorld); U.eye.value.copy(_c); cam.getWorldDirection(_f); U.t.value = (t0 / 1000) % 4096;
   cand.length = 0; used = 0; const W = SL ? [1.0, 0.64, 0.32] : null;
@@ -82,12 +82,14 @@ function render(renderer, app) {
   const cm = app.controllerManager, e = cm?.getActiveEntity?.(), inCar = S.beams && cm?.activeMode === 'car' && e?.mesh?.visible; U.beam.value += ((inCar ? 0.05 : 0) - U.beam.value) * 0.1;
   if (inCar) { const h = e.heading, z1 = e.body?.z1 || 2.3; U.beamAt.value.set(e.position.x + Math.sin(h) * z1, e.position.y + 0.65, e.position.z + Math.cos(h) * z1); const M = window.NYC.StreetMirror.U.plane.value, s = -(Math.sin(h) * M.x + Math.cos(h) * M.z) / (M.y || 1); U.beamTo.value.set(Math.sin(h), s - 0.045, Math.cos(h)).normalize(); }
   renderer.getDrawingBufferSize(_size); const hh = Math.max(180, Math.min(620, Math.round(_size.y * S.scale))), ww = Math.max(2, Math.round(_size.x * hh / Math.max(1, _size.y))); if (ww !== w0 || hh !== h0) { w0 = ww; h0 = hh; rt.setSize(ww, hh); }
-  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear }; try { renderer.autoClear = true; renderer.setMRT(null); renderer.setRenderTarget(rt); quad.render(renderer); tex.value = rt.texture; } finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; }
+  const R0 = { t: renderer.getRenderTarget(), m: renderer.getMRT(), a: renderer.autoClear }; try { renderer.autoClear = true; renderer.setMRT(null); renderer.setRenderTarget(rt); quad.render(renderer); tex.value = rt.texture; U.here.value = 1; } finally { renderer.setRenderTarget(R0.t); renderer.setMRT(R0.m); renderer.autoClear = R0.a; }
   S.n++; S.ms = S.ms * 0.9 + (performance.now() - t0) * 0.1; return true;
 }
 function set(o = {}) { if (o.k != null) { U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; } if (Number.isFinite(o.haze)) U.haze.value = o.haze; if (o.lights >= 0) S.lights = Math.min(MAX, o.lights | 0); if (o.scale > 0) S.scale = o.scale; if (o.beams != null) S.beams = !!o.beams; return stats(); }
 const stats = () => ({ on: S.on, k: U.k.value, haze: U.haze.value, lights: n, size: [w0, h0], ms: +S.ms.toFixed(2), frames: S.n });
 // (over the frame: its glow, in scene light)
-const over = () => Fn(() => { const c = vec3(0).toVar(); If(U.k.greaterThan(0.001), () => { c.assign(tex.sample(T.screenUV).rgb.mul(U.k)); }); return c; })();
-window.NYC.StreetMist = { wanted, render, set, stats, over, tex, U, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; } };
+const over = () => Fn(() => { const c = vec3(0).toVar(); If(U.k.mul(U.here).greaterThan(0.001), () => { c.assign(tex.sample(T.screenUV).rgb.mul(U.k).mul(U.here)); }); return c; })();
+// (another scene in the pass, a room, a call's grid: the street's air stays outside)
+const away = () => { U.here.value = 0; };
+window.NYC.StreetMist = { wanted, render, away, set, stats, over, tex, U, add: (id, fn) => { S.sources.set(id, fn); return () => S.sources.delete(id); }, get rt() { return rt; } };
 })();

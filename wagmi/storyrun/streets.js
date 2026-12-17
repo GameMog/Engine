@@ -20,7 +20,8 @@ export function createStreets(W) {
     if (S.stopped) return; requestAnimationFrame(tick); if (W.paused) return;
     const glow = N.cityUniforms?.uInteriorGlow?.value ?? 0, inSet = !!W.hwInSet?.();
     S.night = smooth((glow - 0.8) / 0.4); const want = inSet ? 0 : S.night * S.level;
-    S.k += (want - S.k) * (want > S.k ? 0.06 : 0.12); if (Math.abs(want - S.k) < 0.004) S.k = want;
+    // (eased by the clock, not by the frame: on a slow frame rate it comes on no slower)
+    const now = performance.now(), dt = Math.min(0.25, (now - (S.t || now)) / 1000); S.t = now; S.k += (want - S.k) * (1 - Math.exp(-dt * (want > S.k ? 3.6 : 7.5))); if (Math.abs(want - S.k) < 0.004) S.k = want;
     if (W.hwClock) W.hwClock.streets = S.k;
     const rain = N.weather?.mode === 'rain' || W.app?.weather?.mode === 'rain' ? 1 : 0;
     M.set({ k: S.k, film: 2.2, pool: 1, rain }); L.set({ k: S.k, lamp: 2 }); P.set({ k: S.k, gain: 1.6 }); N.StreetMist?.set({ k: S.k, haze: 0.045 + 0.02 * rain }); N.StreetBlur?.set({ k: S.k > 0.5 && !W.cutscene ? 1 : 0 });
