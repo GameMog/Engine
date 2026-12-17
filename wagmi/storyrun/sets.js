@@ -1308,6 +1308,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       // pipelines on the frame he did)
       for (const S of sets.values()) {
         if (S.pooled) continue; // (a call's office kept for later, already compiled for its tile: pool())
+        if (tile && S.id === 'cut') continue; // (nor the next scene's room, waiting: it is no tile, and the caller's picture came late behind it)
         S.cam.position.set(0, 1.6, 3); S.cam.lookAt(0, 1.2, 0);
         // (and everything in it with its frustum culling off, as the city's own precompile has it: compileAsync() and
         // the frame drawn only build what the lens sees, and the warm-up's lens, at the room's middle, had ST-8's stage
@@ -1320,6 +1321,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
           // pass as well: that was a second hold of the loop for pipelines it never uses)
           if (tile && !hold && app.warm && !direct) {}
           else if (app.warm && !direct) await app.warm(S.scene, { scene: S.scene, camera: S.cam, hold }); else await renderer.compileAsync(S.scene, S.cam);
+          if (![...sets.values()].includes(S)) continue; // (let go meanwhile: drawn again now, its buffers would be made for nobody to let go)
           // (prime: a set built now drawn once as well, through the city's real frame, behind the dip it is prepared
           // under (only there: the frame goes to the screen). A frame's draw objects (the buffers and bindings of each
           // mesh, per lens and target) are made on the first frame that draws it, compiled or not: ST-8's st2 and
@@ -1483,8 +1485,9 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       const fw = ref.fwd || 0, r = ref.right || 0;
       return [base.x + Math.sin(h) * fw - Math.cos(h) * r, base.y + (ref.up || 0), base.z + Math.cos(h) * fw + Math.sin(h) * r];
     },
-    // (one set let go, not the one on the screen nor a call's pooled office: a call over while the next scene's room stands ready)
-    drop(id) { const S = sets.get(id); if (!S || S.pooled || S === active || S.inGrid) return; sets.delete(id); empty(S); dropSet(S); },
+    // (one set let go, not the one on the screen nor a call's pooled office: a call over while the next scene's room stands ready. Not asked
+    // whether it is in the grid: an office that was ever drawn in a call says so for good, and whoever asks has seen that no call is on)
+    drop(id) { const S = sets.get(id); if (!S || S.pooled || S === active) return; sets.delete(id); empty(S); dropSet(S); },
     async release() {
       window.NYC?.StreetBlur?.focus?.(null);
       const out = !!active; active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose(); if (out) W.streets?.cut?.();

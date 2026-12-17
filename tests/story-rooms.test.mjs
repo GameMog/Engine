@@ -7,12 +7,12 @@ const src = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 // prepare()'s own text, up to where the pipelines are made, over a stage with nothing on it
 const text = src('wagmi/storyrun/sets.js'), from = text.indexOf('    async prepare(defs'), to = text.indexOf("      // (the pipelines built now, not on the set's first frame", from);
-const alike = text.match(/  const alike = [^\n]+/)[0];
+const alike = text.match(/  const alike = [^\n]+/)[0], dropText = text.match(/    (drop\(id\) \{[^\n]+\}),\n/)[1];
 function stage() {
   const env = { sets: new Map(), raising: new Map(), active: null, built: 0, dropped: [], emptied: [], feedShadows() {}, jobs: [] };
   env.raise = (id, def) => { env.built++; return new Promise((r) => env.jobs.push({ def, done: () => r({ id, def, people: new Map() }) })); };
   env.empty = (S) => env.emptied.push(S.def); env.dropSet = (S) => env.dropped.push(S.def);
-  env.api = new Function('env', `with (env) { ${alike}\n const api = { ${text.slice(from, to)} return built; },\n drop(id) { const S = sets.get(id); if (!S || S.pooled || S === active || S.inGrid) return; sets.delete(id); empty(S); dropSet(S); } }; return api; }`)(env);
+  env.api = new Function('env', `with (env) { ${alike}\n const api = { ${text.slice(from, to)} return built; },\n ${dropText} }; return api; }`)(env);
   return env;
 }
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -42,7 +42,9 @@ test('the room on the screen is never taken away, and a call\'s office asked for
 
 test('a call that ends while the next scene\'s room stands ready lets only its own office go', () => {
   const vc = src('wagmi/storyrun/vcall.js'); assert.match(vc, /if \(S\.has\?\.\('cut'\)\) S\.drop\(id\); else await S\.release\(\);/); assert.match(vc, /if \(S\.has\?\.\('cut'\)\) for \(const p of far\) S\.drop\(p\.id\); else await S\.release\(\);/);
-  assert.match(text, /drop\(id\) \{ const S = sets\.get\(id\); if \(!S \|\| S\.pooled \|\| S === active \|\| S\.inGrid\) return; sets\.delete\(id\); empty\(S\); dropSet\(S\); \}/);
+  // (an office that has been in a call is marked so for good: it goes all the same; never the room on the screen, nor one kept for a later call)
+  const E = stage(), set = (id, o = {}) => { const S = { id, def: { room: id }, people: new Map(), ...o }; E.sets.set(id, S); return S; }; set('cut'); set('vfeed', { inGrid: true }); set('pool:x', { pooled: true });
+  E.api.drop('vfeed'); assert.deepEqual([...E.sets.keys()], ['cut', 'pool:x']); E.api.drop('pool:x'); E.active = E.sets.get('cut'); E.api.drop('cut'); assert.deepEqual([...E.sets.keys()], ['cut', 'pool:x']);
 });
 
 test('whoever asks for a person being dressed waits until they are: nobody is told there is no such body', () => {
