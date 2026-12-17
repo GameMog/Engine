@@ -171,14 +171,16 @@ function buildSFTransit(scene) {
   }
 
   // Meshes: one instanced mesh per kind, liveries per instance
-  const material = createRailVehicleMaterial();
-  const geos = { streetcar: buildStreetcarGeometry(), lightrail: buildLightRailGeometry(), cablecar: buildCableCarGeometry() };
+  // (a story world's lit nights draw them another way, street-rail.js: the same cars at the same places)
+  const R = window.NYC.StreetRail, rich = R && R.wanted() ? R : null;
+  const material = rich ? null : createRailVehicleMaterial();
+  const geos = rich ? null : { streetcar: buildStreetcarGeometry(), lightrail: buildLightRailGeometry(), cablecar: buildCableCarGeometry() };
   const meshes = {};
   const col = new THREE.Color();
   for (const kind of Object.keys(KINDS)) {
     const list = vehicles.filter((v) => v.K === KINDS[kind]);
     if (!list.length) continue;
-    const geo = geos[kind];
+    const geo = rich ? rich.geometry(kind) : geos[kind];
     const A = new Float32Array(list.length * 3), B = new Float32Array(list.length * 3);
     list.forEach((v, i) => {
       let pair;
@@ -190,14 +192,15 @@ function buildSFTransit(scene) {
     });
     geo.setAttribute('liveryA', new THREE.InstancedBufferAttribute(A, 3));
     geo.setAttribute('liveryB', new THREE.InstancedBufferAttribute(B, 3));
-    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    const mesh = new THREE.InstancedMesh(geo, rich ? rich.material(kind) : material, list.length);
     mesh.name = `Transit_${kind}`;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // vehicles move across the whole core
     group.add(mesh);
-    meshes[kind] = { mesh, list };
+    meshes[kind] = { mesh, list, own: rich ? rich.dress(mesh, list, kind) : null };
   }
+  if (rich) rich.light(vehicles);
   scene.add(group);
 
   const p = { x: 0, z: 0 }, q = { x: 0, z: 0 };
@@ -245,14 +248,19 @@ function buildSFTransit(scene) {
       }
       vs.sort((a, b) => a.s - b.s);
     }
-    for (const { mesh, list } of Object.values(meshes)) {
-      list.forEach((v, i) => {
+    for (const { mesh, list, own } of Object.values(meshes)) {
+      let n = 0;
+      list.forEach((v) => {
         place(v);
+        if (own && !own.keep(v)) return; // (too far off to be seen)
         dummy.position.set(v.x, v.y, v.z);
         dummy.rotation.set(v.pitch, v.yaw, 0, 'YXZ');
         dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setMatrixAt(n, dummy.matrix);
+        if (own) own.write(n, v);
+        n++;
       });
+      if (own) { mesh.count = n; mesh.visible = n > 0; own.done(n); }
       mesh.instanceMatrix.needsUpdate = true;
     }
   }
