@@ -129,6 +129,25 @@ test('it gives way to three: in a scene it was not given, in a shadow, where it 
   } finally { M.done(); }
 });
 
+test('its picture made anew while it waits, a tile laid out again or the canvas resized: it waits for that, and is drawn', async () => {
+  const M = made(), tile = { depth: true, depthTexture: {}, textures: [{}], kind: 'depth32float', toString: () => 'tile' }; M.R.backend.utils = { getCurrentDepthStencilFormat: (c) => c.kind, getCurrentColorFormat: (c) => c.kind }; try {
+    M.L.install(M.R, M.city); M.L.on(); M.R._currentRenderContext = tile; const skin = M.thing('skin', 'skin'); tile.kind = undefined; assert.deepEqual(M.frame([skin]), []);
+    await M.wait(150); assert.equal(M.log.later, 0, 'nothing asked of the card while nobody can say what for'); assert.ok(M.L.pending > 0); tile.kind = 'depth32float'; assert.equal(await M.L.idle({ max: 3000 }), true); assert.deepEqual(M.frame([skin]), ['skin']);
+    // (let go for longer than it waits: given up, so nobody who waits for the queue is kept; and asked for again by the first frame that draws it)
+    const hair = M.thing('hair', 'hair'); tile.kind = undefined; assert.deepEqual(M.frame([hair]), []); const t0 = Date.now(); assert.equal(await M.L.idle({ max: 4000 }), true); assert.ok(Date.now() - t0 < 2500); tile.kind = 'depth32float';
+    assert.deepEqual(M.frame([hair]), []); assert.equal(await M.L.idle({ max: 3000 }), true); assert.deepEqual(M.frame([hair]), ['hair']); assert.ok(M.L.stats().again >= 1);
+  } finally { M.done(); }
+});
+
+test('refused by the card once: asked for again, and drawn; refused for good, it is not asked for at every frame', async () => {
+  const M = made(); try {
+    M.L.install(M.R, M.city); M.L.on(); const make = M.R.backend.createRenderPipeline; let no = 1, asked = 0;
+    const eyes = M.thing('eyes', 'eyes'), P = M.R._pipelines, get0 = P.getForRender.bind(P); P.getForRender = function (ro, list) { asked++; if (no > 0) { no--; P.get(ro).pipeline = undefined; list?.push(new Promise((r) => setTimeout(r, 2))); return undefined; } return get0(ro, list); }; void make;
+    assert.deepEqual(M.frame([eyes]), []); await M.L.idle({ max: 3000 }); assert.deepEqual(M.frame([eyes]), []); await M.L.idle({ max: 3000 }); assert.deepEqual(M.frame([eyes]), ['eyes']);
+    const bad = M.thing('bad', 'bad'); no = 1e9; asked = 0; for (let i = 0; i < 12; i++) { assert.deepEqual(M.frame([bad]), []); await M.L.idle({ max: 3000 }); } assert.ok(asked >= 2 && asked <= 4, `${asked}`);
+  } finally { M.done(); }
+});
+
 test('dry: what a pass would draw is asked for and none of it drawn', async () => {
   const M = made(); try {
     M.L.install(M.R, M.city); M.L.on(); const a = M.thing('a', 'x'), b = M.thing('b', 'y'); let seen = null; M.L.dry(() => { seen = M.frame([a, b]); }); assert.deepEqual(seen, []); assert.ok(M.L.pending > 0); await M.L.idle({ max: 3000 }); M.L.dry(() => { seen = M.frame([a, b]); }); assert.deepEqual(seen, []); assert.deepEqual(M.frame([a, b]), ['a', 'b']); assert.equal(M.log.inStep, 0);

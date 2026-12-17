@@ -27,7 +27,7 @@
 //   need(roots)       people, or whatever a scene's shot is about: never left out of one. What was not ready in time is made in the
 //                     frame that needs it, as three has it: a moment's stop on the cut, and not a shot with nobody in it
 //   live, pending, waiting(), stats()
-const S = { on: false, hurry: false, press: 0, dry: false, busy: 0, flying: 0, made: 0, until: 0, late: 0, built: 0, taken: 0, stale: 0, swaps: 0, toggles: 0, ms: 0, worst: 0, skipped: 0, forced: 0, force: false, inStep: 0, collect: null };
+const S = { on: false, hurry: false, press: 0, dry: false, busy: 0, flying: 0, made: 0, until: 0, late: 0, built: 0, taken: 0, stale: 0, swaps: 0, toggles: 0, ms: 0, worst: 0, skipped: 0, forced: 0, force: false, inStep: 0, again: 0, collect: null };
 let SLICE = 4; const SLICE_PRESSED = 9, SLICE_COVERED = 14, TWINS = 24, FLYING = 6, FLYING_PRESSED = 12; // (ms of script a frame in play; while the story waits for it; behind a cover, and not only one a frame. Changed materials looked at a frame. Compiles at once in play, where each takes a core from the game; and while waited for)
 // (ms a frame of play gives to things whose shader is there but that were never drawn yet, each with its buffers and bindings to
 // make: a street corner's worth at once was a quarter of a second. The city's own picture, and its reflections)
@@ -58,7 +58,7 @@ function ready(ro) {
 // (the city's own picture, or a room's, not a reflection's)
 // (a reflection's until the city itself asks for it: the two share it, and the mirror is drawn first)
 const main = (ro) => ro.mcMain === true || (ro.mcMain = !home || R._renderTarget === home.target());
-const promote = (ro) => { if (ro.mcMain === true || !main(ro) || !ro.mcJob || ro.mcTwinOf !== undefined) return; const i = second.indexOf(ro.mcJob); if (i >= 0) { second.splice(i, 1); first.push(ro.mcJob); } };
+const promote = (ro) => { if (ro.mcMain === true || !main(ro) || !ro.mcJob || ro.mcTwinOf !== undefined) return; const i = second.indexOf(ro.mcJob); ro.mcJob.q = first; if (i >= 0) { second.splice(i, 1); first.push(ro.mcJob); } };
 const left = (ro) => S.hurry || S.dry || (main(ro) ? room : roomMirror) > 0;
 // (those that wait for the same shader: one of them has it made, and the rest are drawn as it comes in)
 function kindOf(ro) { const m = ro.material, k = `${N.getForRenderCacheKey(ro)}|${m.side}|${m.blending}|${m.transparent}|${m.depthWrite}|${m.depthTest}|${m.colorWrite}`; let g = kinds.get(k); if (!g) kinds.set(k, (g = { ready: false, lead: null })); return g; }
@@ -78,7 +78,16 @@ function wait(ro, passId, there = false) {
     ro.mcDead = true; if (counted(ro)) return kill();
     G.deleteVertexState(ro); P.delete(ro); N.delete(ro); if (ro.mcTwinOf === undefined) O.getChainMap(passId).delete(ro.getChainArray()); O._renderObjects.delete(ro);
   };
-  j.near = near(ro); (main(ro) && ro.mcTwinOf === undefined ? first : second).push(j); work(); return j;
+  j.near = near(ro); j.q = main(ro) && ro.mcTwinOf === undefined ? first : second; j.q.push(j); work(); return j;
+}
+// (the picture a thing is for has no textures of its own just now: grown, shrunk or let go and not drawn into since, as a call's
+// tile is laid out anew or the canvas changes. Its kind cannot be told to the card, which refuses the shader; and refused once, the
+// thing was never seen again: a caller without skin, eyes or hair)
+const adrift = (ro) => { try { const c = ro.context, u = R.backend.utils; return (c.depth === true && !!c.depthTexture && u.getCurrentDepthStencilFormat(c) === undefined) || (!!c.textures && c.textures.length > 0 && u.getCurrentColorFormat(c) === undefined); } catch (e) { return false; } };
+// (drawn again after it was given up, or refused: asked for again. One the card will not have for its own sake, three times and no more)
+function again(ro) {
+  const j = ro.mcJob; if (j.lost === 'refused' && (j.refused = (j.refused || 0) + 1) > 3) return; j.lost = null; j.tries = 0; j.after = 0; S.again++;
+  j.target = R._renderTarget; j.mrt = R._mrt; j.face = R._activeCubeFace; j.mip = R._activeMipmapLevel; j.promise = new Promise((r) => { j.done = r; }); j.q.push(j); work();
 }
 // (how far off it stands, the nearest made first; a thing of many in one, or one with no size known, as if it were here)
 const _c = { x: 0, y: 0, z: 0 };
@@ -87,7 +96,7 @@ function near(ro) {
   const e = o.matrixWorld.elements, m = c.elements, p = b.center; _c.x = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12] - m[12]; _c.y = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13] - m[13]; _c.z = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14] - m[14];
   return Math.max(0, Math.hypot(_c.x, _c.y, _c.z) - b.radius);
 }
-const free = (j) => j.kind.ready || !j.kind.lead || j.ro.mcDead === true;
+const free = (j) => !(j.after > now()) && (j.kind.ready || !j.kind.lead || j.ro.mcDead === true), later = (q) => q.some((j) => j.after > now());
 function pick(q) { let k = -1; for (let i = 0; i < q.length; i++) if (free(q[i]) && (k < 0 || q[i].near < q[k].near)) k = i; if (k < 0) return null; const j = q[k]; q[k] = q[q.length - 1]; q.pop(); return j; }
 
 // ---------------------------------------------------------------- the two steps of three's
@@ -103,7 +112,7 @@ function get(object, material, scene, camera, lightsNode, context, clip, passId)
     const t = ro.mcTwin;
     if (t !== undefined && t !== null) {
       if (t.mcDead) { ro.mcTwin = null; return ro; }
-      if (t.mcLate && !P.isReady(t)) { if (!t.mcJob.kind.ready || !left(ro) || !take(t)) return ro; S.taken++; fresh = t; }
+      if (t.mcLate && !P.isReady(t)) { if (t.mcJob.lost) again(t); if (!t.mcJob.kind.ready || !left(ro) || !take(t)) return ro; S.taken++; fresh = t; }
       // (the new look is in: it takes the old one's place)
       ro.mcTwin = null; t.mcLate = false; t.mcTwinOf = undefined; ro.dispose(); map.set([object, material, context, lightsNode], t); S.swaps++; return t;
     }
@@ -126,6 +135,7 @@ function draw(object, material, scene, camera, lightsNode, group, clip, passId) 
     if (P.isReady(ro)) { ro.mcLate = false; ro.mcJob = null; }
     // (one half made just now, between two frames, is left to it: it is the next to come in)
     else if (must.has(object) && !S.dry && !S.hurry && ro.mcJob && !ro.mcJob.open && ro.mcTwinOf === undefined && main(ro) && !!window.WAGMI?.cutscene) { ro.mcLate = false; ro.mcJob = null; forced = S.force = true; S.forced++; }
+    else if (ro.mcJob.lost) { again(ro); S.skipped++; return; }
     else if (ro.mcJob.kind.ready && left(ro)) { const t = now(); if (take(ro)) { ro.mcLate = false; ro.mcJob = null; S.taken++; t0 = t; } else { spend(ro, t); S.skipped++; return; } }
     else { S.skipped++; return; }
   }
@@ -175,12 +185,12 @@ async function build(j) {
     // (its pictures one at a time, each a few ms of its own to hand over)
     for (const g of ro.getBindings()) for (const b of g.bindings) if (b.isSampledTexture && unsent(b.texture)) { T.updateTexture(b.texture); await breathe(j); if (ro.mcDead) return false; }
     G.updateForRender(ro); await breathe(j); if (ro.mcDead) return false;
-    N.updateForRender(ro); B.updateForRender(ro); P.getForRender(ro, list); S.built++;
+    N.updateForRender(ro); B.updateForRender(ro); if (adrift(ro)) { j.lost = 'adrift'; return false; } P.getForRender(ro, list); S.built++;
   } finally { finish(j); }
   if (!list.length) { if (P.isReady(ro)) { j.kind.ready = true; return false; } if (S.flying) { soon.push(j); return true; } return false; } // (another's, the same to the letter, and still compiling)
   S.flying++; Promise.all(list).catch(() => {}).then(() => { S.flying--; landed(j); wake(); }); return true; // (its compile on its way)
 }
-const soon = [], landed = (j) => { j.kind.ready = true; if (j.kind.lead === j) j.kind.lead = null; j.done(); };
+const soon = [], landed = (j) => { if (j.ro.mcDead || P.isReady(j.ro)) j.kind.ready = true; else j.lost = 'refused'; if (j.kind.lead === j) j.kind.lead = null; j.done(); };
 let sleeper = null;
 function wake() {
   for (let i = soon.length; i--;) if (!S.flying || soon[i].ro.mcDead || P.isReady(soon[i].ro)) landed(soon.splice(i, 1)[0]);
@@ -193,12 +203,15 @@ async function work() {
     while (first.length || second.length) {
       const j = pick(first) || pick(second);
       // (all that is left waits for shaders on their way)
-      if (!j) { if (S.flying) await new Promise((r) => { sleeper = r; }); else for (const x of [...first, ...second]) x.kind.lead = null; continue; }
-      if (j.ro.mcDead || P.isReady(j.ro)) { j.done(); continue; } if (!j.kind.ready) j.kind.lead = j;
+      if (!j) { if (S.flying) await new Promise((r) => { sleeper = r; }); else if (later(first) || later(second)) await new Promise((r) => setTimeout(r, 20)); else for (const x of [...first, ...second]) x.kind.lead = null; continue; }
+      if (j.ro.mcDead || P.isReady(j.ro)) { j.done(); continue; }
+      // (its picture being made anew: after a moment; half a second of that, and it is left until somebody draws it again)
+      if (adrift(j.ro)) { if ((j.tries = (j.tries || 0) + 1) > 10) { j.lost = 'adrift'; j.done(); } else { j.after = now() + 50; j.q.push(j); } continue; }
+      if (!j.kind.ready) j.kind.lead = j;
       while (S.flying >= (S.hurry || S.press > 0 ? FLYING_PRESSED : FLYING)) await new Promise((r) => { sleeper = r; });
       if (now() >= S.until) await slot();
       // (one that will not be made this way is three's again, in its next frame, rather than never seen)
-      let away = false; try { away = await build(j); } catch (e) { console.warn('[late shaders]', j.ro.material?.name || j.ro.material?.type, e); j.ro.mcLate = false; } if (!away) { if (j.kind.lead === j) j.kind.lead = null; j.done(); }
+      let away = false; try { away = await build(j); } catch (e) { console.warn('[late shaders]', j.ro.material?.name || j.ro.material?.type, e); j.ro.mcLate = false; } if (!away) { if (j.kind.lead === j) j.kind.lead = null; if (!j.lost && j.ro.mcLate === true && !j.ro.mcDead && !P.isReady(j.ro)) j.lost = 'refused'; j.done(); }
     }
   } finally { S.busy = 0; }
 }
@@ -261,7 +274,7 @@ function install(renderer, scene, picture = null) {
 function dry(fn) { const was = S.dry; S.dry = true; try { return fn(); } finally { S.dry = was; } }
 // (what is waiting, by name: object / material, * in a reflection)
 const waiting = () => [...first, ...second].map(({ ro }) => `${ro.object.name || ro.object.type}/${ro.material.name || ro.material.type}${ro.scene === city ? '' : '*'}`);
-function stats() { return { on: S.on, pending: pending(), late: S.late, built: S.built, taken: S.taken, kinds: kinds.size, stale: S.stale, swaps: S.swaps, toggles: S.toggles, inStep: S.inStep, skipped: S.skipped, forced: S.forced, ms: Math.round(S.ms), worstMs: +S.worst.toFixed(1) }; }
+function stats() { return { on: S.on, pending: pending(), late: S.late, built: S.built, taken: S.taken, kinds: kinds.size, stale: S.stale, swaps: S.swaps, toggles: S.toggles, inStep: S.inStep, skipped: S.skipped, forced: S.forced, again: S.again, ms: Math.round(S.ms), worstMs: +S.worst.toFixed(1) }; }
 
 window.NYC.LateShaders = { install, need, breath, waiting, has, add: (s) => { if (s) scenes.add(s); }, dry, idle, stats, room: (work) => { SLICE = Math.max(2, Math.min(6, 13 - work)); }, press: (on) => { S.press = Math.max(0, S.press + (on ? 1 : -1)); }, hurry: (on, who = '') => { if (on) hurried.add(who); else hurried.delete(who); S.hurry = hurried.size > 0; }, on: () => { if (R) S.on = true; return S.on; }, off: () => { S.on = false; }, get live() { return S.on; }, get pending() { return pending(); } };
 })();
