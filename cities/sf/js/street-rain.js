@@ -110,11 +110,11 @@ function build(app) {
     const dyn = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4).fill(-1e4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; }; aB = dyn(); aV = dyn(); const B = attribute('aB', 'vec4'), V = attribute('aV', 'vec4');
     const life = V.w.mul(0.5).add(0.7), age = U.time.sub(B.w).div(life).toVar(), t = U.time.sub(B.w), slow = float(1).sub(exp(t.mul(-2.2))).div(2.2), P = B.xyz.add(V.xyz.mul(slow)).add(vec3(U.wind.x.mul(0.25), 0, U.wind.y.mul(0.25)).mul(t)).toVar(), R = mix(float(0.13), V.w.mul(0.7).add(0.7), sqrt(clamp(age, 0, 1)));
     const c = U.vp.mul(vec4(P, 1)).toVar(), C = U.vp.mul(vec4(P.add(U.right.mul(Q.x.mul(R))).add(U.up.mul(Q.y.mul(2).sub(1).mul(R).mul(0.8))), 1)).toVar(), ok = age.greaterThanEqual(0).and(age.lessThan(1)).and(c.w.greaterThan(0.8));
-    const red = P.sub(U.tail.xyz), vC = varying(U.amb.mul(1.6).add(street(P).mul(0.22)).add(air(c.xy.div(max(c.w, 0.05))).mul(0.45)).add(vec3(1.0, 0.07, 0.025).mul(U.tail.w).mul(exp(dot(red, red).mul(-0.42)))));
+    const red = P.sub(U.tail.xyz), lamps = street(P).mul(0.2).add(air(c.xy.div(max(c.w, 0.05))).mul(0.4)).toVar(), vC = varying(U.amb.mul(1.6).add(mix(lamps, vec3(dot(lamps, vec3(0.3, 0.55, 0.15))), 0.6)).add(vec3(1.0, 0.07, 0.025).mul(U.tail.w).mul(exp(dot(red, red).mul(-0.42)))));
     const vF = varying(smoothstep(0.0, 0.07, age).mul(pow(max(float(1).sub(age), 0), 1.5)).mul(smoothstep(0.9, 3.0, c.w))), vQ = varying(vec2(Q.x, Q.y.mul(2).sub(1))), vW = varying(c.w), vN = varying(C.xy.div(max(C.w, 0.05))), vS = varying(vec2(B.w.mul(3.7), V.w.mul(9.1)));
     make('street-rain-spray', quad(PUFFS, { aB, aV }), select(ok, C, NONE), Fn(() => {
-      const r2 = dot(vQ, vQ), soft = max(float(1).sub(r2), 0), g = sin(vQ.x.mul(5.1).add(vS.x)).mul(sin(vQ.y.mul(4.3).add(vS.y))).mul(0.28).add(0.8), near = smoothstep(0.0, 0.7, deep(uvOf(vN)).sub(vW));
-      return vec4(vC.mul(soft.mul(soft)).mul(g).mul(vF).mul(near).mul(U.spray).mul(0.6), 0);
+      const r2 = dot(vQ, vQ), soft = max(float(1).sub(r2), 0), g = sin(vQ.x.mul(5.1).add(vS.x)).mul(sin(vQ.y.mul(4.3).add(vS.y))).mul(0.45).add(0.6), near = smoothstep(0.0, 0.7, deep(uvOf(vN)).sub(vW));
+      return vec4(vC.mul(soft.mul(soft)).mul(g).mul(vF).mul(near).mul(U.spray).mul(0.42), 0);
     })());
   }
 }

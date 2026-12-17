@@ -1,6 +1,7 @@
 (function () {
 
 // (a story clock's gate on the beams, 0..1: its sun up, no ground pools however lit the windows; wagmi/storyrun/clock.js lampsAt)
+const wetBeam = () => { const L = window.NYC && window.NYC.StreetLight; return L ? 1 - 0.66 * L.U.k.value : 1; };
 const beamGate = () => { const g = window.NYC && window.NYC.beamGate; return Number.isFinite(g) ? g : 1; };
 // js/traffic.js
 // Manhattan traffic and pedestrians on the road graph road-network.js derives from the city as built:
@@ -2640,7 +2641,9 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
           maxReach = fullReach + (clampedReach - fullReach) * latWeight;
         }
 
-        const baseInt = (v.bus ? HEADLIGHTS.busIntensity : HEADLIGHTS.intensity) * beamScale * fade;
+        // (on a story world's lit wet streets, street-light.js: the road throws an oncoming lamp straight back at the lens, so it
+        // has a third of the beam a dry one needs)
+        const baseInt = (v.bus ? HEADLIGHTS.busIntensity : HEADLIGHTS.intensity) * beamScale * fade * wetBeam();
         // Match the body instance, including suspension and impact rotation.
         dummy.position.set(v.x, v.y, v.z);
         dummy.rotation.set(v.pitch - v.gradePitch, v.yaw + v.yawOffset, v.roll + v.gradeRoll, 'YXZ');
@@ -3359,7 +3362,7 @@ function createHighwayTraffic(scene, lanes) {
         const fade = (t * t * (3 - 2 * t)) * ease(Math.min(c.u, c.lane.len - c.u));
         if (fade <= 0.001) continue;
         const spec = BODY_SPECS[c.kind];
-        const baseInt = HEADLIGHTS.intensity * beamScale * fade;
+        const baseInt = HEADLIGHTS.intensity * beamScale * fade * wetBeam();
         // Reuse the exact rendered transform, including the road slope and underpass dip.
         c._mesh.getMatrixAt(c._slot, m4);
         for (let side = -1; side <= 1; side += 2) {
