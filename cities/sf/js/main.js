@@ -1208,14 +1208,20 @@ async function initApp() {
   //     another: ~25 s with a cold shader cache.)
   const COMPILE_POOL = 16;
   const nextTask = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0)));
-  async function precompileShaders() {
-    // (a world with the night look: its canvas grows and shrinks as the game runs. The lamps' grid is in every lit shader's key,
-    // and one outgrown is made again, the whole city's shaders with it: sized once here, for the sharpest canvas this screen
-    // can ask for (three keeps half as much again over what it is told, so a fifth less each way))
-    if (looks?.may.max > 0 && window.NYC.StreetMirror?.wanted()) try {
+  // (a world with the night look: its canvas grows and shrinks as the game runs. The lamps' grid is in every lit shader's key, and
+  // one outgrown, or not there yet, is made again, all of the scene's shaders with it: sized once, for the sharpest canvas this
+  // screen can ask for (three keeps half as much again over what it is told, so a fifth less each way). The city's here; a
+  // story's room as it is built, wagmi/storyrun/sets.js, or all that was made ready for it behind its dip to black is made again
+  // as it comes up)
+  window.NYC.lightGrid = (sc) => {
+    if (!(looks?.may.max > 0 && window.NYC.StreetMirror?.wanted())) return;
+    try {
       const k = Math.min(1.5, window.devicePixelRatio || 1) / 1.2, w = Math.max(window.innerWidth, window.screen?.width || 0), h = Math.max(window.innerHeight, window.screen?.height || 0);
-      renderer.lighting.getNode(scene).setSize?.(Math.round(w * k), Math.round(h * k));
+      renderer.lighting.getNode(sc).setSize?.(Math.round(w * k), Math.round(h * k));
     } catch (e) { console.warn('[look] light grid', e); }
+  };
+  async function precompileShaders() {
+    window.NYC.lightGrid(scene);
     // An empty frame first: it sets up the post-processing chain, which configures the scene pass's render target
     // (MSAA samples, depth format), so the pipelines compiled below are the very ones the scene pass asks for
     scene.visible = false;
@@ -1308,24 +1314,28 @@ async function initApp() {
   // call came up on the car's screen). { hold: false }: the loop not held (a call's office prepared mid-drive): each of
   // its top-level objects compiled in a task of its own, the renderer's target put back as soon as each compileAsync()
   // has taken it (it is read before the compile's first await), the pipelines finished off the loop
-  let warming = 0;
+  // (kept: how many of these have the renderer's target in their keeping now. Two at once, and each put back what it had found set:
+  // the last to end left the other's. So the target is the scene pass's while any needs it, and nobody's after the last)
+  let warming = 0, kept = 0; const unkeep = () => { const on = kept > 0; renderer.setRenderTarget(on ? scenePass.renderTarget : null); renderer.setMRT(on ? sceneMRT : null); };
   async function warm(objects, { scene: where = scene, camera = cameraSystem.camera, target = null, hold = true } = {}) {
     const city = new Set(cullingRoots);
     let list = (objects ? [].concat(objects) : scene.children.filter((o) => !city.has(o) && !o.userData.shadowProxy)).filter((o) => o && o.isObject3D);
-    // (with the night look the frame is never held: nothing in it builds a shader, late-shaders.js, whose queue takes the whole
-    // list at once)
-    const queued = late?.live && where === scene, held = hold && late?.live && late.has(where); if (queued) hold = false;
+    // (with the night look the frame is never held, nor the renderer's target kept: nothing in a frame builds a shader, and
+    // late-shaders.js, whose queue takes the whole list at once, keeps for each the target it was asked for. Two of these at once, a
+    // room and the next call's offices, each put back what it had found set, and the last to end left the renderer pointed at
+    // the scene's own picture: every frame after it was thrown away and the screen stood still. At full speed only while the
+    // screen is black, a room made behind its dip)
+    const queued = late?.live && late.has(where), black = () => { const f = document.querySelector('#wg .wg-fade'); return !!f && +getComputedStyle(f).opacity > 0.5; }, held = hold && queued && black(); if (queued) hold = false;
     if (!hold) list = list.flatMap((o) => (o.isScene ? o.children : [o]));
     if (!list.length || deviceLost) return;
     if (queued) { const all = new THREE.Object3D(); all.children = list; list = [all]; }
     if (hold) warming++;
-    if (held) late.hurry(true, 'warm'); // (a room made behind its dip to black: nothing else to leave time for)
+    if (held) late.hurry(true, 'warm');
     try {
       for (const o of list) {
         await nextTask();
         if (deviceLost) return;
-        const rt0 = renderer.getRenderTarget(), mrt0 = renderer.getMRT ? renderer.getMRT() : null;
-        let p = null;
+        let p = null; if (hold) kept++;
         renderer.setRenderTarget(target || scenePass.renderTarget);
         renderer.setMRT(target ? null : sceneMRT);
         // (held: the target and MRT kept until the compile is done, as before the RC's hitch fix: three builds each
@@ -1333,7 +1343,7 @@ async function initApp() {
         // early its materials came out with one output for the pass's three (WebGPU: 'targets[1]', renderPipeline_eyes
         // and the rest, Cold Harbor's opening and Jensen Heist's PH-1, the r35 release play). Not held: put back at once)
         try { p = renderer.compileAsync(o, camera, where); if (hold) await p; } catch (e) { console.warn('[warm]', e); }
-        finally { renderer.setRenderTarget(rt0); renderer.setMRT(mrt0); }
+        finally { if (hold) kept--; unkeep(); }
         if (!hold) try { await p; } catch (e) { console.warn('[warm]', e); }
       }
     } finally {
@@ -1410,6 +1420,8 @@ async function initApp() {
     const rawDt = (now - lastTime) * 0.001;
     lastTime = now;
     if (warming) return; // (loadfix: warm() holds the frame, see above)
+    // (a frame goes to the screen: nothing made between two frames may leave the renderer pointed at a picture of its own)
+    if (renderer.getRenderTarget() !== null) { renderer.setRenderTarget(null); renderer.setMRT(null); }
     if (paused) {
       if (pauseDirty) { region.update(cameraSystem.camera, elapsed); lightingSystem.update(cameraSystem.currentPos, elapsed); renderPipeline.render(); pauseDirty=false; }
       return;

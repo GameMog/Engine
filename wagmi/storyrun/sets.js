@@ -125,7 +125,9 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   function primeFrame(S) {
     const a0 = active, f0 = frameCam;
     active = S; frameCam = { pos: [0, 1.6, 3], look: [0, 1.2, 0], fov: 50 };
-    try { rp.render(); } catch (e) { console.warn('[storyrun] set prime', e); } finally { active = a0; frameCam = f0; }
+    // (to the screen, whatever is being made ready beside it has set)
+    const t0 = renderer.getRenderTarget(), m0 = renderer.getMRT ? renderer.getMRT() : null; renderer.setRenderTarget(null); renderer.setMRT?.(null);
+    try { rp.render(); } catch (e) { console.warn('[storyrun] set prime', e); } finally { active = a0; frameCam = f0; renderer.setRenderTarget(t0); renderer.setMRT?.(m0); }
   }
 
   // (Hotel Week round 2: the campaign clock's hour, 'HH:MM', while the city is on the clock's own preset ('clock'): a
@@ -151,7 +153,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const builder = ROOMS[def.room] || OFFICE_ROOMS[def.room];
     if (!builder) { console.warn('[storyrun] no set room', def.room); return null; }
     const mood = moodOf(def), night = mood === 'night', golden = mood === 'golden';
-    const scene = new THREE.Scene(); scene.name = 'storyrun-set-' + id;
+    const scene = new THREE.Scene(); scene.name = 'storyrun-set-' + id; window.NYC?.lightGrid?.(scene); // (main.js: its lamps' grid, before anything in it is made ready)
     const K = kit(scene, { night, golden });
     const c = def.time ? null : clockNow();
     // (s2q1: the set's hour on its kit, for a clock on its wall: setkit.js K.clock)
@@ -1225,7 +1227,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   // and seconds on a phone. Kept until then, the next set's identical materials find their pipelines cached)
   let retired = [];
   function letGo(list) {
-    for (const { geos, mats } of list) {
+    for (const { geos, mats, light } of list) {
+      try { light?.dispose?.(); } catch { /* none of its own */ } // (its lamps' grid, some 20 MB: each person who was drawn in the room held it for good)
       for (const g of geos) g.dispose?.();
       for (const m of mats) { for (const k of Object.keys(m)) { const t = m[k]; if (t?.isTexture && !t.userData?.keep) t.dispose(); } m.dispose?.(); }
     }
@@ -1233,7 +1236,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   function dropSet(S) {
     const mats = new Set(), geos = new Set();
     S.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.parent && !o.userData.keep) { if (o.geometry) geos.add(o.geometry); for (const m of [].concat(o.material || [])) mats.add(m); } });
-    retired.push({ geos, mats });
+    retired.push({ geos, mats, light: S.scene.name?.startsWith('storyrun-set-') ? renderer.lighting?.getNode?.(S.scene) : null });
     // (never more than two sets waiting: a run of drops with no set built between lets the oldest go)
     if (retired.length > 2) letGo(retired.splice(0, retired.length - 2));
   }
@@ -1398,7 +1401,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
         // (the Mayor cut: taken here out of a car, or off the street: given back after, as stand() has the others given back)
         const f = P.fig; if (!moved.has(f)) moved.set(f, { parent: app.scene, pos: f.root.position.clone(), rot: f.root.rotation.y, h: f.heading, vis: false });
         delete f.root.userData.inSeat; S.scene.add(f.root); f.post = () => { if (active === S || S.inGrid) arms(S, P); }; place(S, P); pose(S, P); }
-      active = S; if (!S) frameCam = null;
+      const out = active && !S; active = S; if (!S) frameCam = null; if (out) W.streets?.cut?.(); // (back on the street: its light whole in the very next frame)
       for (const P of S ? S.people.values() : []) if (P.fig) P.fig.root.visible = !P.hidden;
     },
     act(list) { if (active) act(active, list); },
@@ -1461,7 +1464,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     },
     async release() {
       window.NYC?.StreetBlur?.focus?.(null);
-      active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose();
+      const out = !!active; active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose(); if (out) W.streets?.cut?.();
       for (const S of sets.values()) { for (const o of S.lensHidden || []) o.visible = true; S.lensHidden?.clear?.(); for (const [o, i, m] of S.lensInst?.values() || []) { o.setMatrixAt(i, m); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } S.lensInst?.clear?.(); S.lensProps = null; }
       for (const S of sets.values()) for (const P of S.people.values()) { for (const k of P.wear || []) if (!P.fig?.alwaysWear?.includes(k)) wear(P.fig, k, false); P.chin?.removeFromParent(); P.pencil?.removeFromParent(); if (P.prop && P.prop.parent !== S.scene) { S.scene.add(P.prop); P.prop.scale.set(1, 1, 1); } P.towel?.removeFromParent(); if (P.fig) P.fig.noPlant = false; }
       for (const [fig, m] of moved) { fig.post = null; fig.hold = false; fig.noPlant = false; fig.lying = false; fig.posed = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; } m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.('idle'); } catch {} }

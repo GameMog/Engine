@@ -299,7 +299,7 @@ function render(renderer, app) {
 }
 
 function set(o = {}) {
-  if (o.k != null) { const was = S.on; U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; if (S.on && !was) planeY = null; }
+  if (o.k != null) { const was = S.on; U.k.value = Math.max(0, Math.min(1, +o.k || 0)); S.on = U.k.value > 0; if (S.on && !was) { planeY = null; S.n = 0; } } // (coming on it is drawn at once, never read from before)
   if (o.scale > 0) S.scale = o.scale; if (o.every >= 1) S.every = o.every | 0;
   for (const k of ['film', 'pool', 'ripple', 'rain']) if (Number.isFinite(o[k])) U[k].value = o[k];
   return stats();

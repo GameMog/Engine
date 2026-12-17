@@ -88,6 +88,7 @@ export const WATCH = {
   cool: 1.2,              // s between steps down: what the last one saved has to show
   stall: 2,               // s of frames over 250 ms, back to back: all of it off
   clean: 10, rest: 20,    // s with nothing late, and since the last change, before a step up is tried
+  soon: 5,                // s of both after a start made in a busy minute (eager), two steps at a time, until one does not hold
   trial: 1.5,             // s it is run unseen
   spare: 0.7, room: 0.86, // a step up needs the processor under this share of the goal, and the card (where it can be timed) under that
   full: 0.95,             // the processor is what holds a late frame up, or has no room for a step that asks nothing more of it, over this share.
@@ -102,19 +103,19 @@ const N = 32;
 /**
  * The card's own clock, or null where it is not to be believed: it adds up a frame's passes one by one, and a card that draws them
  * side by side (Apple's do: 52 ms of passes in a frame that takes 9) says far more than the frame took. A frame that held its time
- * cannot have kept the card longer than that.
+ * cannot have kept the card longer than that, nor one that did not for longer than it took itself (`took`, the middle one, ms).
  */
-export const believed = (ms, lag, goal = 16.7) => (ms == null || (ms > goal * 0.95 && lag < 0.06) ? null : ms);
+export const believed = (ms, lag, goal = 16.7, took = Infinity) => (ms == null || ms > took * 1.02 || (ms > goal * 0.95 && lag < 0.06) ? null : ms);
 /**
  * The watch with no page: frame(ms, work, { covered, calm }) -> null or what to do, { kind: 'down' | 'try' | 'up' | 'back', to, from, why }.
  * covered: nothing the player sees (a title, a fade, a mission being put together): not counted. calm: no chase, no scene.
  */
 export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH } = {}) {
   const lost = new Float32Array(N), raw = new Float32Array(N), work = new Float32Array(N), tmp = new Float32Array(N), fails = {}, again = {}, gpus = [];
-  let n = 0, head = 0, sum = 0, t = 0, seen = 0, late = 0, clean = 0, changed = -1e9, stallS = 0, stallN = 0, tick = 0, even = false, w95 = 0, p50 = 0, p95 = 0, mode = 'play', base = rung, tried = 0, tryLost = 0, tryN = 0, downs = 0;
+  let n = 0, head = 0, sum = 0, t = 0, seen = 0, late = 0, clean = 0, changed = -1e9, stallS = 0, stallN = 0, tick = 0, even = false, w95 = 0, p50 = 0, p95 = 0, mode = 'play', base = rung, tried = 0, tryLost = 0, tryN = 0, downs = 0, eager = false;
   const empty = () => { n = head = 0; sum = 0; late = 0; };
   const lag = () => (n ? sum / n : 0);
-  const fail = (r, by) => { if (!(r > 0)) return; fails[r] = (fails[r] || 0) + by; again[r] = fails[r] > watch.again.length ? Infinity : t + watch.again[fails[r] - 1]; };
+  const fail = (r, by) => { eager = false; if (!(r > 0)) return; fails[r] = (fails[r] || 0) + by; again[r] = fails[r] > watch.again.length ? Infinity : t + watch.again[fails[r] - 1]; };
   const go = (kind, to, why) => { const from = rung, was = +lag().toFixed(3); if (kind !== 'try') rung = to; changed = t; empty(); clean = 0; return { kind, to, from, why, lag: was, p50, p95, work: w95 }; };
   // (only the rung that failed is held against it: the ones passed over on the way down were never seen to)
   const down = (to, why) => { to = Math.max(0, to); fail(rung, 2); downs++; mode = 'play'; return go('down', to, why); };
@@ -142,7 +143,7 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
       tryLost += l; tryN++; if (!calm || bar) return stop(false, 'busy');
       if (tryN * 1 >= 20 && tryLost / tryN > 0.2) return stop(false, 'late');
       if (t - changed < watch.trial) return null;
-      const g = believed(gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null, tryLost / Math.max(1, tryN), goal);
+      const g = believed(gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null, tryLost / Math.max(1, tryN), goal, p50 || Infinity);
       return stop(tryLost / Math.max(1, tryN) < 0.05 && w95 < goal * watch.full && !(g > goal * watch.room), g > goal * watch.room ? 'card' : w95 >= goal * watch.full ? 'cpu' : 'late');
     }
     if (seen < watch.grace) return null;
@@ -151,14 +152,14 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
       const cpu = w95 > goal * watch.full, k = L >= watch.very ? 3 : L >= watch.heavy ? 2 : 1;
       return down(cpu ? Math.min(rung - k, lighter(rung)) : rung - k, cpu ? 'cpu' : 'card');
     }
-    const up = rung + 1;
-    if (up <= max && calm && !bar && clean >= watch.clean && t - changed >= watch.rest && t >= (again[up] || 0) && w95 < goal * (RUNGS[up].cpu > RUNGS[rung].cpu + 0.05 ? watch.spare : watch.full)) { mode = 'try'; base = rung; tried = up; tryLost = 0; tryN = 0; gpus.length = 0; return go('try', up, 'room'); }
+    const up = eager ? Math.min(max, rung + 2) : rung + 1;
+    if (up > rung && up <= max && calm && !bar && clean >= (eager ? watch.soon : watch.clean) && t - changed >= (eager ? watch.soon : watch.rest) && t >= (again[up] || 0) && w95 < goal * (RUNGS[up].cpu > RUNGS[rung].cpu + 0.05 ? watch.spare : watch.full)) { mode = 'try'; base = rung; tried = up; tryLost = 0; tryN = 0; gpus.length = 0; return go('try', up, 'room'); }
     return null;
   }
   return {
     frame, gpu: (ms) => { if (ms > 0) { gpus.push(ms); if (gpus.length > 9) gpus.shift(); } },
     get rung() { return rung; }, get mode() { return mode; }, get lag() { return lag(); }, get p50() { return p50; }, get p95() { return p95; }, get work95() { return w95; }, get downs() { return downs; }, get late() { return late; }, get time() { return t; }, fails, again,
-    set max(v) { max = v; }, get max() { return max; },
+    set max(v) { max = v; }, get max() { return max; }, set eager(v) { eager = !!v; }, get eager() { return eager; },
     /** Put at a rung from outside (the start, the menu, a pinned one): the watch begins again there. */
     at(r) { rung = Math.max(0, Math.min(max, r)); mode = 'play'; changed = t; seen = 0; empty(); clean = 0; return rung; },
   };
@@ -174,7 +175,9 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
  */
 export function pickStart({ off, on, goal = 16.7, top = TOP, max = top, known = null } = {}) {
   max = Math.min(max, top); if (known != null) return Math.max(0, Math.min(max, known));
-  if ((off?.lag ?? 0) > 0.5) return 0; // (the plain city does not hold here: none of it, and the next title asks again)
+  // (the plain city does not hold here: none of it, and the next title asks again. Not where it then held better with all of it on:
+  // that was something else the machine was doing)
+  if (Math.min(off?.lag ?? 0, on?.lag ?? Infinity) > 0.5) return 0;
   const T = RUNGS[top], need = (r, k) => (off?.[k] == null || on?.[k] == null ? null : off[k] + Math.max(0, on[k] - off[k]) * (T[k] > 0 ? Math.min(1, RUNGS[r][k] / T[k]) : 1));
   const lost = Math.max(0, (on?.lag ?? 0) - (off?.lag ?? 0) / 2), held = lost <= 0.05 ? max : lost <= 0.28 ? 5 : lost <= 0.5 ? 3 : lost <= 0.8 ? 2 : 1; // (half of what it loses without the look is the load's, not the machine's)
   for (let r = max; r > 0; r--) {
@@ -283,7 +286,7 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
   function feed(ms, work) {
     const g = S.gauge; if (!g) return; if (g.skip > 0) { g.skip--; return; } if (ms < 250) { g.ms.push(ms); g.work.push(work); } if (g.ms.length % 3 === 0) readClock((v) => g.gpu.push(v));
     // (the worst sixth of them left out: the story is still coming in behind the title)
-    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); const lag = +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3); g.res({ gpu: believed(g.gpu.length >= 3 ? mid(g.gpu) : null, lag, G), cpu: mid(g.work), lag, n: g.ms.length }); }
+    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); const lag = +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3); g.res({ gpu: believed(g.gpu.length >= 3 ? mid(g.gpu) : null, lag, G, v[v.length >> 1]), cpu: mid(g.work), lag, n: g.ms.length }); }
   }
   // the start: the rung it held last time; a machine not seen before is tried, off and then with all of it on, unseen
   async function begin() {
@@ -304,7 +307,8 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
       S.start = { off, on, timed }; S.first = pickStart({ off, on, goal: goalOf(probe?.frames?.refreshMs), top: M, max: mem.rung === 0 ? 1 : M });
     } catch (e) { console.warn('[look] trial', e); clock(false); S.first = Math.min(2, M); }
     // (a trial that gave none of it is not kept: it may have been a busy minute, and the next title asks again)
-    S.state = 'watch'; gov.at(S.first); apply(S.first); if (S.first > 0) remember(S.first, 'trial'); note('trial', S.first, S.start);
+    // (nor is it taken for the machine's own: where the plain city was losing frames too, the steps come back quickly once it is quiet)
+    S.state = 'watch'; gov.at(S.first); gov.eager = mem.rung !== 0 && S.first < Math.min(5, M) && S.start?.off?.lag > 0.06; apply(S.first); if (S.first > 0) remember(S.first, 'trial'); note('trial', S.first, S.start);
     console.info('[look] begins at', S.first, JSON.stringify(S.start));
   }
   const remember = (rung, why) => { if (pin == null) writeLook(box(), { rung, why, key: probe?.key || '', px: sizeOf() }); };

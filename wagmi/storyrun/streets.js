@@ -34,8 +34,8 @@ export function createStreets(W) {
   // (a set's rooms keep the clear night they were made under: their own bake of it, lighting.js bakeRooms)
   if (ls && K) ls.roomsOn = () => (W.hwInSet?.() ? true : W.storySets?.feeding ? 'both' : false);
   for (const m of [A, R]) m?.warm?.(W.app); // (their shaders made now, behind the cover, not as the night or the rain comes on)
-  const tick = () => {
-    if (S.stopped) return; requestAnimationFrame(tick); if (W.paused) return;
+  const tick = () => { if (S.stopped) return; requestAnimationFrame(tick); if (!W.paused) step(); };
+  const step = () => {
     const glow = N.cityUniforms?.uInteriorGlow?.value ?? 0, inSet = !!W.hwInSet?.();
     const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000), T = W.hwClock?.T; last = t;
     S.night = smooth((glow - 0.8) / 0.4); const on = S.night * S.level, want = inSet ? 0 : on, ease = (a, b) => { const c = a + (b - a) * (1 - Math.exp(-dt * (b > a ? 3.6 : 7))); return Math.abs(b - c) < 0.004 ? b : c; };
@@ -66,6 +66,8 @@ export function createStreets(W) {
   return {
     get night() { return S.night; }, get k() { return S.k; }, get scene() { return S.scene; }, get cars() { return cars; }, get dress() { return dress; }, get life() { return life; },
     set: (o = {}) => { if (Number.isFinite(o.level)) S.level = o.level; },
+    /** A room has just been left (sets.js): the street's light worked out now and not after its first frame. */
+    cut() { if (!S.stopped) try { step(); W.hwClock?.apply?.(); } catch (e) { console.warn('[streets] cut', e); } },
     stats: () => ({ night: S.night, k: S.k, sky: S.sky, level: S.level, rain: S.rain, look: N.Looks?.stats?.(), mirror: M.stats(), light: L.stats(), probe: P.stats(), dome: K?.stats(), mist: A?.stats(), drops: R?.stats(), blur: B?.stats(), cars: cars?.stats(), dress: dress?.stats(), life: life?.stats?.() }),
     stop() { S.stopped = true; if (ls) ls.roomsOn = null; cars?.stop(); dress?.stop(); life?.stop?.(); if (B) B.boxes = null; for (const m of [M, L, P, K, A, R, B]) m?.set({ k: 0 }); },
   };

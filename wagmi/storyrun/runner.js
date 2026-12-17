@@ -2032,14 +2032,20 @@ export function createRunner(ctx) {
   // (with the night look no frame stops to build a shader, so what is not ready is left out of it (late-shaders.js): what a
   // scene is about to show is made ready first, for `max` s and no longer, the game running on. Objects given, or the people
   // standing and his car. Nothing to wait for in any other world)
-  W.settle = async (objs = null, max = 2.5) => {
+  W.settle = async (objs = null, max = 2.5, more = []) => {
     if (!window.NYC?.LateShaders?.live || !app.warm) return false;
-    const list = (objs || [...cast.live.map((n) => cast.get(n)?.root).filter((r) => r?.visible && r.parent), cm.entities?.person?.mesh, cm.entities?.car?.mesh]).filter(Boolean); if (!list.length) return true;
+    const list = (objs || [...cast.live.map((n) => cast.get(n)?.root).filter((r) => r?.visible && r.parent), cm.entities?.person?.mesh, cm.entities?.car?.mesh]).concat(more).filter(Boolean); if (!list.length) return true;
     const L = window.NYC.LateShaders; let done = false; L.press(true);
     try { await Promise.race([app.warm(list, { hold: false }).then(() => { done = true; }, () => {}), new Promise((r) => setTimeout(r, max * 1000))]); } finally { L.press(false); } return done;
   };
+  // (a scene on the street: its people and cars are on their marks by now and some of them never drawn there yet. Waited for with
+  // his hands off the keys, and behind a dip to black if it takes longer than a blink; the first shot comes up out of it)
+  async function staged(more) {
+    if (!window.NYC?.LateShaders?.live) return; const D = createDirector(W); let dark = false; const dip = setTimeout(() => { dark = true; ui.fade(1, 0.12); }, 90);
+    D.block(true); try { await W.settle(null, 1.5, more); } finally { clearTimeout(dip); D.block(false); if (dark) ui.fade(0, 0.3); }
+  }
   async function shotList(shots, t, { skippable = true, beat = false, opening = false, set = null, hold = false } = {}) {
-    if (!beat && !setRun?.active) await W.settle(null, opening ? 4 : 1.5);
+    if (opening && !set && !setRun?.active) await W.settle(null, 4);
     const D = createDirector(W);
     const ssr0 = ssrOf()?.intensity.value ?? 0;
     W.cutscene = !beat;
@@ -2063,8 +2069,6 @@ export function createRunner(ctx) {
         // (the shot on screen, for a playtest's camera: hw-beats.mjs shoots a beat at the same step, shot and time on a
         // computer and a phone)
         W.shotNow = { step: opening ? 'opening' : M?.def?.steps?.[M.i]?.id || null, si, n: live.length, at: now(), who: null, subject: subjectOf(s), pov: !!s.pov, names: shotNames(s) };
-        // (the night look leaves what has no shader yet out of a frame, late-shaders.js: never the people of a shot)
-        try { window.NYC?.LateShaders?.need?.(shotPeople().map((q) => { let r = q.fig?.root || q.fig?.bones?.head; while (r?.parent && !r.parent.isScene) r = r.parent; return r; })); } catch { /* not staged yet */ }
         // (C3.1.1, the owner: "we must HEAR the gunshot". The class rule: a shot on screen or implied in a cutscene is written
         // on the shot it lands on, `bang` (true, or the seconds into the shot of each report: [0, 0.9]), and heard there: a
         // loud sharp report with a short room tail (gunner.js gunshot), the one sound the cut keeps)
@@ -2078,6 +2082,8 @@ export function createRunner(ctx) {
         if (setRun) { const id = s.set === false ? null : (s.set || set); setRun.use(id && setRun.has(id) ? id : null); if (s.act) setRun.act(s.act); }
         // (on the street: the shot's changes to the people in it, a run to someone and a hug: streetAct)
         if (s.act && !setRun?.active) streetAct(s.act);
+        // (the night look leaves what has no shader yet out of a frame, late-shaders.js: never the people of a shot, the room's once it is on)
+        try { window.NYC?.LateShaders?.need?.(shotPeople().map((q) => { let r = q.fig?.root || q.fig?.bones?.head; while (r?.parent && !r.parent.isScene) r = r.parent; return r; })); } catch { /* nobody */ }
         // (their heads to who they talk to: shotGaze)
         let talking = null; if (!beat) shotGaze(s, () => talking);
         // (a shot by its grammar, action.js frame(): the lens from where its people stand; a lens written out wins)
@@ -2584,6 +2590,7 @@ export function createRunner(ctx) {
         try { await setsOf().prepare({ cut: d.set }, { prime: true }); } catch (err) { console.warn('[storyrun] set (again)', err); }
         M?.log.push(['set-again', !!setRun?.has?.('cut')]);
       }
+      await window.NYC?.LateShaders?.idle?.({ max: 1500 }); // (all of the room there before the black lifts)
       ui.fade(0, 0.35);
       // (hwsr cinema-s3: a set cutscene's `linger: [step types]` holds its room on its last frame through the next steps
       // of those types (M05's wake in Room 1412 under the voicemail and Jake's answer; M06's kitchen under Doug's call))
@@ -2612,7 +2619,7 @@ export function createRunner(ctx) {
     try {
       // (a board under the mission's title card: placed behind it, the walk and the lens held till it has cleared)
       if (boarding) { const hold = d.board.hold ?? (M?.i === 0 || M?.def?.steps?.[0] === d ? 2.7 : 0); if (hold > 0) await delay(hold, t); boarding.start(); }
-      await shotList(d.shots, t); if (boarding) await boarding.done(t);
+      if (!boarding) await staged(sc.map((c) => c.obj)); await shotList(d.shots, t); if (boarding) await boarding.done(t);
     } finally { free(); M.kerbF = null; for (const c of sc) if (!c.keep) { app.scene.remove(c.obj); if (c.name && M.parked.get(c.name) === c.T) M.parked.delete(c.name); } }
   };
   // a scene at the kerb by his car (a cutscene's `kerb`: { car: { along } | false, hero: { along, out, face }, people:

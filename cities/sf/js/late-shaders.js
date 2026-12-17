@@ -65,6 +65,7 @@ function kindOf(ro) { const m = ro.material, k = `${N.getForRenderCacheKey(ro)}|
 // (its shader made by now, for another like it: all that is left is its own buffers, which a frame can do. Not where a picture
 // of its own has still to go to the card)
 const take = (ro) => same(ro) && ready(ro) && !ro.getBindings().some((g) => g.bindings.some((b) => b.isSampledTexture && unsent(b.texture)));
+const counted = (ro) => B.has(ro) && B.get(ro).initialized === true;
 // a thing to be made: kept out of the picture till it is, with all that its pass had set when it was asked for
 function wait(ro, passId, there = false) {
   ro.mcLate = true; S.late++; const kind = kindOf(ro); if (there) kind.ready = true;
@@ -72,7 +73,9 @@ function wait(ro, passId, there = false) {
   ro.mcJob = j; const kill = ro.onDispose;
   // (one let go before it was ever made: three would make it first, only to count what it holds)
   ro.onDispose = () => {
-    ro.mcDead = true; if (ro._nodeBuilderState) return kill();
+    // (three's own letting go takes it off the count of the buffers it shares with the rest, the lens's and the lamps': one that
+    // never had its bindings made was never on it, and the count would run out under the others)
+    ro.mcDead = true; if (counted(ro)) return kill();
     G.deleteVertexState(ro); P.delete(ro); N.delete(ro); if (ro.mcTwinOf === undefined) O.getChainMap(passId).delete(ro.getChainArray()); O._renderObjects.delete(ro);
   };
   j.near = near(ro); (main(ro) && ro.mcTwinOf === undefined ? first : second).push(j); work(); return j;
@@ -110,7 +113,7 @@ function get(object, material, scene, camera, lightsNode, context, clip, passId)
     if (force) { ro.dispose(); ro = O.mcGet(object, material, scene, camera, lightsNode, context, clip, passId); if (!ready(ro)) wait(ro, passId); return ro; } // (other corners altogether: the old shader cannot draw it)
     const n = O.createRenderObject(N, G, R, object, material, scene, camera, lightsNode, context, clip, passId); n.drawRange = object.geometry.drawRange; n.group = ro.group;
     n.mcMain = ro.mcMain; if (ready(n)) { n.mcTwinOf = undefined; ro.dispose(); map.set([object, material, context, lightsNode], n); S.swaps++; return n; }
-    n.mcTwinOf = ro; const kill = n.onDispose; n.onDispose = () => { n.mcDead = true; if (n.mcTwinOf === undefined) return kill(); G.deleteVertexState(n); P.delete(n); if (n._nodeBuilderState) B.deleteForRender(n); N.delete(n); O._renderObjects.delete(n); };
+    n.mcTwinOf = ro; const kill = n.onDispose; n.onDispose = () => { n.mcDead = true; if (n.mcTwinOf === undefined && counted(n)) return kill(); G.deleteVertexState(n); P.delete(n); if (counted(n)) B.deleteForRender(n); N.delete(n); O._renderObjects.delete(n); };
     ro.mcTwin = n; wait(n, passId);
   }
   return ro;
@@ -132,7 +135,8 @@ function draw(object, material, scene, camera, lightsNode, group, clip, passId) 
   const kind = N.needsRefresh(ro);
   if (kind === FULL) { N.updateBefore(ro); G.updateForRender(ro); N.updateForRender(ro); B.updateForRender(ro); }
   else if (kind === SHARED) { N.updateBefore(ro); N.updateForRender(ro); B.updateSharedForRender(ro); }
-  try { P.updateForRender(ro); } finally { if (forced) S.force = false; }
+  // (one whose compile is already on its way is waited for no more than one not begun: made again, here)
+  try { P.updateForRender(ro); if (forced && ro.pipeline && !P.isReady(ro)) this.backend.createRenderPipeline(ro, null); } finally { if (forced) S.force = false; }
   if (P.isReady(ro)) { this.backend.draw(ro, this.info); if (kind !== NONE) N.updateAfter(ro); }
   if (t0) spend(ro, t0);
 }

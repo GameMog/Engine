@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { RUNGS, TOP, WATCH, KEY, mayLook, createLooks, createGovernor, pickStart, readLook, writeLook, goalOf, topFor, rungOf, lighter } from '../wagmi/storyrun/looks.js';
+import { RUNGS, TOP, WATCH, KEY, mayLook, createLooks, createGovernor, pickStart, believed, readLook, writeLook, goalOf, topFor, rungOf, lighter } from '../wagmi/storyrun/looks.js';
 
 const src = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 // a machine: what a frame costs it at each rung (ms, the dearer of the card and the processor), on a screen of `hz`: a frame is
@@ -58,6 +58,15 @@ test('a step up: only when it is quiet, after ten clean seconds, unseen first, a
   const acts = play(G, M, 60, { calm: true }); assert.deepEqual(acts.slice(0, 2).map((a) => [a.kind, a.to]), [['try', 3], ['up', 3]]);
   assert.ok(acts[1].at - acts[0].at >= WATCH.trial - 0.05); const ups = acts.filter((a) => a.kind === 'up');
   for (let i = 1; i < ups.length; i++) { assert.equal(ups[i].to, ups[i - 1].to + 1); assert.ok(ups[i].at - ups[i - 1].at >= WATCH.rest); }
+});
+
+test('after a start made in a busy minute the steps come back two at a time, until one does not hold', () => {
+  const G = at(0); G.eager = true; const acts = play(G, machine({ base: 5, per: 1 }), 40, { calm: true }), ups = acts.filter((a) => a.kind === 'up').map((a) => a.to);
+  assert.deepEqual(ups, [2, 4, 6, 7]); assert.ok(acts.at(-1).at < 32, `all of it at ${acts.at(-1).at} s`);
+  // (rung 4 is one too many: tried once, never shown, and from then on as any other machine)
+  const H = at(0); H.eager = true; const b = play(H, machine({ base: 5, per: 1, rough: (i, r) => (r > 3 ? 12 : 0) }), 60, { calm: true });
+  assert.deepEqual(b.slice(0, 4).map((a) => [a.kind, a.to]), [['try', 2], ['up', 2], ['try', 4], ['back', 2]]); assert.equal(H.eager, false); assert.equal(H.rung, 3);
+  const K = at(0); K.eager = true; assert.deepEqual(play(K, machine({ base: 5, per: 1 }), 60), [], 'never in a chase');
 });
 
 test('a step up that does not hold is never shown, and is left alone for longer each time', () => {
@@ -127,6 +136,10 @@ test('the start: behind the title, off and then all of it on; one lower than the
   assert.equal(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0 } }), TOP - 1); assert.equal(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0.2 } }), 5, 'every effect, on the plain canvas'); assert.ok(pickStart({ off: { gpu: null, cpu: 4, lag: 0 }, on: { gpu: null, cpu: 7, lag: 0.9 } }) <= 1);
   // (an M5 as it was read, 16 Dec: its processor idling along at sixty a second, its clock adding up passes drawn side by side)
   assert.equal(pickStart({ off: { gpu: null, cpu: 7.8, lag: 0 }, on: { gpu: 111.7, cpu: 13.4, lag: 0.175 } }), 5);
+  // (the same M5 with the Mac busy at something else, 16 Dec: the plain city lost as much, so it says nothing of the look)
+  assert.equal(believed(33.6, 0.27, 16.7, 16.7), null); assert.equal(believed(33.1, 1, 16.7, 33.3), 33.1, 'a card that does take the whole frame');
+  assert.equal(pickStart({ off: { gpu: null, cpu: 7, lag: 0.268 }, on: { gpu: null, cpu: 9.5, lag: 0.271 } }), 5); assert.equal(pickStart({ off: { gpu: null, cpu: 11.7, lag: 0.575 }, on: { gpu: null, cpu: 11.6, lag: 0.205 } }), TOP - 1);
+  assert.equal(pickStart({ off: { gpu: null, cpu: 11.7, lag: 0.575 }, on: { gpu: null, cpu: 11.6, lag: 0.7 } }), 0);
   assert.equal(pickStart({ known: 4 }), 4, 'a machine known already'); assert.equal(pickStart({ known: 7, top: 5 }), 5);
 });
 
