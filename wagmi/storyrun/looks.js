@@ -13,7 +13,7 @@
 // Down is quick (a second and a half of late frames), up is rare: after ten clean seconds, never in a chase or a scene, and
 // first UNSEEN: the next step is run at full price at two thousandths of its strength, and shown only if the frames hold.
 // A step that failed is tried again much later, then not at all. What held up through a chase is remembered for the next
-// visit (localStorage 'mc.look.v1', this machine and window size, 14 days).
+// visit (localStorage 'mc.look.v2', this machine and window size, 14 days; v1 was learned by a rougher rule).
 //
 // Which machines get it at all is said once, before the city's first material is made (main.js): the strong cards, and the
 // plain M1 and M2, which are given a low ceiling and have to earn it behind the title. Any other machine, a phone, WebGL 2,
@@ -191,7 +191,7 @@ export function pickStart({ off, on, goal = 16.7, top = TOP, max = top, known = 
 }
 
 // ---------------------------------------------------------------- the memory
-export const KEY = 'mc.look.v1', DAYS = 14;
+export const KEY = 'mc.look.v2', DAYS = 14;
 /** { choice, rung, known, why }: rung null when nothing is known of this machine at this size, or it is too long ago. */
 export function readLook(storage, key = '', px = 0, now = Date.now()) {
   let s = null; try { s = JSON.parse(storage.getItem(KEY) || 'null'); } catch { /* blocked, or not ours */ }
