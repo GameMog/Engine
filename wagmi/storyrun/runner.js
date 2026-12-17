@@ -3448,7 +3448,7 @@ export function createRunner(ctx) {
     for (const name of names) {
       if (!M || M.tok.dead) break;
       const hero = name === heroName;
-      if (!hero && (cast.get(name) || room <= 0)) continue;
+      if (!hero && ((cast.busy ? cast.busy(name) : cast.get(name)) || room <= 0)) continue;
       let f = null;
       try { f = hero ? await cast.double(name) : await cast.spawn(name); } catch {}
       if (!f) continue;

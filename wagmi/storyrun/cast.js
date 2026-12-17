@@ -91,6 +91,8 @@ export function createCast(W, world) {
     isUnmasked: (name) => unmasked.has(name),
     native: (name) => !!entry(name)?.model,
     get: (name) => live.get(name) || null,
+    // (somebody has them, or is having them made: a warm-up asks first, and leaves them where they are)
+    busy: (name) => live.has(name) || building.has(name),
     // (the live cast's names: framing.js, the playtest's framing assert)
     names: () => [...live.keys()],
     // every shown head's middle (the live cast and the doubles; a hidden one, as a rider's own seat in his eye view, left

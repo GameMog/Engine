@@ -69,6 +69,13 @@ test('after a start made in a busy minute the steps come back two at a time, unt
   const K = at(0); K.eager = true; assert.deepEqual(play(K, machine({ base: 5, per: 1 }), 60), [], 'never in a chase');
 });
 
+test('busy for the first ten seconds of play: what was lost then is not held against any step, and all of it is back inside a minute', () => {
+  let busy = true, t = 0; const G = at(5); G.eager = true; const M = machine({ base: 5, per: 1, rough: () => (busy ? 22 : 0) });
+  for (const [secs, b] of [[10, true], [60, false]]) { busy = b; for (const a of play(G, M, secs, { calm: true })) if (a.kind === 'up' && a.to === TOP) t = secs === 10 ? a.at : 10 + a.at; } assert.equal(G.rung, TOP); assert.ok(t > 0 && t < 50, `all of it at ${t} s`);
+  // (one that is slow for good: tried once more at most, then as any other)
+  const H = at(4); H.eager = true; const s = play(H, machine({ base: 14, per: 1.6 }), 120, { calm: true }); assert.ok(H.rung <= 1); assert.ok(s.filter((a) => a.kind === 'try').length <= 4, JSON.stringify(s.map((a) => [a.kind, a.to])));
+});
+
 test('a step up that does not hold is never shown, and is left alone for longer each time', () => {
   // (rung 4 is one too many)
   const G = at(3), M = machine({ base: 5, per: 1, rough: (i, r) => (r > 3 ? 12 : 0) }), acts = play(G, M, 3600, { calm: true });
@@ -137,7 +144,7 @@ test('the start: behind the title, off and then all of it on; one lower than the
   // (an M5 as it was read, 16 Dec: its processor idling along at sixty a second, its clock adding up passes drawn side by side)
   assert.equal(pickStart({ off: { gpu: null, cpu: 7.8, lag: 0 }, on: { gpu: 111.7, cpu: 13.4, lag: 0.175 } }), 5);
   // (the same M5 with the Mac busy at something else, 16 Dec: the plain city lost as much, so it says nothing of the look)
-  assert.equal(believed(33.6, 0.27, 16.7, 16.7), null); assert.equal(believed(33.1, 1, 16.7, 33.3), 33.1, 'a card that does take the whole frame');
+  assert.equal(believed(33.6, 0.27, 16.7, 21.2), null); assert.equal(believed(21, 0.26, 16.7, 21), 21, 'a card that says 21 and shows 16.7, 16.7, 33.3 is telling the truth'); assert.equal(believed(33.1, 1, 16.7, 33.3), 33.1, 'a card that does take the whole frame');
   assert.equal(pickStart({ off: { gpu: null, cpu: 7, lag: 0.268 }, on: { gpu: null, cpu: 9.5, lag: 0.271 } }), 5); assert.equal(pickStart({ off: { gpu: null, cpu: 11.7, lag: 0.575 }, on: { gpu: null, cpu: 11.6, lag: 0.205 } }), TOP - 1);
   assert.equal(pickStart({ off: { gpu: null, cpu: 11.7, lag: 0.575 }, on: { gpu: null, cpu: 11.6, lag: 0.7 } }), 0);
   assert.equal(pickStart({ known: 4 }), 4, 'a machine known already'); assert.equal(pickStart({ known: 7, top: 5 }), 5);

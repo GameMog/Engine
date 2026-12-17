@@ -103,24 +103,26 @@ const N = 32;
 /**
  * The card's own clock, or null where it is not to be believed: it adds up a frame's passes one by one, and a card that draws them
  * side by side (Apple's do: 52 ms of passes in a frame that takes 9) says far more than the frame took. A frame that held its time
- * cannot have kept the card longer than that, nor one that did not for longer than it took itself (`took`, the middle one, ms).
+ * cannot have kept the card longer than that, nor one that did not for longer than it took itself (`took`, ms: the average of them and
+ * not the middle one. A card that needs 21 shows two or three at 16.7 and then one at 33).
  */
-export const believed = (ms, lag, goal = 16.7, took = Infinity) => (ms == null || ms > took * 1.02 || (ms > goal * 0.95 && lag < 0.06) ? null : ms);
+export const believed = (ms, lag, goal = 16.7, took = Infinity) => (ms == null || ms > took * 1.1 || (ms > goal * 0.95 && lag < 0.06) ? null : ms);
 /**
  * The watch with no page: frame(ms, work, { covered, calm }) -> null or what to do, { kind: 'down' | 'try' | 'up' | 'back', to, from, why }.
  * covered: nothing the player sees (a title, a fade, a mission being put together): not counted. calm: no chase, no scene.
  */
 export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH } = {}) {
   const lost = new Float32Array(N), raw = new Float32Array(N), work = new Float32Array(N), tmp = new Float32Array(N), fails = {}, again = {}, gpus = [];
-  let n = 0, head = 0, sum = 0, t = 0, seen = 0, late = 0, clean = 0, changed = -1e9, stallS = 0, stallN = 0, tick = 0, even = false, w95 = 0, p50 = 0, p95 = 0, mode = 'play', base = rung, tried = 0, tryLost = 0, tryN = 0, downs = 0, eager = false;
+  let n = 0, head = 0, sum = 0, t = 0, seen = 0, late = 0, clean = 0, changed = -1e9, stallS = 0, stallN = 0, tick = 0, even = false, w95 = 0, p50 = 0, p95 = 0, mode = 'play', base = rung, tried = 0, tryLost = 0, tryN = 0, downs = 0, eager = false, risen = false;
   const empty = () => { n = head = 0; sum = 0; late = 0; };
   const lag = () => (n ? sum / n : 0);
   const fail = (r, by) => { eager = false; if (!(r > 0)) return; fails[r] = (fails[r] || 0) + by; again[r] = fails[r] > watch.again.length ? Infinity : t + watch.again[fails[r] - 1]; };
   const go = (kind, to, why) => { const from = rung, was = +lag().toFixed(3); if (kind !== 'try') rung = to; changed = t; empty(); clean = 0; return { kind, to, from, why, lag: was, p50, p95, work: w95 }; };
-  // (only the rung that failed is held against it: the ones passed over on the way down were never seen to)
-  const down = (to, why) => { to = Math.max(0, to); fail(rung, 2); downs++; mode = 'play'; return go('down', to, why); };
+  // (only the rung that failed is held against it: the ones passed over on the way down were never seen to. Nor is one lost in the
+  // busy minute it began in: eager, until it has gone up once)
+  const down = (to, why) => { to = Math.max(0, to); if (!eager || risen) fail(rung, 2); downs++; mode = 'play'; return go('down', to, why); };
   const sorted = (a, k) => { tmp.set(a); const v = tmp.subarray(0, n); v.sort(); return Math.round(v[Math.min(n - 1, Math.floor(n * k))] * 10) / 10; };
-  const stop = (ok, why) => { mode = 'play'; const to = ok ? tried : base; if (!ok && why !== 'busy') fail(tried, 1); return go(ok ? 'up' : 'back', to, why); };
+  const stop = (ok, why) => { mode = 'play'; const to = ok ? tried : base; if (ok) risen = true; if (!ok && why !== 'busy') fail(tried, 1); return go(ok ? 'up' : 'back', to, why); };
   function frame(ms, workMs = 0, { covered = false, calm = false, bar = false } = {}) {
     if (!(ms > 0)) return null;
     const dt = Math.min(ms, 2500) / 1000; t += dt;
@@ -143,7 +145,7 @@ export function createGovernor({ max = TOP, rung = 0, goal = 16.7, watch = WATCH
       tryLost += l; tryN++; if (!calm || bar) return stop(false, 'busy');
       if (tryN * 1 >= 20 && tryLost / tryN > 0.2) return stop(false, 'late');
       if (t - changed < watch.trial) return null;
-      const g = believed(gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null, tryLost / Math.max(1, tryN), goal, p50 || Infinity);
+      const g = believed(gpus.length >= 3 ? [...gpus].sort((a, b) => a - b)[gpus.length >> 1] : null, tryLost / Math.max(1, tryN), goal, ((t - changed) * 1000) / Math.max(1, tryN));
       return stop(tryLost / Math.max(1, tryN) < 0.05 && w95 < goal * watch.full && !(g > goal * watch.room), g > goal * watch.room ? 'card' : w95 >= goal * watch.full ? 'cpu' : 'late');
     }
     if (seen < watch.grace) return null;
@@ -286,7 +288,7 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
   function feed(ms, work) {
     const g = S.gauge; if (!g) return; if (g.skip > 0) { g.skip--; return; } if (ms < 250) { g.ms.push(ms); g.work.push(work); } if (g.ms.length % 3 === 0) readClock((v) => g.gpu.push(v));
     // (the worst sixth of them left out: the story is still coming in behind the title)
-    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); const lag = +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3); g.res({ gpu: believed(g.gpu.length >= 3 ? mid(g.gpu) : null, lag, G, v[v.length >> 1]), cpu: mid(g.work), lag, n: g.ms.length }); }
+    if (--g.left <= 0) { S.gauge = null; const G = goalOf(probe?.frames?.refreshMs), v = g.ms.sort((a, b) => a - b).slice(0, Math.ceil(g.ms.length * 0.84)); const lag = +(v.reduce((s, x) => s + Math.min(Math.max(x - G, 0), 2 * G) / G, 0) / Math.max(1, v.length)).toFixed(3); g.res({ gpu: believed(g.gpu.length >= 3 ? mid(g.gpu) : null, lag, G, g.ms.reduce((q, x) => q + Math.min(x, 3 * G), 0) / Math.max(1, g.ms.length)), cpu: mid(g.work), lag, n: g.ms.length }); }
   }
   // the start: the rung it held last time; a machine not seen before is tried, off and then with all of it on, unseen
   async function begin() {
@@ -303,12 +305,12 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
     S.state = 'trial'; apply(0, { quick: true });
     try {
       for (let i = 0; i < 200 && (N$.LateShaders?.pending || 0) > 0; i++) await new Promise((r) => setTimeout(r, 50));
-      const timed = clock(true), off = await gauge(30); apply(M, { unseen: true }); const on = await gauge(40, 14); clock(false);
+      const timed = clock(true), off = await gauge(30); if (S.state !== 'trial') { clock(false); return; } apply(M, { unseen: true }); const on = await gauge(40, 14); clock(false); if (S.state !== 'trial') return; // (turned off in the menu meanwhile)
       S.start = { off, on, timed }; S.first = pickStart({ off, on, goal: goalOf(probe?.frames?.refreshMs), top: M, max: mem.rung === 0 ? 1 : M });
     } catch (e) { console.warn('[look] trial', e); clock(false); S.first = Math.min(2, M); }
     // (a trial that gave none of it is not kept: it may have been a busy minute, and the next title asks again)
     // (nor is it taken for the machine's own: where the plain city was losing frames too, the steps come back quickly once it is quiet)
-    S.state = 'watch'; gov.at(S.first); gov.eager = mem.rung !== 0 && S.first < Math.min(5, M) && S.start?.off?.lag > 0.06; apply(S.first); if (S.first > 0) remember(S.first, 'trial'); note('trial', S.first, S.start);
+    S.state = 'watch'; gov.at(S.first); gov.eager = mem.rung !== 0 && S.start?.off?.lag > 0.06; apply(S.first); if (S.first > 0) remember(S.first, 'trial'); note('trial', S.first, S.start);
     console.info('[look] begins at', S.first, JSON.stringify(S.start));
   }
   const remember = (rung, why) => { if (pin == null) writeLook(box(), { rung, why, key: probe?.key || '', px: sizeOf() }); };
@@ -331,7 +333,7 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
     if (!calm && !covered && S.shown > 0) { S.proven += dt; if (S.proven > 25) { S.proven = -1e9; remember(S.shown, 'held'); } }
     if (act) { note(act.kind, act.from, act.to, act.why, act.lag); S.last = act;
       if (act.kind === 'try') { clock(true); apply(act.to, { unseen: true }); }
-      else { clock(false); apply(act.to); S.proven = 0; if (act.kind === 'down') { S.fell = true; remember(act.to, act.why); tell(act.from, act.to, act.why); console.info('[look]', act.from, '->', act.to, act.why, act.p50, act.p95); } else if (act.kind === 'up') tell(act.from, act.to, 'room'); } }
+      else { clock(false); apply(act.to); S.proven = 0; if (act.kind === 'down') { S.fell = true; if (!gov.eager) remember(act.to, act.why); tell(act.from, act.to, act.why); console.info('[look]', act.from, '->', act.to, act.why, act.p50, act.p95); } else if (act.kind === 'up') tell(act.from, act.to, 'room'); } }
     quality.work95 = gov.work95 || quality.work95; return S.shown > 0;
   }
   const built = () => may.max > 0 && !!N$.StreetMirror?.wanted?.();

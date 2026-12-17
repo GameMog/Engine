@@ -271,7 +271,8 @@ export async function install(W) {
         return Object.keys(def.cast || {}).filter((c) => !cast.isHero?.(c) && !def.cast[c]?.voiceOnly && !def.cast[c]?.pet && n(c) > 0).sort((a, b) => n(b) - n(a)).slice(0, 4); })() : (() => {
         const n = new Map(); for (const m of def.missions || []) { const j = JSON.stringify(m); for (const c of Object.keys(world.cast || {})) if (!cast.isHero?.(c) && j.includes(`"${c}"`)) n.set(c, (n.get(c) || 0) + 1); }
         return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c); })();
-      (async () => { for (const nm of names) { try {
+      // (never somebody a scene has already, or is having made: they were moved off their mark, 4 km, and hidden there)
+      (async () => { for (const nm of names) { if (cast.busy?.(nm)) continue; try {
         const cam = W.app?.cameraSystem?.camera, sc = W.app?.scene, p = cam ? cam.position : { x: 0, z: 0 };
         const wx = p.x + 4000, wz = p.z + 4000;
         const f = await cast.spawn(nm, { x: wx, z: wz, heading: 0 }); if (!f) continue;
