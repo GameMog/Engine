@@ -154,7 +154,7 @@ export function despike(o, { over = 0.018, keep = 0.004 } = {}) {
   // bald patches, and a few points of their clothes with them. And hair much longer than a head is left alone: a fall has no
   // one middle)
   const own = new Uint8Array(P.count); if (g.index && plus()) for (const v of g.index.array) own[v] = 1; else own.fill(1);
-  const bb = new THREE.Box3(), q0 = new THREE.Vector3(); for (let v = 0; v < P.count; v++) if (own[v]) bb.expandByPoint(q0.fromBufferAttribute(P, v));
+  const bb = plus() ? new THREE.Box3() : (g.computeBoundingBox(), g.boundingBox), q0 = new THREE.Vector3(); if (plus()) for (let v = 0; v < P.count; v++) if (own[v]) bb.expandByPoint(q0.fromBufferAttribute(P, v));
   const sz = new THREE.Vector3(); bb.getSize(sz); if (plus() && sz.y > 1.4 * Math.max(sz.x, sz.z)) return 0; const u = Math.max(sz.x, sz.z) / 0.22 || 1;
   const c = new THREE.Vector3(); bb.getCenter(c); c.y -= sz.y * 0.25;
   const AZ = 24, EL = 12, n = P.count, cell = new Int32Array(n), R = new Float32Array(n), lists = Array.from({ length: AZ * EL }, () => []);
