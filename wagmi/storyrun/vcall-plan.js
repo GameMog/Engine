@@ -108,8 +108,10 @@ export function layout(n, w, h, { mode = 'grid', stage = null, top = 56, bottom 
   // (the Mayor cut: GOON ZOOM: the one talking (or the slide) large on the left, the others down the right, the screen full)
   if (mode === 'show' && aw > ah && n > 1) {
     const on = stage === 'share' ? -1 : Number.isInteger(stage) && stage >= 0 && stage < n ? stage : 0, rest = [...Array(n).keys()].filter((i) => i !== on), m = rest.length;
-    const colH = (ah - (m - 1) * gap) / m, colW = Math.min(aw * 0.27, Math.max(150, colH * 1.7)), sw = aw - colW - gap;
-    rest.forEach((i, k) => { tiles[i] = [ax + sw + gap, ay + k * (colH + gap), colW, colH].map((v) => Math.round(v)); });
+    // (a phone on its side: a column of strips too low to see a face in is set two by two)
+    const two = m > 1 && (ah - (m - 1) * gap) / m < 64 ? 2 : 1, rows = Math.ceil(m / two), colH = (ah - (rows - 1) * gap) / rows;
+    const tw = Math.min(aw * 0.27, Math.max(150, colH * 1.7)), colW = tw * two + gap * (two - 1), sw = aw - colW - gap;
+    rest.forEach((i, k) => { tiles[i] = [ax + sw + gap + (k % two) * (tw + gap), ay + Math.floor(k / two) * (colH + gap), tw, colH].map((v) => Math.round(v)); });
     const st = [ax, ay, sw, ah].map((v) => Math.round(v)); if (on >= 0) tiles[on] = st;
     return { tiles, stage: st };
   }

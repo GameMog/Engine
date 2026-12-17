@@ -41,7 +41,7 @@ test('the room on the screen is never taken away, and a call\'s office asked for
 });
 
 test('a call that ends while the next scene\'s room stands ready lets only its own office go', () => {
-  const vc = src('wagmi/storyrun/vcall.js'); assert.match(vc, /if \(S\.has\?\.\('cut'\)\) S\.drop\(id\); else await S\.release\(\);/); assert.match(vc, /if \(S\.has\?\.\('cut'\)\) for \(const p of far\) S\.drop\(p\.id\); else await S\.release\(\);/);
+  const vc = src('wagmi/storyrun/vcall.js'); assert.match(vc, /if \(S\.drop && S\.has\?\.\('cut'\)\) S\.drop\(id\); else await S\.release\(\);/); assert.match(vc, /if \(S\.drop && S\.has\?\.\('cut'\)\) for \(const p of far\) S\.drop\(p\.id\); else await S\.release\(\);/);
   // (an office that has been in a call is marked so for good: it goes all the same; never the room on the screen, nor one kept for a later call)
   const E = stage(), set = (id, o = {}) => { const S = { id, def: { room: id }, people: new Map(), ...o }; E.sets.set(id, S); return S; }; set('cut'); set('vfeed', { inGrid: true }); set('pool:x', { pooled: true });
   E.api.drop('vfeed'); assert.deepEqual([...E.sets.keys()], ['cut', 'pool:x']); E.api.drop('pool:x'); E.active = E.sets.get('cut'); E.api.drop('cut'); assert.deepEqual([...E.sets.keys()], ['cut', 'pool:x']);
@@ -50,4 +50,18 @@ test('a call that ends while the next scene\'s room stands ready lets only its o
 test('whoever asks for a person being dressed waits until they are: nobody is told there is no such body', () => {
   const c = src('wagmi/storyrun/cast.js'), a = c.indexOf('    async spawn(name'), s = c.slice(a, c.indexOf('    async double(name)', a)); const lock = s.indexOf("building.set(name, new Promise((r) => { told = r; }));"), listed = s.indexOf('live.set(name, f); order.push(name);'), open = s.indexOf('} finally { building.delete(name); told(); }');
   assert.ok(lock > 0 && listed > lock && open > listed, `${lock} ${listed} ${open}`);
+});
+
+test('a release met half way: no name a browser\'s ten-minute-old copy lacks is needed to start a story', () => {
+  const ix = src('wagmi/storyrun/index.js'), rn = src('wagmi/storyrun/runner.js');
+  assert.match(ix, /import \* as credits from '\.\.\/credits\.js';/); assert.match(ix, /credits\.creditFleet\?\.\(\)/); assert.match(rn, /S0\.poolDefs\?\.\(\) \|\| \{\}/);
+});
+test('a checkpoint is taken up only where its step is still the one he saved at', () => {
+  const ix = src('wagmi/storyrun/index.js'); assert.match(ix, /save\.resume = \{ id, cp, step: stepAt\(id, cp\.i\) \}/); assert.match(ix, /=== here\) resume = R\.cp/);
+});
+test('a phone\'s GOON ZOOM: four faces at most, and no strip too low to see one in', async () => {
+  const { layout } = await import('../wagmi/storyrun/vcall-plan.js');
+  for (const n of [4, 5, 6]) { const t = layout(n, 852, 393, { mode: 'show', stage: 0, top: 50, bottom: 70, side: 16, gap: 8 }).tiles; for (const r of t) { assert.ok(r[3] >= 64, `${n}: ${r}`); assert.ok(r[0] + r[2] <= 852 && r[1] + r[3] <= 393, `${n}: ${r}`); } }
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) { const t = layout(6, w, h, { mode: 'show', stage: 0, top: 50, bottom: 70, side: 16, gap: 8 }).tiles; assert.equal(new Set(t.slice(1).map((r) => r[0])).size, 1, 'one column on a computer'); }
+  assert.match(src('wagmi/storyrun/vcall.js'), /const PHONE_FACES = 4;/);
 });

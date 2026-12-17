@@ -103,6 +103,12 @@ body.wg-vlive-on #wg .wg-sub:not(.hide) { display: table; margin: 0 auto; paddin
 #wg .wg-vlive-share ul { margin: 0; padding-left: 1.05em; font: 600 15px/1.22 'Barlow Condensed'; }
 body.touch-enabled #wg .wg-vlive-share { width: min(220px, 46vw); padding: 24px 10px 9px; } body.touch-enabled #wg .wg-vlive-share h3 { font-size: 17px; } body.touch-enabled #wg .wg-vlive-share ul { font-size: 13px; } body.touch-enabled #wg .wg-vlive-share .big { font-size: 28px; }
 body.touch-enabled.wg-vcall #wg .wg-line { bottom: 78px; }
+/* (GOON ZOOM on a phone: the slide sized by its height too, whole in a low tile; the vote's card not over the radar while he
+   drives, the voices say it; with the words on, the crowd's newest line at the top, clear of them, and the words clear of the vote) */
+html.mc-phone #wg .wg-vc.show .share h3 { font-size: clamp(13px, min(8cqw, 13cqh), 52px); } html.mc-phone #wg .wg-vc.show .share .big { font-size: clamp(20px, min(15cqw, 22cqh), 110px); } html.mc-phone #wg .wg-vc.show .share ul { font-size: clamp(11px, min(4.6cqw, 7.4cqh), 30px); }
+html.mc-phone body:not(.wg-cine) #wg .wg-vlive-share.show { display: none; }
+html.mc-phone body.wg-subs #wg .wg-vc.show .chat { top: 6px; bottom: auto; left: 10px; right: auto; width: min(264px, 62vw); } html.mc-phone body.wg-subs #wg .wg-vc.show .chat div:not(:last-child) { display: none; }
+html.mc-phone body.wg-subs.wg-vcall:has(#wg .wg-vc.show) #wg .wg-line { bottom: 64px; }
 body.touch-enabled #wg .wg-vc .tools { display: none; }
 
 #wg .wg-vc .share { container-type: size; } #wg .wg-vc .share h3 { font-size: clamp(15px, 8cqw, 52px); } #wg .wg-vc .share .big { font-size: clamp(22px, 15cqw, 110px); } #wg .wg-vc .share ul { font-size: clamp(11px, 4.6cqw, 30px); line-height: 1.2; } #wg .wg-vc .share .sl { gap: 1.6cqh; }
@@ -186,8 +192,17 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
   // (a call's offices, as play() builds them, keyed for the pool (sets.js pool(), by feedKey): every person's but the hero's
   // (his tile takes his double, stood in it as the call rings) and the backdrop. Goonstown r58.1, the owner: the Mega Corp
   // call sat on CONNECTING; pooled under the opening or the beat before, play() adopts them and only stands them up)
+  // (a phone: each face on a call is a room and a body of its own in its memory, and about four fit. On a bigger GOON ZOOM those
+  // with the least to do are on with their camera off: their letter, their name, their voice)
+  const PHONE_FACES = 4;
+  function lean(plan) {
+    if (plan.error || !plan.accent || plan.people.length <= PHONE_FACES || !document.documentElement.classList.contains('mc-phone')) return plan;
+    const n = (p) => plan.items.filter((i) => (i.line || i.ev)?.who === p.who).length;
+    plan.people.filter((p) => !p.isHero && p.cam !== 'off').sort((a, b) => n(a) - n(b)).slice(0, plan.people.length - PHONE_FACES).forEach((p) => { p.cam = 'off'; });
+    return plan;
+  }
   function officeDefs(d) {
-    const plan = planCall(d, { name: (w) => castName(w) || w, hero: heroName });
+    const plan = lean(planCall(d, { name: (w) => castName(w) || w, hero: heroName }));
     if (plan.error) return null;
     const defs = {}, ids = plan.people.map((p, i) => `vc${i}`);
     plan.people.forEach((p, i) => { if (p.cam === 'off') return; defs[ids[i]] = { room: 'office-' + p.office, light: p.light || plan.time || null, ...(p.pet ? { pet: p.pet } : {}), people: [{ who: p.isHero ? 'player' : p.who, at: [0, 0], face: 0, ...((c) => (c && typeof c.callPose === 'string' && !p.isHero ? { pose: c.callPose, standCall: true } : { pose: 'sit', seat: SEAT.y }))(W.pack?.def?.cast?.[p.who]), look: 'lens', ...(p.prop ? { prop: p.prop } : {}), ...(p.wear ? { wear: p.wear } : {}), ...(p.pose ? { pose: p.pose, standCall: true } : {}) }, ...(p.extras || [])] }; });
@@ -204,7 +219,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     // (a world's foldable phone (calls.style 'fold') holds its vcalls, except one on the hero's laptop (device
     // 'laptop': Mandi's audition): that one is the full-screen call as before, in a laptop's frame)
     const fold = d.device === 'laptop' && innerWidth > innerHeight ? null : FOLD;
-    const plan = planCall(d, { name: (w) => castName(w) || w, hero: heroName });
+    const plan = lean(planCall(d, { name: (w) => castName(w) || w, hero: heroName }));
     for (const w of plan.warn || []) console.warn('[storyrun] vcall:', w);
     if (plan.error) { console.warn('[storyrun] vcall:', plan.error); return; }
     const local = tokOf(t);
@@ -373,7 +388,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
         await playTurns(W, run.map((L) => ({ ...L, text: tokens(L.text) })), {
           dead: () => skip || local.dead, sleep: (ms) => delay(ms / 1000, local).catch(() => {}),
           show: (L, k, secs) => {
-            const p = byWho.get(L.who); active = L.who; last = L.who; p?.el.classList.toggle('talkmute', !!L.muted);
+            const p = byWho.get(L.who); active = L.who; last = L.who; p?.el.classList.toggle('talkmute', !!L.muted && !!plan.accent); // (the loud badge is GOON ZOOM's)
             if (p && p.state.hand) { p.state.hand = false; paint(p); }
             ui.sub(L.who, L.text, colorOf(L.who), false);
             subEl()?.classList.toggle('vc-muted', !!L.muted);
@@ -531,7 +546,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       for (const [w, k] of fx0) W.voice?.fx?.(w, k);
       chips.remove(); share.remove(); vfe?.remove(); document.body.classList.remove('wg-vlive-on'); W.vcallLive = Math.max(0, (W.vcallLive || 1) - 1);
       // (the next scene's room stands ready, built while he drove: this call's offices go, and it stays)
-      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.has?.('cut')) for (const p of far) S.drop(p.id); else await S.release(); } catch (err) { console.warn('[storyrun] vcall live: release', err); } }
+      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.drop && S.has?.('cut')) for (const p of far) S.drop(p.id); else await S.release(); } catch (err) { console.warn('[storyrun] vcall live: release', err); } }
     }
   }
   // a call on the car's screen while he drives (a call step's `video`: { office, blur, light }): the caller's office
@@ -632,7 +647,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       if (fig) fig.gaze = null; try { unlook?.(); } catch {}
       // (its office let go, unless a scene has the sets now or another feed still runs: the held call's)
       // (nor the next scene's room, made ready while he drove: only this office then)
-      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.has?.('cut')) S.drop(id); else await S.release(); } catch {} }
+      if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.drop && S.has?.('cut')) S.drop(id); else await S.release(); } catch {} }
     }
   }
   return { play, feed, prefetch, feedDef, poolKey, playPool };

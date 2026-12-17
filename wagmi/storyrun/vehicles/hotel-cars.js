@@ -34,6 +34,7 @@
 //   The shape matches wagmi/pursuit/cars.js buildChaseCar's ({ group, tilt, rims, hw, hl, roof, mass, kind, wheelR }), so
 //   a pursuit can take one as a chase car (cars.js: buildChaseCar(kind, i, { model: 'hotel/<id>' })).
 import { loadGLB } from '../../glb.js';
+import { importRetry } from '../../net.js';
 import { privateUrl, isPrivate } from '../private-files.js';
 import { buildWaymo, waymoReady } from './waymo.js';
 import { finishCar } from '../carfinish.js';
@@ -179,7 +180,7 @@ export function preloadHotelCars(ids = Object.keys(HOTEL_CARS), { lod = 0 } = {}
         .then(([m]) => { SHEET_BUILD.fn = m.buildVehicle; loaded.set(k, PROC); return PROC; }); loaded.set(k, p); return p; }
     if (HOTEL_CARS[id].wedge) { const p = wedgeFill(id).then(() => { loaded.set(k, PROC); return PROC; }); loaded.set(k, p); return p; }
     // (V2.1: the Kastell, built whole by ../kastell.js (a GLB and its finish), a few kept ahead as the wedges are)
-    if (HOTEL_CARS[id].gwagon) { const THREE = globalThis.window?.NYC?.THREE; const p = import('../kastell.js').then((m) => { KASTELL_BUILD.m = m; return m.fillKastell(THREE, 2); }).then(() => { loaded.set(k, PROC); return PROC; }); loaded.set(k, p); return p; }
+    if (HOTEL_CARS[id].gwagon) { const THREE = globalThis.window?.NYC?.THREE; const p = importRetry(() => import('../kastell.js')).then((m) => { KASTELL_BUILD.m = m; return m.fillKastell(THREE, 2); }).then(() => { loaded.set(k, PROC); return PROC; }); loaded.set(k, p); return p; }
     if (HOTEL_CARS[id].proc) return cityParts().then((g) => { loaded.set(k, g); if (id0 !== id) loaded.set(key(id0, lod), g); return g; });
     const phone = !lod && HOTEL_CARS[id].phone && phoneCars();
     const alt = STAND_IN[id] && isPrivate(carFile(id, lod, phone)) ? STAND_IN[id] : null;

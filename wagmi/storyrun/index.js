@@ -141,11 +141,13 @@ export async function install(W) {
   W.calmHud = Q.has('calmhud') ? Q.get('calmhud') !== '0' : def.hud?.calm === true;
   const host = { tell };
   // (every checkpoint reached is saved for Continue, but not a test drive's: it would start the next one mid-story)
+  // (and what the step under it is: a chapter written again keeps its name, and the number alone would drop him into another scene of it)
+  const stepAt = (id, i) => { const m = (def.missions || []).find((x) => x.id === id), s = m?.steps?.[i]; return s ? [m.steps.length, s.type, s.id || '', m.clock?.start || ''].join(':') : null; };
   const onCheckpoint = (id, cp) => {
     // (a growing town swaps to the whole town at a checkpoint, wagmi/world/growing.js: told before the save is written,
     // which it then waits for)
     try { window.dispatchEvent(new CustomEvent('mc:checkpoint', { detail: { id } })); } catch {}
-    if (flags.autopilot || Q.has('nosave')) return; save.resume = { id, cp }; writeSave();
+    if (flags.autopilot || Q.has('nosave')) return; save.resume = { id, cp, step: stepAt(id, cp.i) }; writeSave();
   };
   // (Hotel Week's campaign state, save.campaign: the clock, the favour log, the nights; hotelweek.js campaignOf)
   const onCampaign = () => { if (flags.autopilot || Q.has('nosave')) return; if (save.campaign && W.hwClock) save.campaign.T = W.hwClock.T; writeSave(); };
@@ -294,7 +296,9 @@ export async function install(W) {
   let resume = null;
   if (!Q.get('mission') && !Q.get('step') && !flags.autopilot && save.resume && !save.done[save.resume.id]) {
     const j = order.findIndex((o) => o.def.id === save.resume.id);
-    if (j >= 0) { k = j; resume = save.resume.cp; }
+    // (that chapter from its start where the step is no longer the one he saved at; a save from before this was kept is taken as it is, but
+    // for Goonstown's, whose chapters have been written again since)
+    if (j >= 0) { const R = save.resume, here = stepAt(R.id, R.cp?.i); k = j; if (here && (R.step ?? (def.id === 'hotel-week' && def.cine?.streets ? null : here)) === here) resume = R.cp; }
   }
   const k0 = k;
   // (the world's opening plays now: on a story's first start, or asked for)

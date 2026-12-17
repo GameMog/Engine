@@ -1522,7 +1522,7 @@
     // in its pack, has any of it, and the pack's bytes, already on their way, are looked at first. ?streets=1: any world; 0: none)
     window.NYC.streetMirrorWanted = false;
     const asksStreets = async () => {
-      if (MC_CITY !== 'sf' || !OQ.has('pack') || !navigator.gpu) return false; // (nor on a browser that could not draw them)
+      if (MC_CITY !== 'sf' || !OQ.has('pack') || !navigator.gpu || window.mcGfx?.isPhone?.()) return false; // (nor on a browser or a phone that could not draw them)
       const q = OQ.get('streets'); if (q != null) return q !== '0';
       try {
         const u = new URL(OQ.get('pack'), location.href); let pre = window.__mcPackPre;
@@ -1530,7 +1530,9 @@
           if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.origin !== location.origin && u.origin !== 'https://gamemog.com')) return false;
           pre = window.__mcPackPre = { href: u.href, bytes: fetch(u.href, { credentials: 'omit', redirect: 'error', cache: 'no-cache' }).then((r) => (r.ok && (!r.url || r.url === u.href) ? r.arrayBuffer() : null)).catch(() => null) };
         }
-        const b = await Promise.race([pre.bytes, new Promise((r) => setTimeout(r, 12000))]);
+        let b = await Promise.race([pre.bytes, new Promise((r) => setTimeout(r, 12000))]);
+        // (the server busy that once, as in the minutes of a release: asked again as the story's own loader does, pack.js getBytes)
+        if (!b && window.mcNet) { const r = await window.mcNet.fetchRetry(u.href, { credentials: 'omit', redirect: 'error', cache: 'no-cache' }, { network: false }); b = r.ok ? await r.arrayBuffer() : null; }
         return !!(b && JSON.parse(new TextDecoder().decode(b))?.cine?.streets);
       } catch (e) { return false; }
     };

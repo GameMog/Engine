@@ -56,7 +56,7 @@ import { gaitPace } from '../retarget.js';
 import { pointsOf, portAim, lensOf, frameProblems, bodyOf, nearest, faceLens, headBoneOf } from './framing.js';
 import { createClock, parseClock, parseCountdown, unlockOf, clockText, bandOf as clockBand, dayHour, duskLit, EVENINGS } from './clock.js'; import { createPhoneHud } from './phone-hud.js';
 import { createHotelWeek, HW_STEPS } from './hotelweek.js'; import { unmaskedBefore, unmaskShots } from './act2-rules.js'; import * as wardrobe from './wardrobe.js'; import { createHwDrive, boostFor } from './hw-drive.js'; import { createExploreUI } from './explore-ui.js';
-import { beatOf, gapAfter, readingTime, playTurns, DECODE, cutInto } from '../radio/turns.js'; import { reactPools, callTup, OVERLAP_IN } from './talk.js'; import { importRetry } from '../net.js';
+import { beatOf, gapAfter, readingTime, playTurns, DECODE, cutInto } from '../radio/turns.js'; import { reactPools, callTup, OVERLAP_IN } from './talk.js'; import { importRetry, fetchRetry } from '../net.js';
 
 const PI = Math.PI;
 export const KINDS_STUB = new Set(['patrol', 'wallet']);
@@ -2312,6 +2312,11 @@ export function createRunner(ctx) {
     const t = tokOf(null), staged = []; let opTrees = null;
     // (the first mission's video call, pooled while the opening plays: Goonstown's Mega Corp call connects at once)
     try { W.hwPoolFirstCalls?.(); } catch {}
+    // (a paced world's first scene: its people's files fetched under the opening, one after another and behind whatever it asks for
+    // itself, so the black before that scene is not their download. Where the night look is drawn they stand ready, index.js)
+    if (world.def?.voice?.pace && !window.NYC?.LateShaders?.live) (async () => {
+      for (const n of warmList((world.def.missions || [])[0]?.steps, 0, { castName, heroName })) { const c = world.castOf(n), u = c?.glb && world.asset(c.glb); if (u) await fetchRetry(u, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}); }
+    })();
     if (o.place) putPlayer(placeOf(o.place), 'walk');
     // (its own time, else Mission 1's: index.js firstTime)
     if (o.time || time) setTime(o.time || time);
@@ -5790,13 +5795,15 @@ export function createRunner(ctx) {
       // (C3.2, the owner: "BLACK SCREEN for a while just before the public hearing": a set (a room of its own) was built and
       // compiled only once its scene began, ~6 s held behind the dip to black. In a paced world the next scene's set is built
       // while the drive, the time cut or the walk before it runs (no other set or call between), so the dip is only the fade)
-      if (W.cineGrade && d.type !== 'vcall' && !setRun?.active) {
+      // (never in a chase on a machine with nothing to spread the work over its frames, late-shaders.js: it waits for the step after)
+      const flatOut = !!(d.chaser || d.quarry) && !window.NYC?.LateShaders?.live;
+      if (W.cineGrade && d.type !== 'vcall' && !setRun?.active && !flatOut) {
         const sts = M.def.steps || [];
         for (let j = M.i + 1; j < Math.min(sts.length, M.i + 5); j++) { const n = sts[j];
-          if (n?.type === 'vcall' && !n.live) { if (!SET_AHEAD.has(n)) { SET_AHEAD.add(n); const S0 = setsOf(); S0.pool({ ...S0.poolDefs(), ...vcallOf().playPool(n) }, { cap: 10 }).then((k) => M?.log.push(['call-ahead', n.id || null, k])).catch((e) => console.warn('[storyrun] call ahead', e)); } break; }
+          if (n?.type === 'vcall' && !n.live) { if (!SET_AHEAD.has(n)) { SET_AHEAD.add(n); const S0 = setsOf(); S0.pool({ ...(S0.poolDefs?.() || {}), ...vcallOf().playPool(n) }, { cap: 10 }).then((k) => M?.log.push(['call-ahead', n.id || null, k])).catch((e) => console.warn('[storyrun] call ahead', e)); } break; }
           if (n?.type === 'cutscene' && n.set) break; }
       }
-      if (W.pack?.def?.voice?.pace && /^(ridealong|robotaxi|drive|ride|time|npc|search|place|walk|favor|say)$/.test(d.type) && !setRun?.active) {
+      if (W.pack?.def?.voice?.pace && /^(ridealong|robotaxi|drive|ride|time|npc|search|place|walk|favor|say)$/.test(d.type) && !setRun?.active && !flatOut) {
         const sts = M.def.steps || [];
         for (let j = M.i + 1; j < Math.min(sts.length, M.i + 6); j++) { const n = sts[j];
           if (n?.type === 'cutscene' && n.set && typeof n.set === 'object') { if (!SET_AHEAD.has(n.set)) { SET_AHEAD.add(n.set); setsOf().prepare({ cut: n.set }, { prime: true, hold: false }).then(() => M?.log.push(['set-ahead', n.id || null])).catch((e) => console.warn('[storyrun] set ahead', e)); } break; }

@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { texture, uv, attribute, uniform, vec2, float, frontFacing } from 'three/tsl';
 import { world } from '../world/index.js';
+import { textureLoad } from '../net.js';
 
 const PINK = '#FF2BD6', TEAL = '#21E6E0', VIOLET = '#9A4DFF', AMBER = '#FFB02E', RED = '#FF3A24', WHITE = '#FFE6CC', GREEN = '#35F07C';
 // (invented names only; the Mayor's own are his: a town that collects rent. The pink is the town's own, one sign in three;
@@ -65,7 +66,7 @@ export function createNeon(W, { phone = false, day = () => 1 } = {}) {
   const spillMat = new THREE.MeshBasicNodeMaterial({ ...add, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); spillMat.colorNode = texture(tS, uv()).rgb.mul(uK).mul(float(0.6)).mul(uCard);
   const signs = pool(signGeo, signMat, CAP, 'neon-signs'), glows = pool(new THREE.PlaneGeometry(1, 1), glowMat, CAP, 'neon-glow'), spills = pool(new THREE.PlaneGeometry(1, 1, 1, 4), spillMat, CAP, 'neon-spill'), posts = pool(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardNodeMaterial({ color: '#15121A', roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), CAP, 'neon-posts');
   const BCAP = phone ? 14 : 34, boardGeo = new THREE.PlaneGeometry(1, 1), uvB = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4); boardGeo.setAttribute('aUv', uvB);
-  const tB = new THREE.TextureLoader().load(new URL('../../assets/storyrun/mayor-boards.jpg', import.meta.url).href); tB.colorSpace = THREE.SRGBColorSpace; tB.anisotropy = 8;
+  const tB = textureLoad(new THREE.TextureLoader(), new URL('../../assets/storyrun/mayor-boards.jpg', import.meta.url).href); tB.colorSpace = THREE.SRGBColorSpace; tB.anisotropy = 8;
   const boardMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); { const a = attribute('aUv', 'vec4'), u = frontFacing.select(uv().x, float(1).sub(uv().x)); boardMat.colorNode = texture(tB, vec2(a.x.add(u.mul(a.z)), a.y.add(uv().y.mul(a.w)))).rgb.mul(uK.mul(0.95).add(0.1)); }
   const boards = pool(boardGeo, boardMat, BCAP, 'neon-boards'), freeB = Array.from({ length: BCAP }, (_, i) => BCAP - 1 - i);
   let act = -1; const actOf = () => { const d = day() || 1; return d >= 6 ? 2 : d >= 3 ? 1 : 0; };

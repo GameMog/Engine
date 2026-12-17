@@ -27,7 +27,7 @@ export { BEAT, BOOST_MEMORY, PUSH_K, isBeat, slowFor, stepSlow, shotsFor };
 export function installDirector(W, api) {
   if (api.director) return api.director;
   const app = W.app, cm = app.controllerManager, cs = app.cameraSystem, cam = cs.camera, car = W.car, fx = api.fx;
-  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || !!window.NYC?.quality?.phone || (tier === 'low' && window.NYC?.CITY !== 'sf');
+  const tier = window.NYC?.quality?.tier || 'high', phone = tier === 'phone' || !!window.NYC?.quality?.phone || (tier === 'low' && !chaosFull(W)); // (on Low the whole crash is Goonstown's own; every other world keeps the light one)
   const S = { ts: 1, hold: 0, target: 1, run: 0 };
   const Dr = api.director = { beats: 0, cuts: 0, last: null, log: [], S, shot: null, phone };
   let boostT = -1e9, realT = 0;

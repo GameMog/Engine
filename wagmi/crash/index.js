@@ -13,6 +13,7 @@
 // API (window.WAGMI.crash): fx, props, wrecks, jolt(a, dx, dz), slowmo(secs, scale), hitStop(secs), hits (this session),
 // heard (performance.now() of the last crunch it played), on('hit', cb) ({ kind: 'car' | 'wall' | 'prop', speed, ... })
 import * as THREE from 'three/webgpu';
+import { importRetry } from '../net.js';
 import { createFx } from './fx.js';
 import { createProps } from './props.js';
 import { createWrecks, boxes, dims, massOf } from './wrecks.js';
@@ -424,7 +425,7 @@ export function install(W) {
   // drives, never before play)
   if (chaosOn(W)) {
     W.chaos = true;
-    const go = () => import('./director.js').then((m) => m.installDirector(W, api)).catch((err) => console.error('[crash] director', err));
+    const go = () => importRetry(() => import('./director.js')).then((m) => m.installDirector(W, api)).catch((err) => console.error('[crash] director', err));
     const wait = setInterval(() => { if (cm.activeMode === 'car' && !W.cutscene) { clearInterval(wait); go(); } }, 500);
   }
   console.log(`[crash] in: ${props.list.length} things in the street, ${wrecks ? wrecks.vehicles.length : 0} vehicles`);

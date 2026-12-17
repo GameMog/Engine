@@ -18,6 +18,7 @@
 //           then: { type: 'pursuit', ... } }
 //   runRampage(R, d, t) -> { outcome, flags, stats }        (R: the runner's Hotel Week parts, hwParts)
 import * as THREE from 'three/webgpu';
+import { importRetry } from '../net.js';
 import { normRampage, fitCutin, chaseState, coverState, coverOutcome, interceptState, protectState, outcomeOf, routeLine, offsetAt, CREW_CARS, BAND } from './rampage-rules.js';
 import { createAggressor } from './aggressor.js';
 import { buildStorefront, placeStorefront, findFrontage } from './storefront-smash.js';
@@ -67,7 +68,7 @@ export async function runRampage(R, d0, t) {
 }
 async function runRampage0(R, d0, t) {
   // (Act II's acts, R2-R5 and the white car: their own sites and cut-ins, rampage-acts.js)
-  if (!RAMPAGE_SITES[d0?.anchor]) { const { runActRampage } = await import('./rampage-acts.js'); return runActRampage(R, d0, t); }
+  if (!RAMPAGE_SITES[d0?.anchor]) { const { runActRampage } = await importRetry(() => import('./rampage-acts.js')); return runActRampage(R, d0, t); }
   const d = normRampage(d0);
   const { W, app } = R, cm = app.controllerManager, car = W.car, scene = app.scene;
   const site = RAMPAGE_SITES[d.anchor];
