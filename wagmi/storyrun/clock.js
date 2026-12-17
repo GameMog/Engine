@@ -434,7 +434,8 @@ export function createClock(W, { unlock = UNLOCK, evenings = null } = {}) {
     if (force || t - bakeAt > every) { bakeAt = t; ls.applyPreset('clock', true); W.app.postFX?.colorGrade?.applyPreset?.('clock'); }
     // (in the neon world the live values after a bake too: nightlit.js lifts the sky's light x3.4 inside applyPreset, which the
     // next frame put back, so every wall flashed for one frame a second; now the night is one night)
-    if (C.neon || !(bakeAt === t)) live(ls, pre);
+    // (not where the streets do not light themselves and the clock stands, a phone's opening: there the lifted light is the look)
+    if ((C.neon && (W.streets || C.rate > 0 || C.blendFrom)) || !(bakeAt === t)) live(ls, pre);
     // (and the grade with it, not once a second: it eases with the streets and the hour, and nothing in it steps)
     if (W.streets) W.app.postFX?.colorGrade?.applyPreset?.('clock');
     // (a set room or a call's tiles on screen: the marine layer is the street's, not theirs (it washed Mission 01's

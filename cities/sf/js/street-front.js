@@ -36,10 +36,9 @@ const { Fn, If, uniform, attribute, texture, property, positionWorld, normalGeom
 // branch between them; such a shader takes the driver about twice as long to build, which is why it is worth asking
 let asks = null;
 (() => {
-  if (!window.NYC.streetMirrorWanted) return;
+  if (window.NYC.streetsAsk || !window.NYC.streetMirrorWanted) return; // (index.html is asking: its answer is in before a material is made)
   try {
     const Q = new URLSearchParams(location.search), s = Q.get('streets'); if (Q.get('fronts') === 'both') return; if (s != null) { asks = s !== '0'; return; }
-    if (window.NYC.streetsAsked != null) { asks = !!window.NYC.streetsAsked; return; } // (index.html has read the pack by now)
     const u = new URL(Q.get('pack'), location.href), pre = window.__mcPackPre; if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.origin !== location.origin && u.origin !== 'https://gamemog.com')) return;
     Promise.resolve(pre && pre.href === u.href ? pre.bytes : fetch(u.href, { credentials: 'omit', redirect: 'error' }).then((r) => (r.ok ? r.arrayBuffer() : null))).then((b) => { if (b) asks = !!JSON.parse(new TextDecoder().decode(b))?.cine?.streets; }).catch(() => {});
   } catch (e) { /* no page, no pack */ }
@@ -48,7 +47,8 @@ let _wanted = null, alone = false;
 function wanted() {
   if (_wanted === null) {
     const Q = window.NYC.quality; if (!Q || !Q.tier) return false;
-    let off = false; try { off = new URLSearchParams(location.search).get('fronts') === '0'; } catch (e) { /* no URL */ }
+    let off = false, both = false; try { const f = new URLSearchParams(location.search).get('fronts'); off = f === '0'; both = f === 'both'; } catch (e) { /* no URL */ }
+    if (asks === null && !both && window.NYC.streetsAsked != null) asks = !!window.NYC.streetsAsked;
     _wanted = !off && asks !== false && !!window.NYC.StreetMirror?.wanted(); alone = asks === true;
   }
   return _wanted;

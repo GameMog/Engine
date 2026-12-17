@@ -320,6 +320,7 @@ async function initApp() {
   // here for good, before the sky and the first material are made; nothing of them is built otherwise: wagmi/storyrun/looks.js.
   // Such a machine keeps the pause menu's word on it; in a world that has none there is nothing at all)
   let looks = null, late = null; // (late: no shader built in a frame of play, late-shaders.js; in from the end of the loading screen)
+  if (window.NYC.streetsAsk) await window.NYC.streetsAsk; // (the world's own word on it, index.html: its file is usually in by now)
   if (window.NYC.streetMirrorWanted) {
     try {
       const L = await (window.mcNet || window.mcScriptRetry).importRetry(() => import(new URL('wagmi/storyrun/looks.js', document.baseURI).href), 'looks'), may = L.askLook({ probe, quality: window.NYC.quality });

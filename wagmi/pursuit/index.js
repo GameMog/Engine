@@ -337,7 +337,7 @@ export function install(W) {
       test(v.x, v.z, dims(v)[0], vel[0], vel[1], true);
     }
     // (and the cars the city has parked at the kerb, which are none of the crash's: cities/sf/js/traffic.js `parked`)
-    if (!(P.ghost > 0)) for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.abs(v.x - P.x) < 40 && Math.abs(v.z - P.z) < 40) test(v.x, v.z, (v.halfWidth || 0.95) - 0.4, 0, 0, true); // (a hand's width nearer than the traffic is passed: at its full width they hang back on a narrow street)
+    if (!(P.ghost > 0)) for (const v of kerbCars()) if (v.placed && !v.taken && Math.abs(v.x - P.x) < 40 && Math.abs(v.z - P.z) < 40) test(v.x, v.z, (v.halfWidth || 0.95) - 0.4, 0, 0, true); // (a hand's width nearer than the traffic is passed: at its full width they hang back on a narrow street)
     for (const O of chase ? chase.cars : []) if (O !== P && !O.gone) test(O.x, O.z, O.hw, Math.sin(O.h) * O.speed, Math.cos(O.h) * O.speed);
     if (!best) { P.blockT = Math.max(0, P.blockT - dt); return null; }
     // (lat > 0: it is to the left, so by on its right first)
@@ -465,6 +465,8 @@ export function install(W) {
   // at speed; a little friction across it), each turned by its lever arm: the crash's rules (wagmi/crash/index.js meet)
   const hit = { nx: 0, nz: 0, pen: 0, x: 0, z: 0 };
   // (a body: a chase car, or Dan's car as the controllers move it)
+  // (San Francisco's parked cars; a town's have always been passed through, and its chases are tuned to that)
+  const kerbCars = () => (window.NYC?.PKG ? [] : TS?.parked || []);
   const velAt = (o) => (o.isP ? [Math.sin(o.h) * o.speed + o.vx, Math.cos(o.h) * o.speed + o.vz] : [Math.sin(car.heading) * car.speed + (car.vx || 0), Math.cos(car.heading) * car.speed + (car.vz || 0)]);
   function kick(o, Jx, Jz, m, I) {
     // (the blow along it changes its speed, across it slides it; its lever arm turns it)
@@ -583,7 +585,7 @@ export function install(W) {
     // updateParked slides them on from the push)
     for (const P of cars) {
       if (P.ghost > 0 || P.script || !(Math.abs(P.speed) > 1)) continue; // (a scripted one shoves its own: aggressor.js)
-      for (const v of TS?.parked || []) {
+      for (const v of kerbCars()) {
         if (!v.placed || v.taken || Math.abs(v.x - P.x) > 8 || Math.abs(v.z - P.z) > 8 || !boxes(P.x, P.z, P.h, P.hw, P.hl, v.x, v.z, v.yaw, v.bodyW || v.halfWidth || 0.95, v.bodyL || v.half || 2.3, hit)) continue;
         P.x += hit.nx * hit.pen * 0.45; P.z += hit.nz * hit.pen * 0.45; v.x -= hit.nx * hit.pen * 0.55; v.z -= hit.nz * hit.pen * 0.55;
         const mv = massOf(v), [pvx, pvz] = velAt(P), vn = (pvx - v.vx) * hit.nx + (pvz - v.vz) * hit.nz; if (vn >= -0.15) continue;

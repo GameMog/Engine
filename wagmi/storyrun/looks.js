@@ -215,9 +215,11 @@ export const pinOf = (q = Q()) => { const v = q.get('look'); return v != null &&
 const box = () => { try { return localStorage; } catch { return { getItem: () => null, setItem() {} }; } };
 const sizeOf = () => { try { return Math.round(innerWidth * innerHeight); } catch { return 0; } };
 
+// (a screen worked by a finger first, a tablet or a computer folded into one: the streets are not built there, street-mirror.js here())
+const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
 /** main.js, before the first material: how much of the look this machine may have, in a world that asks for it (index.html). */
 export function askLook({ probe, quality }) {
-  const q = Q(); return mayLook({ asked: !!window.NYC.streetMirrorWanted, probe, quality, choice: readLook(box(), probe?.key).choice, pin: pinOf(q), lite: !!window.mcLite, noMirror: q.get('mirror') === '0' });
+  const q = Q(); return mayLook({ asked: !!window.NYC.streetMirrorWanted, probe, quality, choice: readLook(box(), probe?.key).choice, pin: pinOf(q), lite: !!window.mcLite || coarse(), noMirror: q.get('mirror') === '0' });
 }
 
 export function createLooks({ quality, probe = null, may = { max: TOP, why: 'strong' } } = {}) {
@@ -331,9 +333,9 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
   const built = () => may.max > 0 && !!N$.StreetMirror?.wanted?.();
   // the player's word (the pause menu): taken at once where the city was built for it, else by the next load. A machine Auto
   // gives them to can turn them off; one it does not can ask for them all the same, and the watch is as strict with it
-  const given = () => may.max > 0 && may.why !== 'asked', choices = () => (given() || may.why === 'off' ? ['auto', 'off'] : ['auto', 'on']);
+  const given = () => may.max > 0 && may.why !== 'asked', never = /^(webgl2|software|phone)$/.test(may.why), choices = () => (never ? ['auto'] : given() || may.why === 'off' ? ['auto', 'off'] : ['auto', 'on']);
   function choose(c) {
-    S.choice = choices().includes(c) || c === 'on' ? c : 'auto'; writeLook(box(), { choice: S.choice });
+    S.choice = choices().includes(c) || (c === 'on' && !never) ? c : 'auto'; writeLook(box(), { choice: S.choice });
     if (pin != null || !built()) return S.choice; const quick = !!S.W?.paused;
     if (S.choice === 'off') { if (S.state !== 'off') S.back = S.shown; S.state = 'off'; gov.at(0); apply(0, { quick }); }
     else if (S.state === 'off') { S.state = 'watch'; gov.max = top(); const r = Math.max(1, Math.min(gov.max, S.back ?? mem.rung ?? 2)); gov.at(r); apply(r, { quick }); }
@@ -344,7 +346,7 @@ export function createLooks({ quality, probe = null, may = { max: TOP, why: 'str
   // the pause menu's words, plain: { choice, next (the choice after it), label, now, how }
   const WHY = { phone: 'phones do without them', webgl2: 'this browser cannot draw them', software: 'this browser draws without the graphics card', weak: 'they want a stronger graphics card', low: 'Low is chosen, the lightest there is', memory: 'they want more memory', cores: 'they want a faster processor', 'cpu-slow': 'they want a faster processor', 'slow-before': 'the game has run slow here' };
   function say() {
-    const c = choices().includes(S.choice) ? S.choice : S.choice === 'on' && given() ? 'auto' : S.choice, b = built(), r = S.shown, all = r >= top(), L = choices(), next = L[(Math.max(0, L.indexOf(c)) + 1) % L.length];
+    const c = never || (S.choice === 'on' && given()) ? 'auto' : S.choice, b = built(), r = S.shown, all = r >= top(), L = choices(), next = L[(Math.max(0, L.indexOf(c)) + 1) % L.length];
     const load = !b && (c === 'on' || (c === 'auto' && may.why === 'off'));
     const now = load ? 'On from the next time the game loads' : c === 'off' ? 'Off' : !b ? `Off here: ${WHY[may.why] || 'not on this computer'}` : S.state === 'trial' || S.state === 'wait' ? 'Seeing what this computer can draw' : r > 0 ? `On now: ${has(r)}` : 'Off for now: the game was running slow';
     const how = pin != null ? `Held at step ${pin} of ${TOP}, for testing.` : load ? '' : c === 'off' ? 'The streets as they were: no reflections, no light in the mist.' : !b ? (c === 'auto' && L.includes('on') ? 'Choose On to try them anyway. If the game runs slow they come off by themselves.' : '') : S.state !== 'watch' ? '' : all ? 'Auto has all of it on. If the game starts to run slow it takes some away, a little at a time.' : S.fell ? 'Auto took some of it away to keep the game smooth. It tries again when the street is quiet.' : 'Auto adds more when the game runs easily, and takes it away if it does not.';

@@ -2042,7 +2042,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, opts = {}) {
     for (const v of parked) {
       if (v.taken) { if (clock < v.takenUntil) continue; v.taken = false; v.placed = false; v.wasPlaced = true; }
       // (no room for it round here: not asked again until he is among other streets, or a while has gone by)
-      const rest = !jump && !early && v.noRoom === nearVersion && clock < v.retryAt, no = () => { v.noRoom = nearVersion; v.retryAt = clock + 8; };
+      const rest = SF_STREET && !jump && !early && v.noRoom === nearVersion && clock < v.retryAt, no = () => { v.noRoom = nearVersion; v.retryAt = clock + 8; };
       const d = v.placed ? Math.hypot(v.x - focusX, v.z - focusZ) : Infinity;
       if (!v.placed || (jump && d > PARK_MAX)) {
         if (budget > 0 && !rest) { budget--; const free = jump || (early && !v.wasPlaced); if (!parkCar(v, free ? 0 : 60, PARK_MAX, !free)) no(); if (v.placed) v.wasPlaced = true; }

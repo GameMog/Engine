@@ -1522,7 +1522,7 @@
     // in its pack, has any of it, and the pack's bytes, already on their way, are looked at first. ?streets=1: any world; 0: none)
     window.NYC.streetMirrorWanted = false;
     const asksStreets = async () => {
-      if (MC_CITY !== 'sf' || !OQ.has('pack')) return false;
+      if (MC_CITY !== 'sf' || !OQ.has('pack') || !navigator.gpu) return false; // (nor on a browser that could not draw them)
       const q = OQ.get('streets'); if (q != null) return q !== '0';
       try {
         const u = new URL(OQ.get('pack'), location.href); let pre = window.__mcPackPre;
@@ -1543,7 +1543,9 @@
     // (net: a dynamic import again when its fetch failed, js/net-retry.js's or, before it has run (it was busy and is
     // being asked for again), the head's own)
     const net = (load, label) => (window.mcNet || window.mcScriptRetry).importRetry(load, label);
-    let cityChain = asksStreets().then((v) => { window.NYC.streetsAsked = v; window.NYC.streetMirrorWanted = v; });
+    // (asked now, and waited for only where it is needed, cities/sf/js/main.js: no engine script stands waiting for a world's file)
+    window.NYC.streetsAsk = asksStreets().then((v) => { window.NYC.streetsAsked = v; window.NYC.streetMirrorWanted = v; return v; });
+    let cityChain = Promise.resolve();
     // (the loading meter's engine stage: the city's scripts run, of those the address needs)
     let engDone = 0; const engTotal = nycAppScripts.filter((u) => !/^town:/.test(u)).length;
     const addCityScript = (src) => (cityChain = cityChain.then(() => window.mcScriptRetry?.idle()).then(() => new Promise((res0) => {
