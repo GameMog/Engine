@@ -681,7 +681,7 @@ function s3Steps(world: any) {
   if (i >= 0) {
     m5.steps[i].id = 's2-vm';
     m5.steps.splice(i, 0, { type: 'cutscene', id: 's2-voicemail', linger: ['voicemail', 'say'],
-      set: { room: 'room-1412', time: '19:40', day: 3, night: 2, people: [{ who: 'Jake', at: [1.0, 1.25], pose: 'sit', seat: 0.55, face: -90, hold: { R: 'phone' } }] },
+      set: { room: 'room-1412', time: '07:50', day: 3, night: 2, people: [{ who: 'Jake', at: [1.0, 1.25], pose: 'sit', seat: 0.55, face: -90, hold: { R: 'phone' } }] },
       shots: [{ cam: [-0.4, 1.35, 0.4], look: { rel: 'Jake', up: -0.25 }, fov: 36, dur: 2.4, port: { cam: [-0.6, 1.4, 0.6], look: { rel: 'Jake', up: -0.35 }, fov: 48, open: 1, aim: false } },
         { cam: [-1.2, 1.55, 3.0], look: [0.6, 1.0, 0.2], fov: 56, dur: 2.2, port: { cam: [-0.9, 1.5, 1.5], look: { rel: 'Jake', up: -0.35 }, fov: 60, open: 1, aim: false } }] });
   }
@@ -1870,7 +1870,7 @@ for (const m of world.missions) m.steps.forEach((s: any, i: number) => { if (!s.
   if (dc) {
     dc.video = { office: 'kitchen', light: 'day' };
     dc.room = { lens: 'hero',
-      set: { room: 'room-1412', time: '19:30', day: 1, people: [{ who: 'Jake', at: [0.15, 0.35], face: 20, pose: 'idle' }] },
+      set: { room: 'room-1412', time: '16:52', day: 1, people: [{ who: 'Jake', at: [0.15, 0.35], face: 20, pose: 'idle' }] },
       shots: [
         // (2 Dec, the owner's approved plant, no words: a wordless second on the console, the red drive in its back port
         // (rooms-hw.js room1412Bought: the console at -0.79, 0.752, -0.04 turned round, the drive 0.155 m behind it))
