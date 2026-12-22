@@ -34,7 +34,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, If, materialColor, texture, uv, uniform, attribute, vec2, vec3, vec4, float, dot, smoothstep, max, mix,
   normalize, normalView, normalViewGeometry, positionViewDirection, tangentView, normalMap, BRDF_Lambert, diffuseContribution, vertexColor,
-  dFdx, dFdy, abs, normalFlat, faceDirection, bitangentView, length, select,
+  dFdx, dFdy, abs, normalFlat, faceDirection, bitangentView, length, select, positionView, cross, positionGeometry, output,
 } from 'three/tsl'; import { textureLoad } from '../net.js';
 // (the whole of it, not its new name: for ten minutes after a release a browser may still hold the charlight.js of before, and one name it did
 // not have yet stops every story from starting: without its eye light the people are drawn as they were)
@@ -175,7 +175,7 @@ export function despike(o, { over = 0.018, keep = 0.004 } = {}) {
   if (moved) { P.needsUpdate = true; g.computeBoundingSphere(); }
   return moved;
 }
-export function polishBody(inner, { msaa = typeof window === 'undefined' || window.NYC?.quality?.antialias !== false, hair = true, skin = true, eyes = true, cloth = true } = {}) {
+export function polishBody(inner, { msaa = typeof window === 'undefined' || window.NYC?.quality?.antialias !== false, hair = true, skin = true, eyes = true, cloth = true, pr = null } = {}) {
   const out = { cards: 0, skin: 0, hair: 0, eyes: 0, cloth: 0, mended: 0, weave: 0 };
   // (a body whose GLB carries shoulder correctives (extras.psd on its skin): driven each frame by its arms, psd.js; any
   // other body is untouched)
@@ -232,6 +232,9 @@ export function polishBody(inner, { msaa = typeof window === 'undefined' || wind
     // shadow inside the mouth, the upper row's front caught it as a silver band. Teeth as enamel under lips: rougher, the
     // reflection a third, never metal)
     if (!r8 && TEETH.test(m.name || '')) { if (n === m) n = m.clone(); n.roughness = Math.max(0.62, n.roughness ?? 0.62); n.metalness = 0; n.envMapIntensity = Math.min(0.33, n.envMapIntensity ?? 1); out.teeth = (out.teeth || 0) + 1; }
+    // (photoreal: a person's own `photoreal` in their cast entry (cast.js, pack.js): their skin, fur, gold, lenses, white
+    // cloth and hair finished further (prUpgrade below), and every finished part of them given the rig's photoreal share)
+    if (pr && !r8 && PR_ON) { const u = prUpgrade(m, n, o, msaa); if (u) n = u; if (n !== m && n.isNodeMaterial) n.userData = { ...n.userData, pr: true }; }
     if (n !== m) n.userData = { ...m.userData, ...n.userData, polished: true };
     // (charlook: a world's people lit by their own rig as well, charlight.js; the GLB's own materials left alone)
     if (n !== m) n = rigged(n);
@@ -297,14 +300,14 @@ export function rigged(n) {
   if (!n?.isNodeMaterial || n.userData?.rig || !charLook()) return n;
   const base = n.setupLightingModel, key0 = n.customProgramCacheKey;
   // (r59: a groom's, a brow's or a lash's share of the rig apart, RIG.hairK)
-  const hair = /hair|brow|lash|beard|stubble|groom|buzz|fade/i.test(n.name || '');
+  const hair = /hair|brow|lash|beard|stubble|groom|buzz|fade/i.test(n.name || ''), pr = !!n.userData?.pr, fur = !!n.userData?.prFur;
   n.setupLightingModel = function (builder) {
     const lm = base.call(this, builder); if (!lm) return lm;
     const ind = lm.indirect;
-    lm.indirect = function (b) { ind.call(this, b); rigDirect(this, b, { hair }); };
+    lm.indirect = function (b) { ind.call(this, b); rigDirect(this, b, { hair, pr, fur }); };
     return lm;
   };
-  n.customProgramCacheKey = function () { return (key0 ? key0.call(this) : '') + '|charrig'; };
+  n.customProgramCacheKey = function () { return (key0 ? key0.call(this) : '') + '|charrig' + (pr ? '|pr' : '') + (fur ? '|fur' : ''); };
   n.userData = { ...n.userData, rig: true };
   return n;
 }
@@ -1112,4 +1115,98 @@ export function matchNeck(inner) {
     m.userData = { ...m.userData, polished: true, neckMatched: true }; B.material = plus() && charLook() ? rigged(asNode(m, SkinMaterial)) : m;
     res = { ratio: ratio.map((x) => +x.toFixed(3)), rough: +rough.toFixed(3), ring: ring.length, head: hu.length, body: bu.length, hc: HC.map((x) => +x.toFixed(3)), bc: BC.map((x) => +x.toFixed(3)), ry: +ry.toFixed(3), y0: +y0.toFixed(3), y1: +y1.toFixed(3) }; }
   return res;
+}
+
+/* ------------------------------------------------------- photoreal -- */
+// (photoreal, 21 Dec: one person finished further, by their cast entry's `photoreal` (a world opts a person in; nobody else
+// changes): ?photoreal=0 turns it off for one load, for a before and after at the same cameras)
+//   skin: the MetaHuman relief kept and the scanned pores laid over it at their size on the body (two turned copies, as skinOf),
+//     the roughness varied by them, and a thin oily layer over the skin (a clear coat: the second, sharper highlight real skin has)
+//   fur (a garment's MASK cards, the coat's): fibres, not paper: the light along the tufts (HairLighting's two bands, the tuft's
+//     direction from the card's own uvs), wrapped round them, their roots in their own shade, a real white's albedo, soft ends
+//   gold: metal (it was a fifth metal, so it read as yellow plastic); lenses: dark glass that mirrors the street; white cloth:
+//     a real white's albedo (no white is 0.9: it glowed in the bloom at night); hair: its highlights brought up
+const PR_ON = !(typeof location !== 'undefined' && /[?&]photoreal=0\b/.test(location.search));
+export const PR = {
+  skin: { pore: 0.021, scale: 0.42, rough: 0.92, roughVar: 0.45, coat: 0.16, bodyCoat: 0.25, scalp: [1.685, 1.705], seam: [1.405, 1.44], coatRough: 0.3, min: 0.3, sat: 0.8 },
+  fur: { tint: [1.0, 1.0, 1.0], root: [1.0, 0.6], tipLift: 1.03, soft: [0.12, 0.0], toEye: 0.3, glow: 0.55, keep: 0.35, shell: 0.62, flipV: false },
+  gold: { color: [1.0, 0.72, 0.3], rough: 0.28, env: 3.0, metal: 0.6 },
+  lens: { color: [0.02, 0.016, 0.014], opacity: 0.9, rough: 0.035, env: 2.4 },
+  white: 0.7, hairKK: 1.6,
+};
+const prQ = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+const prN = (k, d) => { const v = prQ?.get(k); return v != null && Number.isFinite(+v) ? +v : d; };
+function prUpgrade(m, n, o, msaa) {
+  const nm = m.name || '', u = m.userData || {};
+  if (nm === 'skin' && m.normalMap && n !== m && n.isNodeMaterial) return prSkin(m, n, o);
+  if (u.jewel) return prGold(m, n);
+  if (/^(sunglasses|lens|aviator-lens)$/.test(nm) || u.kind === 'lens') return prLens(m);
+  if (m.map && (m.alphaTest > 0 || m.transparent) && /^(jacket|coat|fur)$/.test(nm)) return prFur(m, n, msaa);
+  // (r10: the coat's own shell under its tufts (no texture): a neutral grey-white, the fur's shade, never its old beige: against the now white
+  // tufts the beige read as skin through the gaps, the blind review's peach patches; its light kept as neutral as the tufts')
+  if (!m.map && /^(jacket|coat|fur)$/.test(nm) && m.userData?.seatCoat) { const g = n.isNodeMaterial ? n : asNode(m); if (!g?.isNodeMaterial || !g.color) return null;
+    const L = 0.2126 * g.color.r + 0.7152 * g.color.g + 0.0722 * g.color.b, k = Math.min(L, PR.fur.shell); g.color.setRGB(k, k, k * 1.01); g.colorNode = null;
+    g.outputNode = vec4(mix(vec3(dot(output.rgb, vec3(0.2126, 0.7152, 0.0722))), output.rgb, PR.fur.keep), output.a); g.userData = { ...g.userData, prFur: true }; return g; }
+  // (a swimsuit and its cords: a real white's albedo, and node materials so the rig reaches them (on the low tier the cords were
+  // left as the GLB had them: dark navy lines beside lit skin))
+  if (u.garment === 'swim') { const g = n.isNodeMaterial ? n : asNode(m); if (!g?.isNodeMaterial || !g.color) return null; const k = prN('prwhite', PR.white); if (Math.max(g.color.r, g.color.g, g.color.b) > k) g.color.setRGB(k, k, k * 1.01); return g; }
+  if (nm === 'hair' && n instanceof HairMaterial) { n.kkScale = (n.kkScale || 1) * prN('prhair', PR.hairKK); return n; }
+  return null;
+}
+function prSkin(m, n, o) {
+  const S = PR.skin, PT = tile('skin-pores', 512, 256), rep = metresPerUv(o.geometry) / prN('prpore', S.pore);
+  const q1 = texture(PT, uv().mul(rep)), q2 = texture(PT, vec2(uv().x.mul(0.8).add(uv().y.mul(0.6)), uv().y.mul(0.8).sub(uv().x.mul(0.6))).mul(rep * 1.58));
+  const b = texture(m.normalMap).rgb.mul(2).sub(1), dxy = q1.rg.add(q2.rg).sub(1).mul(prN('prporek', S.scale));
+  n.normalNode = normalMap(vec3(b.xy.add(dxy), b.z).normalize().mul(0.5).add(0.5), m.normalScale ? m.normalScale.clone() : vec2(1, 1));
+  const r0 = m.roughnessMap ? texture(m.roughnessMap).g.mul(m.roughness ?? 1) : float(m.roughness ?? 0.6);
+  n.roughnessNode = r0.mul(S.rough).mul(q1.b.add(q2.b).mul(0.5).sub(0.5).mul(S.roughVar).add(1)).clamp(S.min, 1);
+  // (the oily layer: the face's T-zone has it; the body much less of it, or a belly reads wet)
+  // (r7: the oily layer off the scalp (a bright sliver in her parting) and lighter on the body (pale blotches on the belly), the blind review)
+  const head = /head/.test(o.name || ''); n.clearcoat = prN('prcoat', S.coat) * (head ? 1 : S.bodyCoat); n.clearcoatRoughness = S.coatRough;
+  if (head) n.clearcoatNode = float(n.clearcoat).mul(smoothstep(S.scalp[0], S.scalp[1], positionGeometry.y).oneMinus());
+  // (r7: the head's skin eased into the body's over its last 3.5 cm (its own texture and the body's meet there in a pale line on her chest):
+  // on the 4x MSAA every SF tier has, coverage, so the body under it shows through by degrees)
+  // (r8: the fade showed what lies under the head's last rows: no body there (its triangles are cut away under the head), the coat's lining
+  // and the bikini behind: so no fade; the seam is closed in the body file instead (seamskirt.mjs))
+  // (r6: her skin's colour a little less saturated: with the flat light gone, the warm sets and the scatter's red read orange, which the
+  // owner turned down before (wardrobe.js C3.4: "her skin went orange"))
+  { const c = materialColor.rgb, Y = dot(c, vec3(0.2126, 0.7152, 0.0722)); n.colorNode = vec4(mix(vec3(Y), c, prN('prsat', S.sat)), materialColor.a); }
+  n.userData = { ...n.userData, prSkin: +rep.toFixed(1) };
+  return n;
+}
+function prGold(m, n) {
+  const g = n.isNodeMaterial ? n : asNode(m); if (!g?.isNodeMaterial) return null;
+  const G = PR.gold; g.metalness = G.metal; g.roughness = prN('prgoldr', G.rough); g.color = new THREE.Color(...G.color); g.envMapIntensity = G.env;
+  if (g.colorNode) g.colorNode = null;
+  return g;
+}
+function prLens(m) {
+  const L = PR.lens, n = new THREE.MeshPhysicalNodeMaterial();
+  n.name = m.name; n.side = m.side; n.color = new THREE.Color(...L.color); n.metalness = 0; n.roughness = L.rough; n.ior = 1.5; n.specularIntensity = 1;
+  n.clearcoat = 1; n.clearcoatRoughness = 0.02; n.envMapIntensity = L.env; n.transparent = true; n.opacity = prN('prlens', L.opacity); n.depthWrite = false;
+  return n;
+}
+function prFur(m, n, msaa) {
+  // (21 Dec r2: the tufts as the coat had them (their cut, their light), their roots in their own shade and a real white's
+  // albedo; strand light (HairLighting) and hashed edges made shards of them on the low tier, which has no MSAA)
+  const F = PR.fur, g = n && n.isNodeMaterial ? n : asNode(m); if (!g?.isNodeMaterial) return null;
+  // (r7: its colour bled into the cut-away texels: no dark rims on the tufts' tips)
+  const t = texture(bleedMap(m.map)), v = F.flipV || prN('prflip', 0) ? uv().y.oneMinus() : uv().y;
+  const root = smoothstep(0.0, F.root[1], v).mul(1 - prN('prroot', F.root[0])).add(prN('prroot', F.root[0]));
+  // (r5: the owner's coat is white and glows (wardrobe.js C3.4/C5.3: "STILL isn't white (cream/beige...)", "the coat lost its glow"):
+  // a neutral white, and the fibres' own lift toward the lens at a grazing angle kept, softer than liftDark's)
+  const graze = float(1).sub(normalView.dot(positionViewDirection).abs().clamp(0, 1)).pow(3).mul(F.glow).add(1);
+  const rgb = t.rgb.mul(vec3(...F.tint)).mul(root).mul(mix(float(1), float(F.tipLift), smoothstep(0.5, 1, v))).mul(graze);
+  const cut = m.alphaTest > 0 ? m.alphaTest : 0.34;
+  if (msaa) { g.alphaToCoverage = true; g.alphaTest = 0; g.colorNode = vec4(rgb, float(1)); g.opacityNode = smoothstep(float(cut - F.soft[0]), float(cut + F.soft[1]), t.a); g.maskNode = t.a.greaterThan(cut - F.soft[0]); }
+  else { g.colorNode = vec4(rgb, t.a); g.alphaTest = cut; }
+  g.roughness = 0.9; g.metalness = 0; g.envMapIntensity = 0.6;
+  // (a tuft's light bent a little toward the eye, as fur and foliage are: no single card turned away goes black in the coat)
+  g.normalNode = normalize(mix(normalView, positionViewDirection, F.toEye));
+  if (hqOn() && g.isMeshPhysicalNodeMaterial) { g.sheen = 0.8; g.sheenColor = new THREE.Color(0.55, 0.55, 0.56); g.sheenRoughness = 0.45; }
+  // (r7: white stays white: the coloured light on the coat (the amber key, the blue fill, a neon) kept at half its colour, the blind review's
+  // lavender and beige patches; its brightness all kept)
+  g.outputNode = vec4(mix(vec3(dot(output.rgb, vec3(0.2126, 0.7152, 0.0722))), output.rgb, F.keep), output.a);
+  g.userData = { ...g.userData, prFur: true, floor: g.userData?.floor ?? 0 };
+  return g;
 }

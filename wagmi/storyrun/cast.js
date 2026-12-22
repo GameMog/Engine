@@ -283,7 +283,7 @@ export function createCast(W, world) {
         sk.parent.add(U); U.position.copy(sk.position); U.quaternion.copy(sk.quaternion); U.scale.copy(sk.scale); um.userData.polished = true; } } } catch (err) { console.warn('[storyrun] hairUnder', name, err); }
     // (C3.4, the owner: Det. Doug "looks like he is wearing a mask": the body's skin matched to his scanned head's at the neck, polish.js matchNeck)
     if (!nat && c.neckMatch) try { const r = matchNeck(inner); inner.userData.neckMatch = r; if (!r) console.warn('[storyrun] neckMatch: no seam found', name); } catch (err) { console.warn('[storyrun] neckMatch', name, err); }
-    if (!nat) try { polishBody(inner); } catch (err) { console.warn('[storyrun] polish', name, err); }
+    if (!nat) try { polishBody(inner, c.photoreal ? { pr: c.photoreal } : undefined); } catch (err) { console.warn('[storyrun] polish', name, err); }
     await breath();
     // (hwfix2, the owner's 20/31/33.webp: the shirt fronts under Det. Doug's, Price's and Ocampo's jackets read torn, white
     // and grey shards through the jacket's front: the shirt's shell lies within millimetres of the jacket's and the two

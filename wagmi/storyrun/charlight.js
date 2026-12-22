@@ -53,6 +53,12 @@ export const RIG = {
   eyeDir: uniform(EYE.clone()), eyeCol: uniform(new THREE.Color(0, 0, 0)),
   // (r59: hair's share of the rig: a groom or a buzz cut under a graded world's raised key and rim read as a pale cap)
   hairK: uniform(1),
+  // (photoreal, a person's own `photoreal` (polish.js prUpgrade): the rig's share on them per frame kind, [key, fill, front, rim]: the
+  // fill and the front's flat light taken down so their face and body keep their shape and sit in the scene's own light; ?prrig=k,f,fr,r
+  // overrides every kind for one load (a look at them side by side))
+  // (r5: her key and front a clean white whatever the hour, the owner's C3.3 note (cinegrade.js): tint, the white over this frame's key colour)
+  pr: { key: uniform(1), fill: uniform(1), front: uniform(1), rim: uniform(1), furRim: uniform(0.3), tint: uniform(new THREE.Vector3(1, 1, 1)) }, PR_KEY: '#FFF1E4',
+  PR_LEVELS: { play: [1, 0.8, 1, 1], close: [0.95, 0.46, 0.32, 1.0], set: [1.1, 0.62, 0.42, 0.62] },
   // levels (a directional light's intensity) per frame kind and the time of day: [key, fill, rim]
   LEVELS: {
     play: { day: [0.55, 0.6, 0.5], golden: [0.5, 0.6, 0.6], night: [0.5, 0.55, 0.45] },
@@ -74,20 +80,22 @@ export const RIG = {
 // through thin parts on the high tier), the fill as a half-Lambert's diffuse only (no second highlight, no edge: it
 // reaches into the sockets and under the brows), the rim through direct() again on the high tier, its diffuse only on
 // the others. None of it is shadowed or occluded: it is the floor under the face's own shadows
-export function rigDirect(model, builder, { hair = false } = {}) {
+export function rigDirect(model, builder, { hair = false, pr = false, fur = false } = {}) {
   const { reflectedLight } = builder.context;
-  const k = hair ? RIG.hairK : null, w = (c) => (k ? c.mul(k) : c);
-  model.direct({ lightDirection: RIG.keyDir, lightColor: w(RIG.keyCol), reflectedLight }, builder);
+  const k = hair ? RIG.hairK : null, w0 = (c) => (k ? c.mul(k) : c), P = RIG.pr, s = (c, u) => (pr ? w0(c).mul(u) : w0(c));
+  model.direct({ lightDirection: RIG.keyDir, lightColor: pr ? s(RIG.keyCol, P.key).mul(P.tint) : s(RIG.keyCol, P.key), reflectedLight }, builder);
   const half = normalView.dot(RIG.fillDir).mul(0.5).add(0.5);
-  reflectedLight.directDiffuse.addAssign(half.mul(half).mul(w(RIG.fillCol)).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
-  reflectedLight.directDiffuse.addAssign(normalView.dot(RIG.frontDir).max(0).mul(w(RIG.frontCol)).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
-  if (hiTier()) model.direct({ lightDirection: RIG.rimDir, lightColor: w(RIG.rimCol), reflectedLight }, builder);
-  else reflectedLight.directDiffuse.addAssign(normalView.dot(RIG.rimDir).max(0).mul(w(RIG.rimCol)).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
+  reflectedLight.directDiffuse.addAssign(half.mul(half).mul(s(RIG.fillCol, P.fill)).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
+  reflectedLight.directDiffuse.addAssign(normalView.dot(RIG.frontDir).max(0).mul(pr ? s(RIG.frontCol, P.front).mul(P.tint) : s(RIG.frontCol, P.front)).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
+  // (a photoreal fur coat's share of the rim: a kicker on a big white coat turned the whole of its edge blue)
+  const rimC = fur ? s(RIG.rimCol, P.rim).mul(P.furRim) : s(RIG.rimCol, P.rim);
+  if (hiTier()) model.direct({ lightDirection: RIG.rimDir, lightColor: rimC, reflectedLight }, builder);
+  else reflectedLight.directDiffuse.addAssign(normalView.dot(RIG.rimDir).max(0).mul(rimC).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })));
 }
 
 /* ------------------------------------------------------- the weights -- */
 const W = () => (typeof window === 'undefined' ? null : window.WAGMI);
-const _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _kc = new THREE.Color(), _wc = new THREE.Color();
 let lastSide = 1;
 const keyAt = {};
 function moodOfPreset(id) { return /midnight|night|twilight|blackout/.test(id || '') ? 'night' : /golden|sunset|dusk/.test(id || '') ? 'golden' : 'day'; }
@@ -119,6 +127,9 @@ export function apply(scene, camera) {
   RIG.rimCol.value.set(C.rim).multiplyScalar(r);
   RIG.eyeDir.value.set(EYE.x * lastSide, EYE.y, EYE.z); RIG.eyeCol.value.set(tag.keyColor || C.key).multiplyScalar(kind === 'play' ? 0.5 : 1);
   { const fr = GR?.front?.[kind] || 0; RIG.frontCol.value.set(tag.keyColor || C.key).multiplyScalar(fr); }
+  { const q = Q?.get('prrig'), o = q ? q.split(',').map(Number) : null, L = o && o.length === 4 && o.every(Number.isFinite) ? o : RIG.PR_LEVELS[kind] || RIG.PR_LEVELS.play;
+    RIG.pr.key.value = L[0]; RIG.pr.fill.value = L[1]; RIG.pr.front.value = L[2]; RIG.pr.rim.value = L[3];
+    const kc = _kc.set(tag.keyColor || C.key), wc = _wc.set(RIG.PR_KEY); RIG.pr.tint.value.set(wc.r / Math.max(kc.r, 1e-3), wc.g / Math.max(kc.g, 1e-3), wc.b / Math.max(kc.b, 1e-3)); }
 }
 // a scene's weights applied before each of its draws (the city's frame, a set's, a call's tile: each is a render of its
 // own scene, and a uniform's value is read at its draw)

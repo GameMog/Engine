@@ -383,9 +383,10 @@ test("a forged person is finished for the close lens (owner: \"smoother looking 
   const polish = fs.readFileSync(path.join(ROOT, 'wagmi/storyrun/polish.js'), 'utf8');
   const face = fs.readFileSync(path.join(ROOT, 'wagmi/face.js'), 'utf8');
   // (the cast's forged and hand-built bodies, never a native one; the forged hero's body too)
-  assert.match(cast, /if \(!nat\) try \{ polishBody\(inner\); \}/);
+  // (21 Dec: a person's own `photoreal` passed on, nothing else: everybody without it is polished as before)
+  assert.match(cast, /if \(!nat\) try \{ polishBody\(inner(, c\.photoreal \? \{ pr: c\.photoreal \} : undefined)?\); \}/);
   const hero = pack.slice(pack.indexOf('W.heroGLTF = async'), pack.indexOf('};', pack.indexOf('W.heroGLTF = async')));
-  assert.match(hero, /importRetry\(\(\) => import\('\.\/polish\.js'\)\)\)\.polishBody\(g\.scene\)/);
+  assert.match(hero, /importRetry\(\(\) => import\('\.\/polish\.js'\)\)\)\.polishBody\(g\.scene(, hero\.photoreal \? \{ pr: hero\.photoreal \} : undefined)?\)/);
   // (the hair: its normals turned to the hair's volume and its flow as the tangent (shapeHair), lit as strands (two
   // Kajiya-Kay bands), soft edges by alpha to coverage under MSAA with the shadow still cut, a buzz's shell left as forged)
   assert.match(polish, /function shapeHair\(mesh, head\)/);

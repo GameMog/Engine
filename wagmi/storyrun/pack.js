@@ -564,7 +564,7 @@ export async function load() {
       // (the skin under the clothes not drawn, as the cast's: wardrobe.js coverSkin)
       try { g.scene.updateMatrixWorld(true); const Wd = await importRetry(() => import('./wardrobe.js')); Wd.coverSkin(g.scene); Wd.coverCloth?.(g.scene); if (hero.brows) Wd.tintBrows(g.scene, hero.brows); if (hero.hair) Wd.tintHair?.(g.scene, hero.hair); } catch (err) { console.warn('[storyrun] hero cover', err); }
       // (their surfaces finished as the cast's are: polish.js)
-      try { (await importRetry(() => import('./polish.js'))).polishBody(g.scene); } catch (err) { console.warn('[storyrun] hero polish', err); }
+      try { (await importRetry(() => import('./polish.js'))).polishBody(g.scene, hero.photoreal ? { pr: hero.photoreal } : undefined); } catch (err) { console.warn('[storyrun] hero polish', err); }
       // (their glasses, when the world gives them: eyewear.js)
       try { const E = await importRetry(() => import('./eyewear.js')), e = E.eyewearOf(hero); if (e) E.wearGlasses(g.scene, e); } catch (err) { console.warn('[storyrun] hero glasses', err); }
       unhang(g.scene);
