@@ -3364,7 +3364,7 @@ export const MIGRATIONS = [
     // From C5.5.2's world (HW_MAYOR_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-mayor',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_MAYOR_FROM, { story: true, bodies: [...new Set([...HW_MAYOR_BODIES, ...HW_CAST_BODIES, ...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: true }),
+    run: (db, path) => hwSealRecord(db, path, HW_MAYOR_FROM, { story: true, bodies: [...new Set([...HW_MAYOR_BODIES, ...HW_CAST_BODIES, ...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: true }),
   },
   {
     // 17 Dec, Goonstown, the cast: new bodies for Chief Che, Dana, Det. Doug, Duke, Jake, Jenna, Lucy Navarro, Mercer, Price, Rocky, Stitch
@@ -3373,7 +3373,7 @@ export const MIGRATIONS = [
     // From the world before it (HW_CAST_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST_FROM, { story: true, bodies: [...new Set([...HW_CAST_BODIES, ...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST_FROM, { story: true, bodies: [...new Set([...HW_CAST_BODIES, ...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cast, round 2: new bodies for Jenna (HW_CAST2_BODIES); every recorded line its own face, one private file
@@ -3381,7 +3381,7 @@ export const MIGRATIONS = [
     // else's entry moves, no word and no clip is new. From the world before it (HW_CAST2_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast-2',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST2_FROM, { story: true, bodies: [...new Set([...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST2_FROM, { story: true, bodies: [...new Set([...HW_CAST2_BODIES, ...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cast, round 3: new bodies for Chief Che, Dana, Det. Doug, Duke, Jake, Jenna, Lucy Navarro, Mercer, Price,
@@ -3390,7 +3390,7 @@ export const MIGRATIONS = [
     // entry moves, no word and no clip is new. From the world before it (HW_CAST3_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast-3',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST3_FROM, { story: true, bodies: [...new Set([...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST3_FROM, { story: true, bodies: [...new Set([...HW_CAST3_BODIES, ...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cast, round 4: no new body; the title's three pictures new (titleArt, private files): the Mayor in his pink
@@ -3398,14 +3398,14 @@ export const MIGRATIONS = [
     // and no clip is new. From the world before it (HW_CAST4_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast-4',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST4_FROM, { story: true, bodies: [...new Set([...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST4_FROM, { story: true, bodies: [...new Set([...HW_CAST4_BODIES, ...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cast, round 5: new bodies for Jenna (HW_CAST5_BODIES); the lines' faces as they were. Nobody else's entry
     // moves, no word and no clip is new. From the world before it (HW_CAST5_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast-5',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST5_FROM, { story: true, bodies: [...new Set([...HW_CAST5_BODIES, ...HW_CAST6_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST5_FROM, { story: true, bodies: [...new Set([...HW_CAST5_BODIES, ...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cast, round 6: no new body; Det. Doug and Jake: the cast entry only; the lines' faces as they were; Gary sits
@@ -3413,7 +3413,14 @@ export const MIGRATIONS = [
     // clip is new. From the world before it (HW_CAST6_FROM), which is kept. LINK ONLY as it was
     id: '2026-12-17-goonstown-cast-6',
     async: true,
-    run: (db, path) => hwSealRecord(db, path, HW_CAST6_FROM, { story: true, bodies: HW_CAST6_BODIES, voices: false }),
+    run: (db, path) => hwSealRecord(db, path, HW_CAST6_FROM, { story: true, bodies: [...new Set([...HW_CAST6_BODIES, ...HW_CAST7_BODIES])].filter((b) => !['glb:jenna-v2', 'phone:jenna-v2', 'glb:jenna-v3', 'phone:jenna-v3'].includes(b)), voices: false }),
+  },
+  {
+    // 17 Dec, Goonstown, the cast, round 7: no new body; Det. Doug and Jake: the cast entry only; the lines' faces as they were. Nobody
+    // else's entry moves, no word and no clip is new. From the world before it (HW_CAST7_FROM), which is kept. LINK ONLY as it was
+    id: '2026-12-17-goonstown-cast-7',
+    async: true,
+    run: (db, path) => hwSealRecord(db, path, HW_CAST7_FROM, { story: true, bodies: HW_CAST7_BODIES, voices: false }),
   },
   {
     // 17 Dec, Goonstown, the cards (GOON_CARDS_MAYOR): the owner, "we should get new artwork with" the Mayor's mask "part of it next to new Jenna", "needs to be high resolution", "put it on":
@@ -3803,6 +3810,8 @@ export const HW_CAST5_FROM = 'cbb50c82ce96509ca4f075dc3c9c2a0f9b708859eca55aaa6b
 export const HW_CAST5_BODIES = ['glb:jenna-v4', 'phone:jenna-v4']; // (Jenna; the lines' faces)
 export const HW_CAST6_FROM = '8c26e2664ffb6cf5efe147f9ab40272beebceaaae6919ddaaf81459309a19486'; // (round 5's world)
 export const HW_CAST6_BODIES = []; // (no body; the lines' faces)
+export const HW_CAST7_FROM = '12349e0258c89799d61deb0326af99ff6da1b18f922fca4c370aed6bb0319794'; // (round 6's world)
+export const HW_CAST7_BODIES = []; // (no body; the lines' faces)
 export const HW_C55_BODIES = ['glb:mandi-c55', 'phone:mandi-c55', 'glb:jensen-c55b', 'phone:jensen-c55b', 'glb:duke-c55', 'phone:duke-c55']; // (round 3: Jensen's live hair back (jensen-c55b), Duke's mouth)
 /** Goonstown's card with the supercar's nose clean (2026-12-03-goonstown-cards-r59): r58.1's 2K card (from) and its r59 copy (to). */
 export const GOON_CARDS_R59 = {
