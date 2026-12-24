@@ -41,7 +41,7 @@ test('a world without it: nothing added', () => {
   assert.match(pol, /if \(!n\?\.isNodeMaterial \|\| n\.userData\?\.rig \|\| !charLook\(\)\) return n;/);
   const cl = src('wagmi/storyrun/charlight.js');
   assert.match(cl, /if \(!scene \|\| !charLook\(\)\) return;/);
-  assert.match(src('wagmi/storyrun/vcall.js'), /camOf\(eyes, kind, \{ face, portrait: !!charLook\(\) \}\)/);
+  assert.match(src('wagmi/storyrun/vcall.js'), /camOf\(eyes, kind, \{ face, portrait: !!charLook\(\), lid: !!globalThis\.window\?\.WAGMI\?\.cineGrade \}\)/);
 });
 
 test('a close shot on a face brought to its eye level; a wide, low or high shot left as written', async () => {

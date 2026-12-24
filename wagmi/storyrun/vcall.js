@@ -122,6 +122,8 @@ body.touch-enabled #wg .wg-vc .tools { display: none; }
 let styled = false;
 // (the car screen's feeds running: a call waiting's caller shows over the held one's, which comes back after it)
 let feeds = 0, feedOwner = null;
+// (a face in the dark on a call: the lights from the lens's side, the edge light behind, the room's own soft light, each by this much)
+export const SHADE = { face: 0.2, rim: 2.4, room: 0.5 };
 // (the feeds on screen now: while one is, its name tag says who and the call's status, and the caller card goes)
 const feedsOn = new Set();
 const feedShown = (id, on) => { if (on) feedsOn.add(id); else feedsOn.delete(id); document.body.classList.toggle('wg-vfeed-on', feedsOn.size > 0); };
@@ -154,7 +156,7 @@ function faceH(fig) {
 // sitting hips put on the seat, the head come up to the lens) is never framed from where it was a moment before
 //   const L = webcam(eyes, kind, face)   L.at(eyes, dt) -> { pos, look, fov }
 function webcam(eyes, kind, face) {
-  const base = camOf(eyes, kind, { face, portrait: !!charLook() }), lock = closeLock({ rel: 'cam' }, { rel: 'cam' }, base.pos, eyes);
+  const base = camOf(eyes, kind, { face, portrait: !!charLook(), lid: !!globalThis.window?.WAGMI?.cineGrade }), lock = closeLock({ rel: 'cam' }, { rel: 'cam' }, base.pos, eyes);
   return { base, at(e, dt) { const m = lock ? lock.step(e, dt) : [0, 0, 0]; return { pos: base.pos.map((v, i) => v + m[i]), look: base.look.map((v, i) => v + m[i]), fov: base.fov, ...(base.roll ? { roll: base.roll } : {}) }; } };
 }
 // (their eyes as their face found them, or their head bone's where those are not plausible: vcall-plan.js eyesAim)
@@ -221,6 +223,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     const o = d && !d.live ? officeDefs(d) : null; if (!o) return {};
     const out = {}; for (const [id, def] of Object.entries(o.defs)) if (id !== o.hero) out[feedKey(def)] = def; return out;
   }
+  // (what a body takes off on a video call, a GOON ZOOM or a message on the phone, and puts on again after it: mend.js bodyOf)
+  const atHome = (p, on) => { const m = p.fig?.own?.offCall; if (!m) return; if (on) { p.off = []; p.fig.root.traverse((o) => { if (o.isMesh && o.visible && o.material?.name === m) { o.visible = false; p.off.push(o); } }); } else { for (const o of p.off || []) o.visible = true; p.off = null; } };
   async function play(d, t) {
     if (d.live) return playLive(d, t);
     // (a world's foldable phone (calls.style 'fold') holds its vcalls, except one on the hero's laptop (device
@@ -324,6 +328,10 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     // (two lines of the subtitle at the call's size: its line height, its box's padding)
     let subH = 0;
     try { const e = subEl(); if (e) { const cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 24) * 1.25; subH = 2 * lh + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0); } } catch {}
+    // (in the dark while his camera is on his ceiling and he says so himself; at the roll call, 'in custody', everybody has seen him)
+    let gridUp = true; const dark = (p) => p.camK === 'ceiling' && /ceiling/i.test(p.sub || '');
+    const inShade = (p, on) => { const st = S.set(p.id); if (!st?.scene) return; const v = on ? SHADE : null; st.shade = v; p.dim = on; if (st.scene.userData.charRig) st.scene.userData.charRig.shade = v;
+      for (const l of (st.deskLights ||= (() => { const a = []; st.scene.traverse((o) => { if (o.isPointLight && o !== st.fill && o.position.z > 0.6 && o.position.y < 1.6) a.push([o, o.intensity]); if (o.isHemisphereLight || o.isAmbientLight) a.push([o, o.intensity]); }); return a; })())) l[0].intensity = l[1] * (v ? (l[0].isPointLight ? v.face : v.room) : 1); };
     try {
       root.querySelector('.ppl').textContent = `${people.length} in call`;
       // (its offices pooled ahead (playPool): taken now, already built and compiled for their tiles)
@@ -335,7 +343,11 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       const V = new THREE.Vector3();
       // (each one's webcam on their eyes, framed for their own face; then held on their head each frame: follow())
       // (a phone held upright: the phone's screen a column of wide tiles, each face framed bigger in its own, 'strip')
-      const kindOf = (p) => (fold && innerHeight > innerWidth && !['ceiling', 'forehead', 'side', 'inch'].includes(p.camK) ? 'strip' : p.camK);
+      const small = () => (fold && innerHeight > innerWidth) || innerHeight < 500;
+      const kindOf = (p) => (W.cineGrade && p.camK === 'ceiling' && small() ? 'under' : fold && innerHeight > innerWidth && !['ceiling', 'forehead', 'side', 'inch'].includes(p.camK) ? 'strip' : p.camK);
+      // (somebody whose camera is on their ceiling does not mean to be known (Goonstown's FIFTH FLOOR): seen under it, their face in the dark
+      // against their own lamps, until the story turns the camera on them. Only how bright the lights are: nothing is compiled again)
+      if (W.cineGrade) for (const p of people) if (dark(p)) inShade(p, true);
       const aim = (only = null) => { for (const p of people) { if ((only && p !== only) || (!only && p.down)) continue; const st = S.set(p.id), P = st && [...st.people.values()][0]; if (!P?.fig) continue; st.scene.updateMatrixWorld(true); p.fig = P.fig; p.wc = webcam(eyesOf(P.fig, V), kindOf(p), faceH(P.fig)); p.cam = p.wc.base; } };
       follow = (dt) => { for (const p of people) if (p.down && p.fig) { const u = Math.min(1, (now() - p.down) / 0.42); p.fig.root.position.y = p.y0 - 1.05 * u * u; p.fig.root.rotation.z = 0.55 * u; }
         for (const p of people) if (p.wc && p.fig && !p.state.frozen && !p.down && !['ceiling', 'forehead', 'side', 'inch'].includes(p.camK) && !p.camHold) p.cam = p.wc.at(eyesOf(p.fig, V), dt); };
@@ -344,7 +356,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       const figs = [];
       for (const p of people) { const st = S.set(p.id), P = st && [...st.people.values()][0]; if (!P?.fig) continue; figs.push(P.fig); P.fig.gaze = () => (p.cam ? { x: p.cam.pos[0], y: p.cam.pos[1], z: p.cam.pos[2] } : null); }
       gazed = figs;
-      aim();
+      aim(); if (W.cineGrade) for (const p of people) atHome(p, true);
       raf = requestAnimationFrame(frame);
       // (the webcams framed again once the heads have come up)
       await delay(0.45, local).catch(() => {}); aim();
@@ -376,7 +388,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
           else if (e.do === 'blur') s.blur = true; else if (e.do === 'unblur') s.blur = false;
           else if (e.do === 'hand') s.hand = true;
           else if (e.do === 'act') { p.camHold = true; S.actIn?.(p.id, e.act); }
-          else if (e.do === 'cam') { p.camK = e.cam; aim(p); sfx?.play?.('thunk', { gain: 0.12, f: 300 }); }
+          // (his light comes up on him once the camera has turned, never before it; and his name no longer says where it was)
+          else if (e.do === 'cam') { const was = p.camK; p.camK = e.cam; aim(p); if (W.cineGrade) { if (was === 'ceiling' && was !== p.camK) p.el.querySelector('.nm small')?.remove(); setTimeout(() => { if (gridUp) inShade(p, dark(p)); }, 110); } sfx?.play?.('thunk', { gain: 0.12, f: 300 }); }
           else if (e.do === 'bang') { try { gunshot(W, { gain: 1, room: true }); } catch {} p.y0 = p.fig?.root.position.y || 0; p.el.classList.remove('shot'); void p.el.offsetWidth; p.el.classList.add('shot'); s.muted = false; p.down = now() + 0.12; if (p.fig?.face) p.fig.face.hold = true; }
           else if (e.do === 'chat') chatLine(p.label, e.text);
           else if (e.do === 'react') { const d = document.createElement('div'); d.className = 'rx'; d.textContent = e.emoji || '👍'; p.el.appendChild(d); setTimeout(() => d.remove(), 1900); }
@@ -419,6 +432,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       ui.sub(null); ui.skip?.(null); subEl()?.classList.remove('vc-muted');
       try { await ui.fade?.(1, 0.3); } catch {}
       S.grid(null);
+      // (once his picture is gone: the half light off the man under the ceiling)
+      gridUp = false; if (W.cineGrade) for (const p of people) try { if (p.dim) inShade(p, false); atHome(p, false); } catch {}
       for (const [w, k] of fx0) W.voice?.fx?.(w, k);
       root.remove(); fold?.scene(null);
       document.body.classList.remove('wg-vcall');
@@ -591,7 +606,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
     if (cls) for (const c of String(cls).split(/\s+/).filter(Boolean)) el.classList.add(c);
     const stEl = el.querySelector('small'), norm = (x) => String(x || '').trim().toLowerCase();
     (document.getElementById('wg') || document.body).appendChild(el);
-    let raf = 0, fig = null, was = false, unlook = null;
+    let raf = 0, fig = null, was = false, unlook = null, worn = null;
     feeds++;
     // (overSet on a phone: the call's phone kept open in the corner over the scene, its picture Dana's face, not folded to
     // the top bar's pill as a call in a cutscene is (fold.js keepOpen))
@@ -605,6 +620,8 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       fig = P.fig; let cam = null, wc = null;
       // (onFig: the caller's figure dressed for the call before it is seen: the women's masks, taunt.js)
       try { onFig?.(fig); } catch (err) { console.warn('[storyrun] vcall onFig', err); }
+      // (after the caller has dressed her: it puts the jacket on)
+      if (W.cineGrade) atHome(worn = { fig }, true);
       const V = new THREE.Vector3();
       const aim = () => { st.scene.updateMatrixWorld(true); wc = webcam(eyesOf(fig, V), 'close', faceH(fig)); cam = wc.base; };
       aim(); fig.gaze = () => (cam ? { x: cam.pos[0], y: cam.pos[1], z: cam.pos[2] } : null); st.inGrid = true;
@@ -652,6 +669,7 @@ export function createVcall(W, { setsOf, castName, heroName, ui, colorOf, tokens
       feeds--; feedShown(id, false); if (FOLD && was) FOLD.live(false); if (FOLD) FOLD.__a2was = undefined; if (FOLD && overSet) FOLD.keepOpen?.(false);
       cancelAnimationFrame(raf); if (slot) S.feed(null, slot); else if (feedOwner === id || !feeds) { S.feed(null); feedOwner = null; } el.remove();
       if (fig) fig.gaze = null; try { unlook?.(); } catch {}
+      if (worn) atHome(worn, false);
       // (its office let go, unless a scene has the sets now or another feed still runs: the held call's)
       // (nor the next scene's room, made ready while he drove: only this office then)
       if (!feeds && !W.cutscene && !S.active && !S.gridOn) { try { if (S.drop && S.has?.('cut')) S.drop(id); else await S.release(); } catch {} }

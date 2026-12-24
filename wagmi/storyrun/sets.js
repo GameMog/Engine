@@ -28,6 +28,7 @@ import { ROOMS } from './rooms.js';
 import { OFFICE_ROOMS } from './offices.js';
 import { createGrid } from './vcall-draw.js';
 import { tileHand } from './tilehands.js';
+import { callMotion, lapArm, lapReach, LAP } from './callmotion.js';
 import { armTo } from '../mission/m3-set.js';
 import { subLine } from '../face.js';
 import { gaitPace } from '../retarget.js';
@@ -368,7 +369,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     }
     // (hidden: in the set, not seen until a shot's act shows them. It was read only from an act, so ST1's Jensen, hidden
     // for his walk on, stood in the wings from the first shot with his head in Marge's close, 19 Nov)
-    const P = { name: raw, fig, x: p.at?.[0] ?? 0, z: p.at?.[1] ?? 0, y: p.y || 0, y0: p.y || 0, face: p.face, pose: p.pose, seat: p.seat, hidden: !!p.hidden, walk: p.walk || null, hug: p.hug || null, hold: p.hold || null, hand: p.hand || null, look: p.look || (p.pose === 'phone' ? 'prop' : null), autoLook: !p.look && p.pose === 'phone', k: p.k, idle: p.idle || idleOf(raw) || null, hands: Array.isArray(p.hands) ? p.hands : null, stance: p.stance || null, shoulders: p.shoulders || shouldersOf(raw) || null,
+    const P = { name: raw, fig, x: p.at?.[0] ?? 0, z: p.at?.[1] ?? 0, y: p.y || 0, y0: p.y || 0, face: p.face, pose: p.pose, seat: p.seat, hidden: !!p.hidden, walk: p.walk || null, hug: p.hug || null, hold: p.hold || null, hand: p.hand || null, look: p.look || (p.pose === 'phone' ? 'prop' : null), autoLook: !p.look && p.pose === 'phone', k: p.k, idle: p.idle || idleOf(raw) || null, hands: Array.isArray(p.hands) ? p.hands : null, stance: p.stance || null, shoulders: p.shoulders || shouldersOf(raw) || fig.own?.collar || null,
       // (C5.4.1, the owner's 'Auntie is missing an arm': a big-bodied cast whose talk gesture sinks the forearms into her front
       // says her lines with her own idle kept (cast field talk: false; a set's person noTalk: true the same))
       noTalk: !!p.noTalk || talkOf(raw) === false,
@@ -548,6 +549,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   }
   function arms(S, P) {
     const B = P.fig.bones; if (!B) return;
+    if (S.inGrid && W.cineGrade && !P.kneel && !P.walk && P.pose !== 'lie') callMove(P);
     if (P.pose === 'lie') lie(P);
     if (P.kneel) kneel(P);
     if (P.press) press(S, P);
@@ -746,19 +748,58 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     const B = P.fig.bones, f = P.fig; if (!B?.wrist_L || !B?.wrist_R || !B?.upperarm01_L || !B?.lowerarm01_L) return;
     f.root.updateMatrixWorld(true);
     const h = f.heading ?? P.h ?? 0, fwd = [Math.sin(h), Math.cos(h)], left = [Math.cos(h), -Math.sin(h)];
+    if (W.cineGrade) return lapArms(P, fwd, left);
     const eyes = f.face?.eyes ? f.face.eyes(_e) : f.head(_e), eyesY = eyes.y;
     for (const side of ['L', 'R']) {
       const w = B['wrist_' + side], sh = B['upperarm01_' + side], el = B['lowerarm01_' + side]; if (!w || !sh || !el) continue;
       w.getWorldPosition(_a); sh.getWorldPosition(_b);
       const out = side === 'L' ? left : [-left[0], -left[1]];
-      // (C3, the owner's Act I: Dana's tile (and Lucy's) held both hands clutched at her chest: the talk clip's hands
-      // clamped inside the tile's bounds. In a graded world the one on the other end of a call rests them, low and a
-      // forearm ahead, on the table or the lap, a little out to each side, under the tile's bottom edge)
-      const t = W.cineGrade ? [_b.x + fwd[0] * 0.24 + out[0] * 0.07, _b.y - 0.43, _b.z + fwd[1] * 0.24 + out[1] * 0.07]
-        : tileHand({ wrist: [_a.x, _a.y, _a.z], shoulder: [_b.x, _b.y, _b.z], eyesY, fwd, out });
+      const t = tileHand({ wrist: [_a.x, _a.y, _a.z], shoulder: [_b.x, _b.y, _b.z], eyesY, fwd, out });
       if (!t) continue;
       el.getWorldPosition(_p); _p.x += out[0] * 0.08; _p.z += out[1] * 0.08; _p.y -= 0.06;
       try { armTo(B, side, _t.set(t[0], t[1], t[2]), _p.clone(), 1, MH_ARM); } catch {}
+    }
+  }
+  // (C3, the owner's Act I: Dana's tile (and Lucy's) held both hands clutched at her chest: the talk clip's hands clamped inside the
+  // tile's bounds. In a graded world the one on the other end of a call rests them, under the tile's bottom edge. 24 Dec:
+  // rested like that the upper arms stood off the body, so: in the lap, the elbows by the ribs, callmotion.js lapArm. The lap
+  // stays where it is while the shoulders sway over it (it follows them slowly, LAP_T s), so the arms move as a sitting person's do)
+  // (and how they move while they talk and while they listen, callmotion.js: the chest here, over the take; the head over its look at the
+  // lens, cast.js gazeStep. Never spine04: the standing idle's breath is on it)
+  function callMove(P) {
+    const f = P.fig, B = f.bones, now = performance.now(), dt = P.moveT ? Math.min(0.1, (now - P.moveT) / 1000) : 0, au = W.audio?.ctx?.state === 'running'; P.moveT = now;
+    let sd = 7; for (const c of P.name || '') sd = (sd * 31 + c.charCodeAt(0)) >>> 0;
+    const m = (P.move ||= callMotion(sd)).step(dt, { talking: !!P.talking, level: au && W.voice?.level ? W.voice.level() : null });
+    const h = f.heading ?? P.h ?? 0, fr = thisFrame(), left = V(Math.cos(h), 0, -Math.sin(h)), fwd = V(Math.sin(h), 0, Math.cos(h)), up = V(0, 1, 0), q = new THREE.Quaternion();
+    for (const [n, k] of [['spine05', 0.4], ['spine03', 0.35], ['spine02', 0.25]]) { const b = B[n]; if (!b) continue;
+      turnOnce(b, q.setFromAxisAngle(left, m.lean * k), fr); turnOnce(b, q.setFromAxisAngle(fwd, -m.side * k), fr); turnOnce(b, q.setFromAxisAngle(up, m.turn * k), fr); }
+    const N = (f.nod ||= {}); N.yaw = m.yaw; N.pitch = m.pitch; N.roll = m.roll; N.at = now;
+  }
+  const LAP_T = 1.2;
+  // (made last of all in the frame, cast.js f.late: the shoulders' own pass, shoulders.js, lowers a seated take's shrug after the set's arms,
+  // and carried an elbow laid by the ribs 6 cm out again and the hand up through the desk)
+  // (a cup held in both hands stays in them: Dana's tea on the women's calls, holdProp just after this)
+  function lapArms(P, fwd, left) {
+    if (P.prop?.userData.twoHand) return;
+    const f = P.fig, B = f.bones, K = (P.lap ||= { bones: ['L', 'R'].flatMap((s) => [B['upperarm01_' + s], B['lowerarm01_' + s]]), place: {}, t: 0,
+      back() { for (const b of this.bones) { const d = b.userData; if (d.lapWrote && b.quaternion.equals(d.lapWrote)) b.quaternion.copy(d.lapBase); } },
+      go() { layArms(P, this); } });
+    K.fwd = fwd; K.left = left; K.frame = thisFrame(); f.late = K;
+  }
+  function layArms(P, K) {
+    const B = P.fig.bones, { fwd, left } = K, now = performance.now(), dt = Math.min(0.1, (now - K.t) / 1000), fresh = now - K.t > 500; K.t = now;
+    P.fig.root.updateMatrixWorld(true);
+    for (const side of ['L', 'R']) {
+      const w = B['wrist_' + side], sh = B['upperarm01_' + side], el = B['lowerarm01_' + side]; if (!w || !sh || !el) continue;
+      w.getWorldPosition(_a); sh.getWorldPosition(_b); el.getWorldPosition(_p);
+      const o = side === 'L' ? left : [-left[0], -left[1]], dx = _a.x - _b.x, dz = _a.z - _b.z, la = _b.distanceTo(_p), lb = _p.distanceTo(_a);
+      const A = lapArm({ take: [dx * o[0] + dz * o[1], _a.y - _b.y, dx * fwd[0] + dz * fwd[1]], la, lb }); if (!A) continue;
+      const world = (v, r) => V(r.x + o[0] * v[0] + fwd[0] * v[2], r.y + v[1], r.z + o[1] * v[0] + fwd[1] * v[2]);
+      const rest = world(A.rest, _b), at = K.place[side]; if (!at || fresh || at.distanceTo(rest) > 0.2) K.place[side] = rest; else at.lerp(rest, 1 - Math.exp(-dt / LAP_T));
+      _t.copy(world(A.lift, K.place[side])); if (SIT.has(P.pose)) _t.y = Math.min(_t.y, LAP.desk); _t.sub(_b); _t.setLength(lapReach(_t.length(), la, lb)).add(_b);
+      for (const b of [sh, el]) (b.userData.lapBase ||= new THREE.Quaternion()).copy(b.quaternion);
+      try { armTo(B, side, _t.clone(), world(A.pole, _b), 1, MH_ARM); } catch {}
+      for (const b of [sh, el]) (b.userData.lapWrote ||= new THREE.Quaternion()).copy(b.quaternion);
     }
   }
   // a thing in a hand (made here, small): a phone lit with a call, Milo's dinosaur walkie-talkie
@@ -1086,6 +1127,8 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
         if (night && !S.room.fillColor) S.fill.color.set('#E9DCD2');
         S.rim.intensity = (1.5 + 1.0 * close) * (S.room.rim ?? 1);
       }
+      // (somebody on a call kept in the dark, vcall.js inShade: what lights them from the lens's side by `face`, the edge light by `rim`)
+      if (S.shade) { S.key.intensity *= S.shade.face; S.fill.intensity *= S.shade.face; S.rim.intensity *= S.shade.rim; }
     }
   }
 
@@ -1252,11 +1295,13 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
   function underStreet(fig) {
     try { if (fig.root.parent !== app.scene) return false; const w = fig.root.getWorldPosition(_us), g = app.controllerManager?.getGroundHeight?.(w.x, w.z, 'person'); return Number.isFinite(g) && w.y < g - 5; } catch { return false; }
   }
+  // (the lap a call laid their hands in, let go with the set: it holds the whole room)
+  const letLap = (fig) => { if (fig?.late) { try { fig.late.back(); } catch {} fig.late = null; } };
   // (a body back where it was before a set took it)
   function giveBack(fig) {
     const m = fig && moved.get(fig); if (!m) return;
     // (the Mayor cut: taken by a car since (robotaxi.js seatIn): it stays sat where it is, not stood up through the roof)
-    if (fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat) { moved.delete(fig); return; }
+    letLap(fig); if (fig.root.userData.inSeat && fig.root.parent === fig.root.userData.inSeat) { moved.delete(fig); return; }
     fig.post = null; fig.hold = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; }
     m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.(m.parent && m.parent === fig.root.userData.inSeat ? 'sit' : 'idle'); } catch {}
     moved.delete(fig);
@@ -1427,7 +1472,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       if (!fig?.root) return; fig.root.userData.onMark = true;
       let p = fig.root; while (p.parent) p = p.parent;
       if (p === app.scene || (active && p === active.scene)) return;
-      moved.delete(fig); fig.post = null; fig.hold = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; }
+      moved.delete(fig); letLap(fig); fig.post = null; fig.hold = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; }
       app.scene.add(fig.root); fig.root.rotation.set(0, h, 0); fig.at(x, z, h); fig.root.visible = true; note('street', fig.name);
     },
     // a pooled office (pool()) taken by a call as its set `id` (vcall.js feed()): its people stood in it again
@@ -1531,7 +1576,7 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
       const out = !!active; active = null; frameCam = null; grid.set(null); grid.feed(null); grid.dispose(); if (out) W.streets?.cut?.();
       for (const S of sets.values()) { for (const o of S.lensHidden || []) o.visible = true; S.lensHidden?.clear?.(); for (const [o, i, m] of S.lensInst?.values() || []) { o.setMatrixAt(i, m); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } S.lensInst?.clear?.(); S.lensProps = null; }
       for (const S of sets.values()) for (const P of S.people.values()) { for (const k of P.wear || []) if (!P.fig?.alwaysWear?.includes(k)) wear(P.fig, k, false); P.chin?.removeFromParent(); P.pencil?.removeFromParent(); if (P.prop && P.prop.parent !== S.scene) { S.scene.add(P.prop); P.prop.scale.set(1, 1, 1); } P.towel?.removeFromParent(); if (P.fig) P.fig.noPlant = false; }
-      for (const [fig, m] of moved) { fig.post = null; fig.hold = false; fig.noPlant = false; fig.lying = false; fig.posed = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; } m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.('idle'); } catch {} }
+      for (const [fig, m] of moved) { letLap(fig); fig.post = null; fig.hold = false; fig.noPlant = false; fig.lying = false; fig.posed = false; if (fig.face) { fig.face.look = null; fig.face.headOn = null; fig.face.headShare = null; } m.parent ? m.parent.add(fig.root) : app.scene.add(fig.root); fig.root.position.copy(m.pos); fig.root.rotation.set(0, m.rot, 0); fig.heading = m.h; fig.root.visible = m.vis && !underStreet(fig); try { fig.play?.('idle'); } catch {} }
       if (hero) { hero.root.visible = false; }
       moved.clear();
       // (the set's own geometry, materials and drawn textures let go; the library's scans and the shared city layers

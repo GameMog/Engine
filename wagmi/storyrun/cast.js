@@ -33,6 +33,7 @@ import { armTo } from '../mission/m3-set.js';
 import { createSlipMeter } from '../footslip.js';
 import { createArmFold } from './armfold.js';
 import { eyewearOf, wearGlasses, faceFit } from './eyewear.js';
+import { mendBody, bodyOf } from './mend.js'; import { joinFace, lipsOf } from './joinface.js';
 const _head = new THREE.Vector3();
 import { womenKit, NOT_ON_WOMEN, UNMASK_OFF, unmaskedKit } from './act2-rules.js';
 import { unmask, coverSkin, coverCloth, tintBrows, tintHair, dyeCloth, heldTick, wear as wearOn, turnOnce, thisFrame } from './wardrobe.js';
@@ -253,6 +254,8 @@ export function createCast(W, world) {
     if (!nat && !hp && c.cloth) try { dyeCloth(inner, c.cloth); } catch {}
     // (a world's extra stood as someone else: a garment or a thing of the body's left off, by its material: `strip`)
     if (Array.isArray(c.strip)) inner.traverse((o) => { if (o.isMesh && c.strip.includes(o.material?.name)) o.visible = false; });
+    // (what a body's own file has wrong, put right: mend.js. The graded look only: another world has the same files)
+    if (!nat && W.cineGrade) try { mendBody(inner, url, { glasses: !!eyewearOf(c) }); } catch (err) { console.warn('[storyrun] mend', name, err); }
     // (C3.2, the owner on Dana's hair from behind, "a ragged helmet or hood": a world's `hairCards` flags the body's hair as
     // strand cards (polish.js flagged: Mandi's groom's route), its coverage kept, its cut hashed into strands; the mesh as it is)
     if (!nat && c.hairCards) inner.traverse((o) => { if (o.isMesh && /^hair$/.test(o.material?.name || '')) o.material.userData = { ...o.material.userData, hair: true }; });
@@ -336,7 +339,12 @@ export function createCast(W, world) {
     // (?facefix=Name:parting,chin,lipZ;Name2:...: a dev knob for fitting a face's lips, in place of its world face.fix)
     const ffq = (() => { try { const v = new URLSearchParams(location.search).get('facefix'); if (!v) return null; for (const part of v.split(';')) { const [n, nums] = part.split(':'); if (n === name) { const [pa, ch, lz] = nums.split(',').map(Number); return { parting: pa, chin: ch, lipZ: lz }; } } } catch {} return null; })();
     const fk0 = c.face && typeof c.face === 'object' ? c.face : {}, fk = ffq ? { ...fk0, fix: ffq } : fk0, num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
-    try { face = createFace(W, { speaker: name, inner, bones, head: true, open: num(fk.open, 0.2, 0.7, 0.45), smile: num(fk.smile, 0, 0.4, 0), stern: fk.stern === true, lids: typeof fk.lids === 'number' ? num(fk.lids, 0, 0.3, 0.3) : null, wake: num(fk.wake, 0, 0.6, 0), ...(fk.fix && typeof fk.fix === 'object' ? { fix: Object.fromEntries(Object.entries(fk.fix).filter(([k, v]) => ['parting', 'chin', 'lipZ', 'lidUp', 'lidMid'].includes(k) && Number.isFinite(v))) } : {}) }); } catch (err) { console.warn('[storyrun] face', name, err.message); }
+    // (a body packed in pieces has its face put together first, or its lips and lids never move: joinface.js. The graded look only)
+    const lips = !nat && W.cineGrade && !ffq ? lipsOf(url) : null; // (by its file: before the person's own numbers, which are their other body's when a chapter gives them another)
+    let joined = 0; if (!nat && W.cineGrade) try { joined = joinFace(inner); } catch (err) { console.warn('[storyrun] joinface', name, err); }
+    if (joined) await breath(); // (the first face such a body ever gets is built next: not both in one frame)
+    try { face = createFace(W, { speaker: name, inner, bones, head: true, open: num(fk.open, 0.2, 0.7, 0.45), smile: num(fk.smile, 0, 0.4, 0), stern: fk.stern === true, lids: typeof fk.lids === 'number' ? num(fk.lids, 0, 0.3, 0.3) : null, wake: num(fk.wake, 0, 0.6, 0), ...(lips ? { fix: lips } : fk.fix && typeof fk.fix === 'object' ? { fix: Object.fromEntries(Object.entries(fk.fix).filter(([k, v]) => ['parting', 'chin', 'lipZ', 'lidUp', 'lidMid'].includes(k) && Number.isFinite(v))) } : {}) }); } catch (err) { console.warn('[storyrun] face', name, err.message); }
+    if (joined) await breath();
     // (C5.5, coordinator: a face given face.fix opens its mouth, and the open mouth showed a flat grey slab, then (the atlas
     // texels dropped) a hard bright band. That band was the LOWER row riding up with the jaw; the upper row sat above the
     // opening. Now (fitted on Jensen in false colour, the mid-line frames): the lower row dropped 12 mm and back behind the
@@ -365,6 +373,8 @@ export function createCast(W, world) {
       // (its shoulders kept down where the clips shrug them: wagmi/shoulders.js; made now, while its bones are at rest)
       // (and a cast field `shoulders: [lo, hi]` keeps each collarbone that many degrees above level on the street too, not
       // only in a set (sets.js): Det. Doug's standard human, 30 Nov)
+      // (or its body's own, mend.js bodyOf: the graded look only)
+      f.own = !nat && W.cineGrade ? bodyOf(url) : null;
       f.seat = createSeatHold(THREE, bones);
       // (C3.2, the owner's standing rule: the coat never covers Mandi's face. A cast's `chin` (rad, at most 0.25): the head
       // carried a little up out of a tall collar, every frame after the clip and the gaze (chinUp), so her mouth is clear)
@@ -375,7 +385,7 @@ export function createCast(W, world) {
       // stance is hands on hips in every shot, not the caped arms-down-inside-the-coat; cast stance 'hips' = hero with hips always)
       if (c.stance === 'hips') { f.stance = 'hero'; f.stanceHips = true; if (Number.isFinite(c.hipsFwd)) f.hipsFwd = Math.max(-0.05, Math.min(0.3, c.hipsFwd)); if (Number.isFinite(c.hipsDown)) f.hipsDown = Math.max(0.3, Math.min(0.55, c.hipsDown)); if (Number.isFinite(c.hipsOut)) f.hipsOut = Math.max(-0.05, Math.min(0.15, c.hipsOut)); if (Number.isFinite(c.hipsElbow)) f.hipsElbow = Math.max(0.1, Math.min(0.5, c.hipsElbow)); if (Number.isFinite(c.hipsElbowBack)) f.hipsElbowBack = Math.max(0, Math.min(0.4, c.hipsElbowBack)); }
       f.lieAs = c.lie && typeof c.lie === 'object' ? c.lie : null; // (how this body lies on its back: sets.js lie)
-      f.shoulders = createShoulders(THREE, root, bones, { ref: clip('idle'), range: Array.isArray(c.shoulders) && c.shoulders.length === 2 ? c.shoulders.map(Number) : null });
+      f.shoulders = createShoulders(THREE, root, bones, { ref: clip('idle'), range: Array.isArray(c.shoulders) && c.shoulders.length === 2 ? c.shoulders.map(Number) : f.own?.collar || null });
       // (arms folded, held: now and then let go a while, the weight on one hip, then folded again: fidget() below)
       // (hwfix3, the owner's 36/41-45.webp: Dan's 'shift' take on a forged body is a hunch, the head bowed into the collar,
       // the shoulders up round the ears and the arms hung forward off them: Mercer's "gorilla barrel", Jake's sway, every
@@ -426,6 +436,8 @@ export function createCast(W, world) {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (W.paused) return;
     // (a body held still: an opening's name card freezes its frame on them, runner.js openCard)
+    // (f.late: a pose its set wants made last of all, over the shoulders and the trunk as they end up (a call's arms, sets.js lapArms), and
+    // taken back first of all in the next frame, so nothing before it ever reads it)
     // (then a set's arms over the clip: a hug, a hand held: sets.js post)
     // (?slip=1: the hero's own feet too, on foot: game.js's stand and plant, not this)
     if (HERO) try { const P = W.person, B = W.dan?.bones; if (P?.mesh?.visible && B && W.app?.controllerManager?.activeMode === 'person') { W.heroSlip = HERO; for (const s of ['L', 'R']) if (B['foot_' + s]) HERO.sample('hero' + s, B['foot_' + s].getWorldPosition(_sv), P.position.y, P.position, dt); } } catch {}
@@ -442,7 +454,7 @@ export function createCast(W, world) {
     // (the weight shift so slowed, a breath in its place: the chest's slow rise and fall, ~0.7 degrees over 4.2 s, after
     // the clip (breathe(), below))
     for (const f of [...live.values(), ...doubles.values()]) if (f.mixer?._actions && !f.lying && !f.posed) for (const a of f.mixer._actions) { const n = a.getClip?.()?.name || ''; if (STILL_IDLE.test(n)) { const want = still ? STILL : 1; if (a.timeScale !== want && (still || a.__still)) { a.timeScale = want; a.__still = still; } } }
-    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); if (globalThis.window?.NYC?.peopleNew) { f.seat?.restore(); f.shoulders?.restore(); f.feet?.restore(); } else { f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); } if (f.stepper) stride(f, dt); f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant, down: f.gait ? footDown(f, top) : null }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); talkLow(f); heroStance(f); restIdle(f); } catch {}
+    for (const f of [...live.values(), ...doubles.values()]) if ((f.lying || f.posed) && !f.hold) try { f.update(dt); f.feet?.restore(); f.post?.(dt); if (f.feet) f.feet.apply(dt, { idle: false, seated: true }); } catch {} else if (!f.hold) try { f.fidget?.(dt); f.update(dt); if (still) breathe(f, now); f.late?.back(); if (globalThis.window?.NYC?.peopleNew) { f.seat?.restore(); f.shoulders?.restore(); f.feet?.restore(); } else { f.feet?.restore(); f.shoulders?.restore(); f.seat?.restore(); } if (f.stepper) stride(f, dt); f.post?.(dt); if (f.feet) { const top = topClip(f); f.feet.apply(dt, { idle: IDLES.test(top), seated: SEATED.test(top) || !!f.noPlant, down: f.gait ? footDown(f, top) : null }); slipOf(f, dt, top); } f.shoulders?.apply(); if (!(f.handsAt && performance.now() - f.handsAt < 250)) f.fold?.(); if (f.held) heldTick(f); gazeStep(f, dt); neckLimit(f); chinUp(f); if (f.seat) f.seat.apply(dt, SEATED.test(topClip(f)) || !!(f.root.parent && !f.root.parent.isScene)); if (f.late && f.late.frame === thisFrame()) f.late.go(); talkLow(f); heroStance(f); restIdle(f); } catch {}
   })();
   // every body the cast holds, the doubles too (a probe's: the foot-slip meter)
   cast.figures = () => [...live.values(), ...doubles.values()];
@@ -722,9 +734,12 @@ export function gazeStep(f, dt) {
   // a body down on a knee, seated or laid down, nor one walking))
   { const raw = wrapA(Math.atan2(P.x - hp.x, P.z - hp.z) - h), over = Math.abs(raw) - (f.gazeYaw ?? GAZE.yaw);
     if (over > 0.02 && f._gw > 0.5 && !f.noPlant && !f.posed && !f.seat?.on) { const dh = Math.sign(raw) * Math.min(over, dt * (f.gazeYaw != null ? 0.6 : GAZE.turn)); /* (a body with its own sooner turn (gazeYaw) turns slowly, 0.6 rad/s: a 20-degree turn over half a second or more, no pivot on a glance) */ f.root.rotation.y += dh; f.heading = f.root.rotation.y; f.root.updateMatrixWorld(true); } }
-  const [yaw, pitch] = gazeAim(hp, P, f.root.rotation.y);
+  // (24 Dec: on a call the look into the lens held the head to it, and it talked dead still: its own small moves over that look, f.nod (sets.js
+  // callMove, callmotion.js), while they are being made; the eyes stay on the lens)
+  const nd = f.nod && performance.now() - f.nod.at < 250 ? f.nod : null, [yaw0, pitch0] = gazeAim(hp, P, f.root.rotation.y), yaw = yaw0 + (nd ? nd.yaw : 0), pitch = pitch0 - (nd ? nd.pitch : 0);
   const d = _gv[1].set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const up = _gv[2].set(0, 1, 0).addScaledVector(d, -d.y).normalize(), x = _gv[3].crossVectors(up, d).normalize();
+  if (nd && nd.roll) { up.addScaledVector(x, Math.tan(nd.roll)).normalize(); x.crossVectors(up, d).normalize(); }
   const want_ = _gq[1].setFromRotationMatrix(_gm.makeBasis(x, up, d));
   // (the turn in the world, from where the clip has the head, by the weight; the neck's share first)
   const full = _gq[2].copy(want_).multiply(_gq[3].copy(hq).invert());

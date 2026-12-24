@@ -168,7 +168,15 @@ export const PORTRAIT = { close: { fov: 26, drop: 0.0, up: 0.165 }, low: { fov: 
 // (a wide tile, a phone's call screen: the face bigger in it, about half its height, its crown 15% under the tile's top
 // (the hair's headroom), 1 Dec, round 2: faces tiny, Jake's and Priya's hair touching the tile's top)
 export const STRIP = { frac: 0.5, fov: 40, drop: 0.02 }, STRIP_PORTRAIT = { fov: 26, drop: 0, up: 0.5 - 0.15 - CROWN * 0.5 };
-export function camOf(head, kind = 'close', { face = FACE, portrait = false } = {}) {
+// (a graded world's `ceiling`, Goonstown's FIFTH FLOOR. 24 Dec: nobody could see him, the picture was his ceiling and
+// the top of his hair. A laptop with its lid tipped back instead: the ceiling and its lamp over half the picture, and under it the man
+// himself, from below and a little to one side, so the lamp stands clear of his head; vcall.js keeps his face in half light until the
+// story turns the camera on him. side, drop, fwd: the lens from between his eyes, m; up, turn: where it points, degrees)
+export const LID = { side: 0.2, drop: 0.34, fwd: 0.56, up: 27, turn: -15, fov: 48, roll: 0.05 };
+// (`under`: the same in a phone's small pictures, whose names lie over their lower half: he sits higher in it)
+export const LID_SMALL = { ...LID, up: 18 };
+export function camOf(head, kind = 'close', { face = FACE, portrait = false, lid = false } = {}) {
+  if ((kind === 'ceiling' || kind === 'under') && lid) { const L = kind === 'under' ? LID_SMALL : LID, D = Math.PI / 180, u = L.up * D, y = L.turn * D, p = [head[0] + L.side, head[1] - L.drop, head[2] + L.fwd]; return { pos: p, look: [p[0] + Math.sin(y) * Math.cos(u), p[1] + Math.sin(u), p[2] - Math.cos(y) * Math.cos(u)], fov: L.fov, roll: L.roll }; }
   // (a phone put down on the desk: its lens on the ceiling, the caller's crown at the frame's foot at most)
   if (kind === 'ceiling') return { pos: [head[0] + 0.22, 0.84, head[2] + 0.62], look: [head[0] - 0.1, 2.9, head[2] - 0.35], fov: 58 };
   if (kind === 'forehead') { const c = camOf(head, 'close', { face, portrait }); return { pos: c.pos, look: [c.look[0], c.look[1] + face * 2.1, c.look[2]], fov: c.fov }; }

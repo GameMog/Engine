@@ -109,6 +109,8 @@ export function apply(scene, camera) {
   let [k, f, r] = RIG.LEVELS[kind][mood] || RIG.LEVELS[kind].day; const C = RIG.COLORS[mood] || RIG.COLORS.day;
   // (a world's cutscene grade (cinegrade.js, W.cineRig): its faces' key, fill and rim levels, per frame kind)
   const G = W()?.cineRig?.[kind]; if (G) { k *= G[0]; f *= G[1]; r *= G[2]; }
+  // (somebody on a call kept in the dark, vcall.js inShade: the rig's front lights by `face`, its edge by `rim`)
+  const SH = tag.shade; if (SH) { k *= SH.face; f *= SH.face; r *= SH.rim; }
   // (the key on the side of the lens the scene's own key is on: the sun's in the city, the set's daylight in a set; kept
   // while the sun is near the lens's axis, so a turning camera doesn't flip it every frame)
   const sun = tag.kind === 'set' ? tag.sunDir : ls?.sunLight ? _s.copy(ls.sunLight.position).normalize() : null;
@@ -126,7 +128,7 @@ export function apply(scene, camera) {
   RIG.fillCol.value.set(C.fill).multiplyScalar(f);
   RIG.rimCol.value.set(C.rim).multiplyScalar(r);
   RIG.eyeDir.value.set(EYE.x * lastSide, EYE.y, EYE.z); RIG.eyeCol.value.set(tag.keyColor || C.key).multiplyScalar(kind === 'play' ? 0.5 : 1);
-  { const fr = GR?.front?.[kind] || 0; RIG.frontCol.value.set(tag.keyColor || C.key).multiplyScalar(fr); }
+  { const fr = (GR?.front?.[kind] || 0) * (SH ? SH.face : 1); RIG.frontCol.value.set(tag.keyColor || C.key).multiplyScalar(fr); }
   { const q = Q?.get('prrig'), o = q ? q.split(',').map(Number) : null, L = o && o.length === 4 && o.every(Number.isFinite) ? o : RIG.PR_LEVELS[kind] || RIG.PR_LEVELS.play;
     RIG.pr.key.value = L[0]; RIG.pr.fill.value = L[1]; RIG.pr.front.value = L[2]; RIG.pr.rim.value = L[3];
     const kc = _kc.set(tag.keyColor || C.key), wc = _wc.set(RIG.PR_KEY); RIG.pr.tint.value.set(wc.r / Math.max(kc.r, 1e-3), wc.g / Math.max(kc.g, 1e-3), wc.b / Math.max(kc.b, 1e-3)); }

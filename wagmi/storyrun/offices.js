@@ -26,13 +26,13 @@ export const LOOKS = ['exec', 'startup', 'backstage', 'boardroom', 'kitchen', 's
 export const SEAT = { at: [0, 0], y: 0.5 };
 
 // the chair under them and the desk's near edge in front (the webcam's foreground), a few things on it
-function station(K, { chair = K.mat.leather, desk = K.mat.walnut, top = null, things = true, seed = 1 } = {}) {
+function station(K, { chair = K.mat.leather, desk = K.mat.walnut, top = null, things = true, seed = 1, mugX = -0.5 } = {}) {
   K.officeChair(0, -0.12, 0, chair); K.blob(0, -0.1, 0.9, 0.9, 0.35);
   K.box(1.5, 0.045, 0.7, top || desk, 0, 0.73, 0.62, { r: 0.008 });
   K.box(1.42, 0.5, 0.02, desk, 0, 0.22, 0.93);
   if (!things) return;
   const r = K.rng(seed);
-  mug(K, -0.5 + r() * 0.1, 0.775, 0.42, ['#F2EEE6', '#2E4C6D', '#B23A20'][Math.floor(r() * 3)]);
+  mug(K, mugX + r() * 0.1, 0.775, 0.42, ['#F2EEE6', '#2E4C6D', '#B23A20'][Math.floor(r() * 3)]);
   K.papers(0.42, 0.776, 0.5, 2, 11 + seed);
 }
 // the screen's light on the face (where the lens is: a soft cool front light) and a lamp's warm one beside it
@@ -88,7 +88,7 @@ function startup(K, def) {
   for (const x of [-1.6, 0, 1.6]) K.pendant(x, -0.9, 2.55, h, { shadeC: '#1C1C1C', r: 0.16 });
   K.potted(-2.4, -d / 2 + 0.45, 1.3, { pot: '#E8E2D4' }); K.potted(2.55, 0.6, 1.0, { pot: '#2E2E2E' });
   K.sofa(-2.3, 0.9, PI / 2, 1.8, K.std({ color: '#D2C3A8', roughness: 0.95 }));
-  station(K, { chair: K.std({ color: '#1E1E1E', roughness: 0.6 }), desk: K.std({ color: '#C9B08A', roughness: 0.6 }), seed: 5 });
+  station(K, { chair: K.std({ color: '#1E1E1E', roughness: 0.6 }), desk: K.std({ color: '#C9B08A', roughness: 0.6 }), seed: 5, mugX: globalThis.window?.WAGMI?.cineGrade ? -0.72 : -0.5 }); // (out of a close picture: only its rim stood in it, a red smear on Gary's name)
   return {
     light: { sun: { from: [-8, 6, -1], to: [0, 0, -0.5], ext: 6, k: 2.2 }, hemi: 1.0, windowK: 1.0,
       points: [screenLight(1.3), { at: [0, 2.4, -0.9], k: 1.4, color: '#FFE0B0', dist: 4 }, { at: [1.6, 2.4, -0.9], k: 1.0, color: '#FFE0B0', dist: 3.5 }] },
@@ -147,8 +147,11 @@ function boardroom(K, def) {
     holes: [{ wall: 'right', x: -1.2, y: 0.7, w: 2.0, h: 1.9 }, { wall: 'right', x: 1.2, y: 0.7, w: 2.0, h: 1.9 }], lightsAt: [[0, -1.5], [0, 0.5]] });
   for (const x of [-1.2, 1.2]) K.window({ x: w / 2, z: x, y: 0.7, w: 2.0, h: 1.9, ry: -PI / 2, city: { seed: 353, high: true }, blinds: 0.2, frameM: M.offwhite, mullions: 1, out: 6 });
   // (the table runs back from them: walnut, a dark inlay, the chairs either side, water glasses, notepads)
-  K.box(1.4, 0.06, 4.6, walnut, 0, 0.7, -2.2, { r: 0.02 }); K.box(1.0, 0.004, 4.2, K.std({ color: '#1F1A16', roughness: 0.3 }), 0, 0.762, -2.2, { shadow: false });
-  for (const z of [-3.9, -0.5]) K.box(0.5, 0.7, 0.5, walnut, 0, 0, z);
+  // (a graded look (Goonstown) shows them down to the desk: the table ends behind their chair there. It ran on through the chair and through them to z 0.1,
+  // and their sleeves and jacket ended in its top)
+  const [long, mid, leg] = globalThis.window?.WAGMI?.cineGrade ? [3.88, -2.56, -1.1] : [4.6, -2.2, -0.5];
+  K.box(1.4, 0.06, long, walnut, 0, 0.7, mid, { r: 0.02 }); K.box(1.0, 0.004, long - 0.4, K.std({ color: '#1F1A16', roughness: 0.3 }), 0, 0.762, mid, { shadow: false });
+  for (const z of [-3.9, leg]) K.box(0.5, 0.7, 0.5, walnut, 0, 0, z);
   const seatM = K.std({ color: '#1F1F22', roughness: 0.55 }), r = K.rng(355);
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const z = -0.9 - i * 0.95; K.officeChair(s * 1.0, z, s * PI / 2, seatM); K.cyl(0.035, 0.03, 0.1, K.std({ color: '#D8E4EA', transparent: true, opacity: 0.45, roughness: 0.05 }), s * 0.5, 0.76, z + 0.1, { seg: 12, shadow: false }); if (r() < 0.7) K.box(0.16, 0.006, 0.22, M.paper, s * 0.4, 0.763, z - 0.1, { shadow: false }); }
   // (the far wall: the screen with a chart on it, a credenza, a clock)
