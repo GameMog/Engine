@@ -160,7 +160,7 @@ export function createAggressor(R, { P, route, target, vmax = AGG.vmax, lead = A
   function contact() {
     const wk = W.crash?.wrecks; if (!wk) return;
     for (const v of wk.vehicles) {
-      if (!v.edge || Math.abs(v.x - P.x) > 7 || Math.abs(v.z - P.z) > 7) continue;
+      if (!v.edge || Math.abs(v.x - P.x) > 7 || Math.abs(v.z - P.z) > 7 || Math.abs((v.y || 0) - (P.y || 0)) > 4) continue;
       const d = Math.hypot(v.x - P.x, v.z - P.z);
       if (d > P.hl + 2.6 || seenHit.has(v)) continue;
       if (!v.wreck) continue; // (the pursuit's collide knocked it out of its lane: a hit)

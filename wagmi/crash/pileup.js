@@ -34,7 +34,7 @@ export function createPileup(W, api, { phone = false } = {}) {
       let best = null, bg = 1e9;
       for (const w of wrecks) {
         const R = w._wreck, dx = R.x - v.x, dz = R.z - v.z, along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
-        if (along < 1 || along > 60 || across > 2.6) continue;
+        if (along < 1 || along > 60 || across > 2.6 || Math.abs((w.y || 0) - (v.y || 0)) > 2.6 + along * 0.2) continue; // (on its own level, a hill's climb between them allowed)
         if (along < bg) { bg = along; best = w; }
       }
       if (!best) continue;

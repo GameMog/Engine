@@ -239,7 +239,7 @@ export function install(W) {
     });
     if (bb.isEmpty()) return null;
     const sc = o.getWorldScale(new THREE.Vector3());
-    return { hw: (bb.max.x - bb.min.x) / 2 * sc.x, hl: (bb.max.z - bb.min.z) / 2 * sc.z, cx: (bb.max.x + bb.min.x) / 2 * sc.x, cz: (bb.max.z + bb.min.z) / 2 * sc.z };
+    return { hw: (bb.max.x - bb.min.x) / 2 * sc.x, hl: (bb.max.z - bb.min.z) / 2 * sc.z, cx: (bb.max.x + bb.min.x) / 2 * sc.x, cz: (bb.max.z + bb.min.z) / 2 * sc.z, y0: bb.min.y * sc.y, y1: bb.max.y * sc.y };
   }
   const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   function scanSolids(dt) {
@@ -257,7 +257,7 @@ export function install(W) {
       const x = e[12] + s.cx * cs + s.cz * sn, z = e[14] - s.cx * sn + s.cz * cs;
       const moved = Math.hypot(x - s.x, z - s.z);
       s.still = moved < Math.max(0.02, dt * 0.4) ? s.still + dt : 0;
-      Object.assign(s, { x, z, yaw, on: shown(o) && s.still > 1.5 });
+      Object.assign(s, { x, z, yaw, y: e[13], on: shown(o) && s.still > 1.5 });
     }
   }
   // every body near (x, z) a car may run into, but this one (for wagmi/game.js recoverCar: a clear spot): the city's
@@ -267,11 +267,11 @@ export function install(W) {
   api.bodies = (x, z, r = 12, y = null) => {
     const out = [];
     if (wrecks) for (const v of wrecks.vehicles) {
-      if (!v.edge || Math.abs(v.x - x) > r || Math.abs(v.z - z) > r) continue;
+      if (!v.edge || Math.abs(v.x - x) > r || Math.abs(v.z - z) > r || (y != null && Math.abs((v.y || 0) - y) > 2.6)) continue;
       const [hw, vl] = dims(v); out.push([v.x, v.z, v.wreck && v._wreck ? v._wreck.yaw : v.yaw + v.yawOffset, hw, vl]);
     }
     if (HW) for (const p of HW.near(x, z, r, [])) if (y == null || Math.abs(p.y - y) < 2.6) out.push([p.x, p.z, p.yaw, p.hw, p.hl]);
-    for (const s of solids.values()) if (s && s.on && Math.abs(s.x - x) < r && Math.abs(s.z - z) < r) out.push([s.x, s.z, s.yaw, s.hw, s.hl]);
+    for (const s of solids.values()) if (s && s.on && Math.abs(s.x - x) < r && Math.abs(s.z - z) < r && (y == null || (s.y + s.y0 < y + 2.6 && s.y + s.y1 > y - 2.6))) out.push([s.x, s.z, s.yaw, s.hw, s.hl]);
     for (const v of TS?.parked || []) if (v.placed && !v.taken && Math.abs(v.x - x) < r && Math.abs(v.z - z) < r) out.push([v.x, v.z, v.yaw, v.bodyW, v.bodyL]);
     return out;
   };
@@ -300,6 +300,7 @@ export function install(W) {
     if (big >= 0.2 && vi > 8) fx.bits(b.x, 0.7, b.z, s * car.speed * 0.4, c * car.speed * 0.4, Math.round(vi * 0.3), 'plastic');
     emit('hit', { kind: 'prop', speed: vi, b });
   };
+  const LEVEL = 2.6; // m: two things further apart than this in height are on two levels (a tunnel and the street over it)
   // stopped dead: for a moment (longer the harder) the car can't pick its speed back up past what the hit left it
   const held = { until: 0, cap: 0 };
   function hold(sp) { held.until = performance.now() + clamp(sp * 11, 250, 650); held.cap = Math.abs(car.speed); }
@@ -308,16 +309,18 @@ export function install(W) {
     if (cm.activeMode !== 'car' || car.mesh?.visible === false) return;
     if (held.until && performance.now() < held.until && Math.abs(car.speed) > held.cap) car.speed = Math.sign(car.speed) * held.cap;
     const B = car.body, { hl, cz } = box();
-    const s = Math.sin(car.heading), c = Math.cos(car.heading);
+    const s = Math.sin(car.heading), c = Math.cos(car.heading), air = W.thrusters?.air || 0;
+    // (23 Dec 2026, the owner: an invisible barrier in the Stockton Tunnel. Bush, Pine and California cross over it, 5 to 16 m
+    // up, and their cars were met here by (x, z) alone: he was stopped dead by cars on the street above him. As the highways'
+    // and the parked cars below: only what is on his own level is in his way)
     if (wrecks) for (const v of wrecks.vehicles) {
       if (!v.edge) continue;
       const x = car.position.x + s * cz, z = car.position.z + c * cz;
-      if (Math.abs(v.x - x) > 10 || Math.abs(v.z - z) > 10) continue;
+      if (Math.abs(v.x - x) > 10 || Math.abs(v.z - z) > 10 || Math.abs((v.y || 0) - car.position.y) > (v.wreck ? 4 : LEVEL) + air) continue; // (a wreck keeps its lane's height as it slides: a little more room)
       const [hw, vl] = dims(v), yaw = v.wreck && v._wreck ? v._wreck.yaw : v.yaw + v.yawOffset;
       if (boxes(x, z, car.heading, B.hx, hl, v.x, v.z, yaw, hw, vl, hit)) meet(v);
     }
     // the highways' cars (above the gap under it when it hops, as the thrusters' hop filters the city's)
-    const air = W.thrusters?.air || 0;
     if (HW) {
       const x = car.position.x + s * cz, z = car.position.z + c * cz;
       for (const p of HW.near(x, z, 10, hwList)) {
@@ -343,6 +346,7 @@ export function install(W) {
       if (!sd || !sd.on || air > 1.4) continue;
       const x = car.position.x + s * cz, z = car.position.z + c * cz;
       if (Math.abs(sd.x - x) > 10 || Math.abs(sd.z - z) > 10) continue;
+      if (sd.y + sd.y0 > car.position.y + LEVEL || sd.y + sd.y1 < car.position.y - LEVEL) continue; // (one left standing on a street over the tunnel he is in)
       if (boxes(x, z, car.heading, B.hx, hl, sd.x, sd.z, sd.yaw, sd.hw, sd.hl, hit)) meetBody({ vx: 0, vz: 0, mass: 1e4, key: o, kind: o.name, paint: null });
     }
     Object.assign(PM, { x: car.position.x + s * cz, z: car.position.z + c * cz, y: car.position.y, yaw: car.heading, hw: B.hx, hl, vx: s * car.speed + car.vx, vz: c * car.speed + car.vz, mass: car.mass || 2 });

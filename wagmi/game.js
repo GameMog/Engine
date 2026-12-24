@@ -909,7 +909,7 @@ installDriveMode(WAGMI);
   // standing, in the fight, in the air and in anything that directs him
   const LEAN = { k: 0.33, roll: 0.16, pitch: 0.07, accel: 0.012, ease: 7 };
   const leanOn = gaitOn();
-  let leanR = 0, leanP = 0, lastH = null, lastV = 0;
+  let leanR = 0, leanP = 0, lastH = null, lastV = 0; const lastAt = { x: null, z: null };
   function lean(dt, p, v, L, air) {
     if (!leanOn || dt <= 0) return;
     const h = p.heading || 0, w = lastH == null ? 0 : Math.atan2(Math.sin(h - lastH), Math.cos(h - lastH)) / dt, a = (v - lastV) / dt;
@@ -926,6 +926,10 @@ installDriveMode(WAGMI);
   const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), clampA = (x, a) => Math.max(-a, Math.min(a, x));
   const OVER = { pitch: 0.5, fwd: 0.15, back: 0.11, roll: 0.5, rollMax: 0.24, chest: [0.28, 0.26, 7], head: [0.62, 0.85, 11], arms: 0.011, armsMax: 0.16 };
   function weigh(dt, p, v, L, air, rem) {
+    // (put somewhere, or faced another way in one frame: a scene's cut to his mark. No turn of his, so nothing leans or looks round for it: his chest had
+    // twisted a degree and his head four, and settled for half a second, at the start of the shot)
+    const at = person.mesh?.position, dh = lastH == null ? 0 : Math.atan2(Math.sin((p.heading || 0) - lastH), Math.cos((p.heading || 0) - lastH)), put = !!at && lastAt.x != null && (Math.hypot(at.x - lastAt.x, at.z - lastAt.z) > Math.max(1.2, v * dt * 4) || (Math.abs(dh) > 0.5 && Math.abs(dh) > dt * 12)); if (at) { lastAt.x = at.x; lastAt.z = at.z; }
+    if (put) { lastH = p.heading || 0; lastV = v; G.acc = G.yaw = G.chest = G.head = 0; G.pitch.set(0); G.roll.set(0); G.arms.set(0); }
     const h = p.heading || 0, w = lastH == null || dt <= 0 ? 0 : Math.atan2(Math.sin(h - lastH), Math.cos(h - lastH)) / dt, a = dt > 0 ? (v - lastV) / dt : 0; lastH = h; lastV = v;
     G.acc += (a - G.acc) * Math.min(1, dt * 14); G.yaw += (w - G.yaw) * Math.min(1, dt * 14);
     if (p.inVehicle || (WAGMI.ride?.phase && WAGMI.ride.phase !== 'walk')) return; // (getting in and out of the car, and in it: the driver's)

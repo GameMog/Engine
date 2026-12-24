@@ -67,7 +67,9 @@ export function install(W) {
 
   // ------------------------------------------------------------------ the car against people on foot
   const _list = [], _city = [], decided = new WeakMap();
-  const cityNear = (x, z, r, out) => { out.length = 0; for (const p of TS.peds || []) if (p.placed && !p.away && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r) out.push(p); return out; };
+  // (y: only those on that level. San Francisco's Stockton Tunnel runs 5 to 16 m under Bush, Pine and California: the people
+  // up there were run down, and slowed him, from the road under them. New York is flat: it has no groundAt)
+  const cityNear = (x, z, r, out, y = null) => { out.length = 0; for (const p of TS.peds || []) if (p.placed && !p.away && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !crowd.apart?.(p.x, p.z, y)) out.push(p); return out; };
   let clock = 0, lastScream = -1;
   // the city's own walkers run from (x, z) along their way for a while (their pace back after it)
   function cityRun(tp, x, z, secs = 6) {
@@ -87,7 +89,7 @@ export function install(W) {
     const vx = fx * c.speed + (c.vx || 0), vz = fz * c.speed + (c.vz || 0), sp = Math.hypot(vx, vz);
     const cx = c.position.x, cz = c.position.z, sg = Math.sign(c.speed) || 1;
     const dx = sp > 0.1 ? vx / sp : fx * sg, dz = sp > 0.1 ? vz / sp : fz * sg;
-    const people = crowd.around(cx, cz, 14, _list), city = cityNear(cx, cz, 14, _city);
+    const people = crowd.around(cx, cz, 14, _list, c.position.y), city = cityNear(cx, cz, 14, _city, c.position.y);
     const all = people.length + city.length;
     for (let i = 0; i < all; i++) {
       const isCity = i >= people.length, q = isCity ? city[i - people.length] : people[i];
@@ -153,14 +155,14 @@ export function install(W) {
     // up on the sidewalk, or flat out on the boost: those near it (in front, more so) run; some scream
     const r = boost ? 20 : 15, fx = Math.sin(c.heading) * Math.sign(c.speed), fz = Math.cos(c.heading) * Math.sign(c.speed);
     const x0 = c.position.x, z0 = c.position.z;
-    for (const o of crowd.around(x0, z0, r, _o)) {
+    for (const o of crowd.around(x0, z0, r, _o, c.position.y)) {
       const ahead = (o.x - x0) * fx + (o.z - z0) * fz;
       if (ahead < -4 || Math.hypot(o.x - x0, o.z - z0) > r) continue;
       if (o.state !== 'flee') crowd.scream(o.x, 0, o.z, onWalk ? 0.25 : 0.12);
       crowd.scare(o, x0 - fx * 6, z0 - fz * 6);
       if (onWalk && ahead > 0 && ahead < 12) crowd.aside(o, x0, z0);
     }
-    for (const tp of cityNear(x0, z0, r, _city)) if ((tp.x - x0) * fx + (tp.z - z0) * fz > -4) cityRun(tp, x0, z0);
+    for (const tp of cityNear(x0, z0, r, _city, c.position.y)) if ((tp.x - x0) * fx + (tp.z - z0) * fz > -4) cityRun(tp, x0, z0);
   }
 
   // ------------------------------------------------------------------ the traffic brakes for the crowd in the road
@@ -174,7 +176,7 @@ export function install(W) {
       for (const p of list) {
         if (!p.placed && !p.body) continue;
         const inRoad = p.body ? p.body.pos.y - world.roadY(p.body.pos.x, p.body.pos.z) < 0.45 : p.state === 'cross' || (p.state === 'free' && cm.getGroundHeight(p.x, p.z, 'person') - world.roadY(p.x, p.z) < 0.1);
-        if (inRoad && Math.abs(p.x - f.x) < 100 && Math.abs(p.z - f.z) < 100) obst.push({ x: p.x, z: p.z, r: p.body ? 0.9 : 0.4 });
+        if (inRoad && Math.abs(p.x - f.x) < 100 && Math.abs(p.z - f.z) < 100) obst.push({ x: p.x, z: p.z, y: p.body ? p.body.pos.y : p.gy, r: p.body ? 0.9 : 0.4 });
       }
     }
     if (!obst.length) return;
@@ -187,7 +189,7 @@ export function install(W) {
       let gap = Infinity;
       for (const o of obst) {
         const ox = o.x - v.x, oz = o.z - v.z, ahead = ox * fx + oz * fz;
-        if (ahead <= 0 || ahead > 40) continue;
+        if (ahead <= 0 || ahead > 40 || Math.abs((o.y ?? v.y ?? 0) - (v.y || 0)) > 2.6 + ahead * 0.35) continue; // (not for one crossing the street over the tunnel it is in)
         const lat = oz * fx - ox * fz, w = (v.halfWidth || 0.9) + o.r + 0.45;
         if (Math.abs(lat) > w && !onArc(ahead, lat, k1, w) && !onArc(ahead, lat, k2, w)) continue;
         gap = Math.min(gap, ahead - (v.half || 2.3) - o.r - 1.4);

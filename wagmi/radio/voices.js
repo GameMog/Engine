@@ -105,10 +105,12 @@ export async function createVoice(W, out) {
     // creator's Kokoro lines it took the words' consonants away. A call still sounds like one: one high-pass, a
     // presence lift and one gentler low-pass, the words kept)
     if (kind === 'call') return [f('highpass', 260, 0.7), f('peaking', 2200, 0.9, 4), f('lowpass', 5200, 0.6)];
-    // (C3 context: a telephone, levelled, with a codec's grit; a laptop speaker)
-    if (kind === 'tel') { const c = ctx.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 4; c.attack.value = 0.004; c.release.value = 0.12;
-      const sh = ctx.createWaveShaper(); const N = 1024, cv = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1; cv[i] = Math.round(Math.tanh(1.6 * x) * 48) / 48; } sh.curve = cv;
-      return [f('highpass', 300, 0.8), f('highpass', 300, 0.8), f('peaking', 1700, 1, 5), f('lowpass', 3400, 0.8), f('lowpass', 3400, 0.8), c, sh]; }
+    // (C3 context: a telephone, levelled; a laptop speaker)
+    // (23 Dec 2026, the owner: voices "not realistic or natural", Doug's voicemail in the hotel room among them. The telephone had a
+    // 'codec's grit', the wave rounded to 48 steps: a loud word hid it, a quiet one buzzed; and a landline's band, 300 to
+    // 3,400 Hz with steep edges. Now a mobile's: 200 to 5,000 Hz with soft edges, a little presence, its level held, nothing rounded)
+    if (kind === 'tel') { const c = ctx.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 3; c.knee.value = 12; c.attack.value = 0.005; c.release.value = 0.16;
+      return [f('highpass', 200, 0.7), f('highpass', 200, 0.6), f('peaking', 1900, 0.8, 3), f('lowpass', 5000, 0.6), f('lowpass', 6000, 0.6), c]; }
     if (kind === 'laptop') return [f('highpass', 150, 0.7), f('peaking', 900, 1.2, -2), f('peaking', 3000, 1, 3), f('lowpass', 7000, 0.7)];
     return [];
   };
@@ -118,10 +120,10 @@ export async function createVoice(W, out) {
     const k = l.speaker in fxOf ? fxOf[l.speaker] : l.fx;
     if (k === 'phone' || k === 'call' || k === 'tel') return { band: 'tel' };
     if (k === 'video' || k === 'laptop') return { band: 'laptop' };
-    if (k && ROOMS[k]) return { room: k };
+    if (k && (ROOMS[k] || SPACES[k])) return { room: k };
     if (k === 'dry') return {};
     try {
-      if (W.hwInSet?.()) { const r = String(W.hwSetDebug?.()?.room || ''); return { room: /hearing|rotunda|hall|warehouse|cold-storage|church|station|gym/.test(r) ? 'hall' : /bar|restaurant|diner|club|party|terrace|market|shop|lobby|reception|counter|noodle|cafe|bakery/.test(r) ? 'medium' : 'small' }; }
+      if (W.hwInSet?.()) { const r = String(W.hwSetDebug?.()?.room || ''); if (/alley/.test(r)) return {}; return { room: /hallway|corridor/.test(r) ? 'corridor' : /-car$/.test(r) ? 'cabin' : /office|elevator/.test(r) ? 'small' : /garage/.test(r) ? 'medium' : /hearing|rotunda|hall|warehouse|cold-storage|church|station|gym/.test(r) ? 'hall' : /bar|restaurant|diner|club|party|terrace|market|shop|lobby|reception|counter|noodle|cafe|bakery/.test(r) ? 'medium' : 'small' }; }
       if (W.app?.controllerManager?.activeMode === 'car') return { room: 'cabin' };
     } catch {}
     return {};
@@ -142,11 +144,45 @@ export async function createVoice(W, out) {
   // laptop's speaker (150-7,000 Hz); in a car the cabin (short early reflections, a little low-mid); in a set its room by
   // size (small: a hotel room, an office; medium: a bar, a shop, a terrace; hall: the hearing, a warehouse); the street
   // dry, under the city's own bed. A clip's manifest field `acoustic` (cast.js) holds it to one of these)
-  const ROOMS = { cabin: { secs: 0.09, decay: 9, wet: 0.16, lp: 7800, pre: 0.002, lowmid: 3 }, small: { secs: 0.28, decay: 4.6, wet: 0.11, lp: 12000, pre: 0.004 },
-    medium: { secs: 0.55, decay: 3.4, wet: 0.14, lp: 10500, pre: 0.008 }, hall: { secs: 1.3, decay: 2.6, wet: 0.2, lp: 9000, pre: 0.02 },
-    street: { secs: 0.32, decay: 3.2, wet: 0.13, lp: 9000, pre: 0.012 }, park: { secs: 0.22, decay: 4.2, wet: 0.09, lp: 10500, pre: 0.018 },
+  // (23 Dec 2026, the owner: "when people talk indoors sounds horrible, not realistic or natural". A context world's rooms
+  // were bursts of white noise nobody had levelled: the echo came out 1.7 dB OVER the voice in a hotel room, 8 over it in a
+  // bar and 16 over it in the hearing hall, on a voice dulled by a low-pass. Now SPACES: the voice itself left whole, and
+  // round it a room by its size in metres: the first bounces off its walls, floor and ceiling, each later, softer and duller,
+  // then a short tail whose top dies first; the lot set `under` dB below the voice, measured over the speech band. rt: s for
+  // the tail to fall 60 dB; soft: what a wall gives back (carpet and beds 0.5, stone 0.8); top: Hz where a bounce is dulled)
+  const SPACES = { cabin: { box: [1.5, 2.3, 1.15], rt: 0.07, soft: 0.35, top: 3200, under: 15 }, small: { box: [3.9, 5.2, 2.6], rt: 0.3, soft: 0.5, top: 4400, under: 12.5 },
+    corridor: { box: [2.1, 14, 2.5], rt: 0.42, soft: 0.5, top: 4000, under: 12 }, medium: { box: [8, 11, 3.4], rt: 0.55, soft: 0.55, top: 4600, under: 12 },
+    hall: { box: [17, 24, 8], rt: 1.2, soft: 0.68, top: 4800, under: 12 } };
+  const ROOMS = { street: { secs: 0.32, decay: 3.2, wet: 0.13, lp: 9000, pre: 0.012 }, park: { secs: 0.22, decay: 4.2, wet: 0.09, lp: 10500, pre: 0.018 },
     garage: { secs: 0.7, decay: 2.4, wet: 0.2, lp: 7600, pre: 0.008 }, interior: { secs: 0.38, decay: 3.6, wet: 0.14, lp: 11500, pre: 0.005 } };
   let room = null; const irs = {};
+  // a space's echo, made once: its box's bounces (up to two walls each) from someone talking to someone listening, then the tail
+  function spaceOf(tag) {
+    const S = SPACES[tag]; if (!S || !ctx) return null;
+    if (irs[tag]) return irs[tag];
+    const sr = ctx.sampleRate, [w, l, h] = S.box, n = Math.round((S.rt * 0.9 + 0.03) * sr), ir = ctx.createBuffer(2, n, sr);
+    const L = ir.getChannelData(0), R = ir.getChannelData(1), from = [w * 0.38, l * 0.44, Math.min(1.55, h * 0.72)], to = [w * 0.56, l * 0.44 + Math.min(1.3, l * 0.2), Math.min(1.6, h * 0.76)];
+    const d0 = Math.hypot(...from.map((v, i) => v - to[i])), mirror = (v, k, size) => (k % 2 ? size - v + (k - 1) * size : v + k * size);
+    let s = 0x2545f491 ^ (tag.length * 7919); const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) / 4294967296) * 2 - 1; };
+    let far = 0;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) {
+      const k = Math.abs(a) + Math.abs(b) + Math.abs(c); if (!k || k > 2) continue;
+      const p = [mirror(from[0], a, w), mirror(from[1], b, l), mirror(from[2], c, h)], v = p.map((q, i) => q - to[i]), d = Math.hypot(...v);
+      // (its way later than the voice's, its loss with the distance and at each wall, and the side it comes from)
+      const at = (d - d0) / 343 * sr, amp = (d0 / d) * S.soft ** k, side = Math.max(-1, Math.min(1, v[0] / d)); far = Math.max(far, at);
+      for (const [ch, g] of [[L, Math.sqrt(0.5 * (1 - side * 0.7))], [R, Math.sqrt(0.5 * (1 + side * 0.7))]]) { const t = at + (ch === R ? -side : side) * 0.00025 * sr, i = Math.max(0, Math.floor(t)), f = Math.max(0, t - i); if (i + 1 < n) { ch[i] += amp * g * (1 - f); ch[i + 1] += amp * g * f; } }
+    }
+    // (the tail comes up under the last bounces, not at once: at once it is a hiss on the voice)
+    const t0 = Math.min(far, n * 0.3) * 0.5, up = Math.max(1, t0 * 1.2), fall = 6.908 / (S.rt * sr), e0 = Math.sqrt(L.reduce((q, x) => q + x * x, 0) * 3 / (0.5 / fall));
+    for (const ch of [L, R]) for (let i = Math.round(t0); i < n; i++) { const q = i - t0; ch[i] += rnd() * 1.732 * 0.7 * e0 * Math.min(1, q / up) * Math.exp(-fall * q); }
+    // (dulled: every bounce off soft things, and the tail more the older it is; and no boom under 150 Hz)
+    const one = (f) => 1 - Math.exp((-2 * Math.PI * f) / sr), hp = one(150);
+    for (const ch of [L, R]) { let y1 = 0, y2 = 0, lo = 0; for (let i = 0; i < n; i++) { const k = one(S.top * Math.exp(-1.1 * i / n)); y1 += k * (ch[i] - y1); y2 += k * (y1 - y2); lo += hp * (y2 - lo); ch[i] = y2 - lo; } }
+    // (level: what it gives back over speech, 200 to 3,400 Hz, set `under` dB below the voice, both ears together)
+    let e = 0; const F = 24; for (let j = 0; j < F; j++) { const wv = 2 * Math.PI * 200 * 17 ** (j / (F - 1)) / sr, c2 = 2 * Math.cos(wv); for (const ch of [L, R]) { let q1 = 0, q2 = 0; for (let i = 0; i < n; i++) { const q0 = ch[i] + c2 * q1 - q2; q2 = q1; q1 = q0; } e += q1 * q1 + q2 * q2 - c2 * q1 * q2; } }
+    const g = Math.sqrt(10 ** (-S.under / 10) / (e / F / 2)); for (const ch of [L, R]) for (let i = 0; i < n; i++) ch[i] *= g;
+    return (irs[tag] = ir);
+  }
   function roomOf(tag) {
     const R = ROOMS[tag]; if (!R || !ctx) return null;
     if (!irs[tag]) {
@@ -177,12 +213,13 @@ export async function createVoice(W, out) {
       const fx = l.pack && kind === 'phone' ? 'call' : kind; // (a context's band is 'tel' or 'laptop', never 'phone')
       // (a line said on mute, a video call's (storyrun/vcall.js): played to nobody, its level kept for the mouth)
       const muted = !!cue?.mute;
-      const g = ctx.createGain(); g.gain.value = muted ? 0 : fx === 'call' || fx === 'tel' ? 1.3 : fx === 'laptop' ? 1.15 : 1;
+      const g = ctx.createGain(); g.gain.value = muted ? 0 : fx === 'call' ? 1.3 : fx === 'tel' ? 0.95 : fx === 'laptop' ? 1.15 : 1;
       const chain = filters(fx);
       let n = src; for (const f of chain) { n.connect(f); n = f; } n.connect(g); g.connect(bus);
       // (in person, in a tagged scene: the room under the dry voice, the top end of the distance rolled off it)
       const rk = ctxd ? (ctxd.room || null) : room;
-      const R = !kind && !chain.length && rk ? roomOf(rk) : null;
+      const sp = !kind && !chain.length && rk && SPACES[rk] ? spaceOf(rk) : null, R = !sp && !kind && !chain.length && rk ? roomOf(rk) : null;
+      if (sp) { const cv = ctx.createConvolver(); cv.normalize = false; cv.buffer = sp; g.connect(cv); cv.connect(bus); }
       if (R) {
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = R.lp; lp.Q.value = 0.5;
         if (R.lowmid) { const lm = ctx.createBiquadFilter(); lm.type = 'peaking'; lm.frequency.value = 320; lm.Q.value = 1; lm.gain.value = R.lowmid; lm.connect(lp); g.disconnect(); g.connect(lm); }

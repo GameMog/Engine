@@ -211,7 +211,11 @@ export function createGait(THREE, root, B, { scale = 1, z0 = 0 } = {}) {
   const turnChain = (list, parentQ, ax, ang, shares) => { W.copy(parentQ); for (let i = 0; i < list.length; i++) { const bn = list[i]; if (shares[i]) { dq.setFromAxisAngle(ax, ang * shares[i]); bn.quaternion.premultiply(W).premultiply(dq).premultiply(qi.copy(W).invert()); } W.multiply(bn.quaternion); } return W; };
   const S5 = [0.1, 0.15, 0.2, 0.25, 0.3], S4 = [0.2, 0.2, 0.2, 0.4], chestQ = Q(), cen = { x: 0, z: 0, w: 0 };
   return {
-    restore() { own.forEach((x, i) => { if (x.quaternion.equals(wrote[i])) x.quaternion.copy(under[i]); wrote[i].set(NaN, NaN, NaN, NaN); }); if (R0.position.equals(pW)) R0.position.copy(pU); pW.set(NaN, NaN, NaN); },
+    // (23 Dec 2026, the owner: "jakes arms somewhat shakes". A clip that holds a bone still (the idle's spine04 and spine02) never writes
+    // it again, so it still has last frame's turn over this layer: a look past the neck's limit (storyrun/cast.js neckLimit, by
+    // wardrobe.js turnOnce). Not known here as our own write, it was kept, and turnOnce, finding this layer's rounding in it, kept it
+    // too: one, two or three of the same turn from frame to frame, the hands 9 mm to and fro. That turn is taken back first)
+    restore() { own.forEach((x, i) => { const u = x.userData; if (u.hwWrote && x.quaternion.equals(u.hwWrote)) { x.quaternion.copy(u.hwBase); u.hwFrame = -1; } if (x.quaternion.equals(wrote[i])) x.quaternion.copy(under[i]); wrote[i].set(NaN, NaN, NaN, NaN); }); if (R0.position.equals(pW)) R0.position.copy(pU); pW.set(NaN, NaN, NaN); },
     apply({ k = 1, drop = 0, pitch = 0, roll = 0, chest = 0, head = 0, arms = 0, h = 0.95, centre = 0, dt = 1 / 60, way = 0 } = {}) { // (way: the legs sent that way against the way he faces, rad, the chest kept where it was: a step to a side, round a man, off him)
       own.forEach((x, i) => under[i].copy(x.quaternion)); pU.copy(R0.position); const inv = 1 / scale, moved = centre > 0.001 || way || Math.abs(k - 1) > 1e-3 || drop || Math.abs(pitch) + Math.abs(roll) > 1e-4;
       if (way) { tq.setFromAxisAngle(Y, way); R0.position.applyQuaternion(tq); R0.quaternion.premultiply(tq); }

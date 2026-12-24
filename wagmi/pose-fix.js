@@ -34,7 +34,13 @@ export const POSE_FIX = Object.freeze({
 // in front of the shoulders, the back rounded to a pear: Dan's idle on Jake's MetaHuman-headed body. 'tall': upright's
 // trunk, head and shoulders on the standing takes, then the relaxed hands of 'hands' (the clip's own gestures kept); the
 // hand-only fix where a take holds or does something. Opt-in per body: a world's cast field poseFix: { '*': 'tall' })
-const FIXES = new Set(['lady', 'ear', 'upright', 'hands', 'tall']);
+// (23 Dec, the owner's voicemail on the hotel bed: "jake and det. arm don't look right": Dan's sit take rests his hands on his
+// own thighs; on Jake's and Doug's shorter arms and slimmer legs the wrists hung 21-24 cm over the thighs' bones, a hand's
+// height clear of the cloth, the fingers dangling in the air. 'lap' (the seated takes): sitTall, then each hand set down on
+// its own thigh, palm to the cloth, the right a little further up and turned further in than the left. For the take that
+// listens (sit); the one that talks (sitTalk) keeps its own gestures. Opt-in per body, with the height of the wrist over
+// the thigh's bone in cm where the default's cloth is not theirs: poseFix: { sit: 'lap:17' })
+const FIXES = new Set(['lady', 'ear', 'upright', 'hands', 'tall', 'lap']);
 // (C5.3: under 'tall', the arms-crossed takes upright in the trunk and head only ('tallArms'), the seated ones 'sitTall';
 // ?posefix=c52 keeps C5.2's (arms and sits untouched))
 const C53 = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('posefix') !== 'c52'; } catch { return true; } };
@@ -48,7 +54,7 @@ export function poseFixOf(gltf) {
   const sheet = x.forge?.landmarks?.sheet || x.forge?.sheet || null;
   const m = own || (typeof sheet === 'string' && POSE_FIX[sheet]) || null;
   if (!m) return null;
-  const out = {}; for (const [k, v] of Object.entries(m)) if (typeof k === 'string' && FIXES.has(v)) out[k] = v;   // ('*': every clip without its own)
+  const out = {}; for (const [k, v] of Object.entries(m)) if (typeof k === 'string' && typeof v === 'string' && FIXES.has(v.split(':')[0])) out[k] = v;   // ('*': every clip without its own)
   return Object.keys(out).length ? out : null;
 }
 
@@ -200,6 +206,26 @@ const UP_LEAN = 0.03, UP_BACK = 0.02, UP_CHEST = 0.09, UP_HEAD = 0.015, UP_CLAV_
       levelHead(0.6, 0);
     }
   }
+  // (seated, the hands on the thighs: the wrist over the bone's line by ctx.lapUp (the thigh's own half thickness, the cloth
+  // and the hand's heel), its place along it and how far the fingers turn in; the take's own small movement kept)
+  const LAP = { L: { along: 0.62, turn: 0.3, out: 0.012 }, R: { along: 0.5, turn: 0.5, out: 0.02 } };
+  function lap(ctx) {
+    sitTall();
+    for (const s of ['L', 'R']) {
+      const hip = wp(B['upperleg01_' + s]), knee = wp(B['lowerleg01_' + s]), al = knee.clone().sub(hip), L = al.length(); al.normalize();
+      const up = V(0, 1, 0).addScaledVector(al, -al.y).normalize(), P = LAP[s];
+      const at = hip.clone().addScaledVector(al, L * P.along).addScaledVector(up, ctx.lapUp); at.x += side(s) * P.out;
+      if (ctx.sway) at.add(ctx.sway[s]);
+      const el = wp(B['lowerarm01_' + s]), sh = wp(B['upperarm01_' + s]);
+      const pole = V(sh.x + side(s) * 0.22, Math.min(el.y, sh.y - 0.2), sh.z - 0.16);
+      reach(ARM, s, at, pole);
+      // (fingers along the thigh and turned in, following it down past the wrist; the palm to the cloth)
+      const F = al.clone().multiplyScalar(Math.cos(P.turn)).addScaledVector(V(-side(s), 0, 0), Math.sin(P.turn)).addScaledVector(up, ctx.lapTip).normalize();
+      const N = up.clone().negate(); N.addScaledVector(F, -N.dot(F)).normalize();
+      handTo(s, F, N);
+      curl(s, [12, 16, 10], 0.35);
+    }
+  }
   // the hands relaxed: each finger curled from the rest (a talk's a little more), the four drawn in toward the middle one
   function hands(ctx) {
     for (const s of ['L', 'R']) {
@@ -299,7 +325,8 @@ const UP_LEAN = 0.03, UP_BACK = 0.02, UP_CHEST = 0.09, UP_HEAD = 0.015, UP_CLAV_
   const idle = byName.get('idle');
   const LOWER = /^(root|spine0[1-5]|pelvis_|upperleg|lowerleg|foot_|toe)/;
   const NAMES = /^(root|spine|neck|head|clavicle|shoulder01|upperarm|lowerarm|wrist|finger|upperleg|lowerleg|foot_)/;
-  function bake(clip, kind) {
+  function bake(clip, kindIn) {
+    const [kind, arg, arg2] = String(kindIn).split(':');
     const base = kind === 'ear' && clip.name === 'phoneCall' && idle ? idle : null;
     const tr = clip.tracks.map((t) => { const dot = t.name.lastIndexOf('.'); return { t, b: B[t.name.slice(0, dot)], path: t.name.slice(dot + 1), i: t.createInterpolant() }; }).filter((x) => x.b && (x.path === 'quaternion' || x.path === 'position'));
     const bt = base ? base.tracks.map((t) => { const dot = t.name.lastIndexOf('.'); return { b: B[t.name.slice(0, dot)], path: t.name.slice(dot + 1), i: t.createInterpolant(), d: base.duration }; }).filter((x) => x.b && LOWER.test(x.b.name) && (x.path === 'quaternion' || x.path === 'position')) : [];
@@ -308,7 +335,7 @@ const UP_LEAN = 0.03, UP_BACK = 0.02, UP_CHEST = 0.09, UP_HEAD = 0.015, UP_CLAV_
     const set = (x, t) => { const v = x.i.evaluate(t); if (x.path === 'quaternion') x.b.quaternion.fromArray(v); else x.b.position.fromArray(v); };
     const pose = (t) => { reset(); for (const x of tr) if (!(base && LOWER.test(x.b.name))) set(x, t); for (const x of bt) set(x, t % x.d); arm.updateMatrixWorld(true); };
     // (which hand holds the phone: the one the take has highest; the hips' height for the lap)
-    const ctx = { thigh: {}, lap: 0.085, earUp: 0.02, earOut: 0.08, earFwd: 0.01, relax: kind === 'upright' && /^(idle|walk|talk|stand)/i.test(clip.name), talk: /talk|explain|gesture|shrug/i.test(clip.name), elbow: kind !== 'upright' || !/wave|cheer|point|phone|run/i.test(clip.name) };
+    const ctx = { thigh: {}, lap: 0.085, earUp: 0.02, earOut: 0.08, earFwd: 0.01, relax: kind === 'upright' && /^(idle|walk|talk|stand)/i.test(clip.name), talk: /talk|explain|gesture|shrug/i.test(clip.name), lapUp: (+arg || 17) / 100, lapTip: arg2 == null ? 0 : +arg2, elbow: kind !== 'upright' || !/wave|cheer|point|phone|run/i.test(clip.name) };
     if (kind === 'ear') { let l = 0, r = 0; for (const t of times) { pose(t); l += wp(B.wrist_L).y; r += wp(B.wrist_R).y; } ctx.hand = l > r ? 'L' : 'R'; }
     // (a talk on the lap: a third of the take's own wrist movement about its middle, the right hand freer)
     let mean = null;
@@ -316,12 +343,16 @@ const UP_LEAN = 0.03, UP_BACK = 0.02, UP_CHEST = 0.09, UP_HEAD = 0.015, UP_CLAV_
       mean = { L: V(), R: V() }; for (const t of times) { pose(t); for (const s of ['L', 'R']) mean[s].add(wp(B['wrist_' + s])); }
       for (const s of ['L', 'R']) mean[s].divideScalar(times.length);
     }
+    // (hands at rest on the lap: half of the take's own small movement about its middle, no more than 12 mm)
+    let rests = null;
+    if (kind === 'lap') { rests = { L: V(), R: V() }; for (const t of times) { pose(t); for (const s of ['L', 'R']) rests[s].add(wp(B['wrist_' + s])); } for (const s of ['L', 'R']) rests[s].divideScalar(times.length); }
     const keep = new Map(); arm.traverse((o) => { if (NAMES.test(o.name) && rest.has(o)) keep.set(o.name, { o, v: new Float32Array(times.length * 4) }); });
     const rootP = new Float32Array(times.length * 3);
     times.forEach((t, k) => {
       pose(t);
       if (mean) { ctx.sway = {}; for (const s of ['L', 'R']) { const d = wp(B['wrist_' + s]).sub(mean[s]).multiplyScalar(s === 'R' ? 0.3 : 0.15); d.y = Math.max(-0.02, Math.min(0.06, d.y)); d.clampLength(0, 0.07); ctx.sway[s] = d; } }
-      try { if (kind === 'tall') { upright(ctx); hands(ctx); } else if (kind === 'tallArms') { ctx.keepArms = true; upright(ctx); } else if (kind === 'sitTall') { sitTall(); if (!HANDS_NOT.test(clip.name)) hands(ctx); } else (kind === 'lady' ? lady : kind === 'upright' ? upright : kind === 'hands' ? hands : ear)(ctx); } catch (err) { if (k === 0) console.warn('[pose-fix]', clip.name, err); }
+      if (rests) { ctx.sway = {}; for (const s of ['L', 'R']) ctx.sway[s] = wp(B['wrist_' + s]).sub(rests[s]).multiplyScalar(0.5).clampLength(0, 0.012); }
+      try { if (kind === 'tall') { upright(ctx); hands(ctx); } else if (kind === 'tallArms') { ctx.keepArms = true; upright(ctx); } else if (kind === 'sitTall') { sitTall(); if (!HANDS_NOT.test(clip.name)) hands(ctx); } else if (kind === 'lap') lap(ctx); else (kind === 'lady' ? lady : kind === 'upright' ? upright : kind === 'hands' ? hands : ear)(ctx); } catch (err) { if (k === 0) console.warn('[pose-fix]', clip.name, err); }
       for (const { o, v } of keep.values()) o.quaternion.toArray(v, k * 4);
       B.root.position.toArray(rootP, k * 3);
     });

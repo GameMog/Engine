@@ -73,8 +73,11 @@ export function createCrowd(W) {
   const drawn = new PersonCrowd(MAX + EXTRA, { farShadow: false, name: 'StreetPeople' });
   for (const m of drawn.meshes) app.scene.add(m);
   // (a Hometown package's decks: the people on the sidewalks are on the ground, whatever level the player is on)
-  const PKG = !!globalThis.window?.NYC?.PKG && typeof cm.groundAt === 'function';
-  const groundXZ = PKG ? (x, z) => cm.getGroundHeight(x, z, 'person', cm.groundAt(x, z)) : (x, z) => cm.getGroundHeight(x, z, 'person');
+  // (23 Dec 2026: San Francisco's too. Asked without a level, the ground is the one nearest the PLAYER's: with him in the
+  // Stockton Tunnel, the people crossing Bush, Pine and California over it were put down on the tunnel's road)
+  const LEVELS = typeof cm.groundAt === 'function';
+  const apart = (x, z, y) => LEVELS && y != null && Math.abs(cm.groundAt(x, z) - y) > 2.6;
+  const groundXZ = LEVELS ? (x, z) => cm.getGroundHeight(x, z, 'person', cm.groundAt(x, z)) : (x, z) => cm.getGroundHeight(x, z, 'person');
   const ground = (owner, x, z) => groundXZ(x, z);
   const collide = (pos, r) => cm.resolveHorizontalCollision(pos, r, pos.y + 1.0);
   // (under a body thrown about: the street, the sidewalk, a park's raised lawn; never Dan's car, see carAt)
@@ -731,7 +734,7 @@ export function createCrowd(W) {
   }
 
   return {
-    people, taken, drawn, knock, scare, aside, scream, take, backOnLane, movers, keepClear,
+    people, taken, drawn, knock, scare, aside, scream, take, backOnLane, movers, keepClear, apart,
     update,
     hold(rects) { holds = (rects || []).slice(); },
     // (SF 2040, wagmi/apocalypse: at most this many of the crowd out, the rest put away once out of sight)
@@ -748,11 +751,11 @@ export function createCrowd(W) {
     // how many of them stand within r m of Dan (and how many of those are in view)
     near(r = 60) { focusOf(); let n = 0, v = 0; for (const p of [...people, ...taken]) if (p.placed && Math.hypot(p.x - focus.x, p.z - focus.z) < r) { n++; if (p.vis) v++; } return { n, inView: v }; },
     get focus() { return focus; },
-    // the crowd on its feet near (x, z), within r (a box)
-    around(x, z, r, out = []) {
+    // the crowd on its feet near (x, z), within r (a box); y: only those on that level
+    around(x, z, r, out = [], y = null) {
       out.length = 0;
-      for (const p of people) if (p.placed && !p.body && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r) out.push(p);
-      for (const p of taken) if (!p.body && p.placed && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r) out.push(p);
+      for (const p of people) if (p.placed && !p.body && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y)) out.push(p);
+      for (const p of taken) if (!p.body && p.placed && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y)) out.push(p);
       return out;
     },
   };

@@ -143,10 +143,49 @@ export const HANG = Object.freeze({ walk: [3, 10], walkF: [3, 10], walkHeavy: [2
 // 13.8 -> 2.1 cm wrist to thigh (anatomy-check); shift (Jake's idle): wrists 14-15 -> 2-3 cm past the hip joints)
 export const FORGED_HANG = Object.freeze({ idle: [10, 6], shift: [10, 8], walk: [3, 2], walkF: [3, 2], walkHeavy: [3, 2] });
 const ARM_CHAIN = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01'];
-export function hangArms(THREE, clips, hang = HANG) {
+// (23 Dec 2026, the owner: "jake and det. arm don't look right". The swings of hangArms are degrees from wherever the take and
+// the upright fix have left the arm; standing, those two had pulled it back, and the swing in then tucked it behind: both
+// men's upper arms hung 10-12 degrees BEHIND straight down and up to 10 inward, the elbows sunk in their backs, the forearms
+// bent 40-50 degrees to bring the hands round to the front. A body may say instead where its arms REST in a take:
+//   hang: { ..., rest: { idle: { lean, collar: [up, forward], arm: [forward, out], fore: [forward, out], hand: [tip out, turn palm in], keep } } }
+// degrees from straight down, both sides alike (a hair apart: ASYM). The take's mean direction goes there; its own small
+// moves round that mean stay (keep, 0..1); lean: the trunk brought forward over the hips first (tiltSpine). An engine without this reads the
+// take's four numbers as before. rig: the body's (rigOf), for the way each bone points)
+const ASYM = 1.5;
+export function restArms(THREE, clip, h, rig) {
+  if (!rig?.bones) return clip;
+  const k = clip.clone(), tr = new Map(k.tracks.filter((t) => t.name.endsWith('.quaternion')).map((t) => [t.name.slice(0, -11), t]));
+  const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), off = (n) => rig.bones.get(n)?.t || V();
+  const at = (n, t) => { const x = tr.get(n); return x ? Q().fromArray(x.createInterpolant().evaluate(t)) : Q(); }, N = 24, dur = Math.max(clip.duration, 1e-3), I = Q();
+  const aim = (sg, [f, o]) => V(sg * Math.tan((o * Math.PI) / 180), -1, Math.tan((f * Math.PI) / 180)).normalize();
+  for (const s of ['L', 'R']) {
+    const ua = tr.get('upperarm01_' + s), fa = tr.get('lowerarm01_' + s), wr = tr.get('wrist_' + s); if (!ua || !fa) continue;
+    const sg = s === 'L' ? 1 : -1, odd = s === 'L' ? ASYM : -ASYM, chain = [...ARM_CHAIN, 'clavicle_' + s, 'shoulder01_' + s];
+    // (`collar`: [up, forward], the shoulder's own place: the collarbone to the shoulder joint, from straight out to the side)
+    const cl = tr.get('clavicle_' + s); if (h.collar && cl) { const to = (t) => { const w = Q(); for (const n of ARM_CHAIN) w.multiply(at(n, t)); const c = w.clone().multiply(at('clavicle_' + s, t)); return { w, c, d: off('shoulder01_' + s).clone().applyQuaternion(c).add(off('upperarm01_' + s).clone().applyQuaternion(c.clone().multiply(at('shoulder01_' + s, t)))).normalize() }; };
+      const m = V(); for (let i = 0; i < N; i++) m.add(to((i / N) * dur).d); m.normalize(); const [up, fw] = h.collar.map((x) => (x * Math.PI) / 180), Rc = Q().setFromUnitVectors(m, V(sg * Math.cos(fw) * Math.cos(up), Math.sin(up), Math.sin(fw) * Math.cos(up)).normalize());
+      const cV = Float32Array.from(cl.values); for (let i = 0; i < cl.times.length; i++) { const p = to(cl.times[i]); p.w.clone().invert().multiply(Rc).multiply(p.c).toArray(cV, i * 4); } cl.values = cV; }
+    const pose = (t) => { const sh = Q(); for (const n of chain) sh.multiply(at(n, t)); const w1 = sh.clone().multiply(at('upperarm01_' + s, t)), w2 = w1.clone().multiply(at('upperarm02_' + s, t)), f1 = w2.clone().multiply(at('lowerarm01_' + s, t)), f2 = f1.clone().multiply(at('lowerarm02_' + s, t));
+      return { sh, w1, w2, f1, f2, u: off('upperarm02_' + s).clone().applyQuaternion(w1).add(off('lowerarm01_' + s).clone().applyQuaternion(w2)).normalize(), f: off('lowerarm02_' + s).clone().applyQuaternion(f1).add(off('wrist_' + s).clone().applyQuaternion(f2)).normalize() }; };
+    const mu = V(), mf = V(); for (let i = 0; i < N; i++) { const p = pose((i / N) * dur); mu.add(p.u); mf.add(p.f); } mu.normalize(); mf.normalize();
+    const arm = h.arm ? [h.arm[0] + odd, h.arm[1]] : null, fore = h.fore ? [h.fore[0] + odd * 2, h.fore[1]] : null;
+    const Ru = arm ? Q().setFromUnitVectors(mu, aim(sg, arm)) : I, Rf = fore ? Q().setFromUnitVectors(mf, aim(sg, fore)) : Ru, keep = Number.isFinite(h.keep) ? Math.min(1, Math.max(0, h.keep)) : 1;
+    // (the take's own move round its mean, let through by `keep`)
+    const calm = (R, dir, mean) => { if (keep >= 1) return R; const back = Q().setFromUnitVectors(dir, mean); return R.clone().multiply(I.clone().slerp(back, 1 - keep)); };
+    const tip = Q().setFromAxisAngle(V(0, 0, 1), (sg * (h.hand?.[0] || 0) * Math.PI) / 180), palm = Q().setFromAxisAngle(fore ? aim(sg, fore) : V(0, -1, 0), (sg * (h.hand?.[1] || 0) * Math.PI) / 180);
+    const uV = Float32Array.from(ua.values), fV = Float32Array.from(fa.values), wV = wr ? Float32Array.from(wr.values) : null;
+    for (let i = 0; i < ua.times.length; i++) { const p = pose(ua.times[i]); p.sh.clone().invert().multiply(calm(Ru, p.u, mu)).multiply(p.w1).toArray(uV, i * 4); }
+    for (let i = 0; i < fa.times.length; i++) { const p = pose(fa.times[i]); calm(Ru, p.u, mu).clone().multiply(p.w2).invert().multiply(calm(Rf, p.f, mf)).multiply(p.f1).toArray(fV, i * 4); }
+    if (wV) for (let i = 0; i < wr.times.length; i++) { const p = pose(wr.times[i]), W = calm(Rf, p.f, mf), hw = p.f2.clone().multiply(at('wrist_' + s, wr.times[i])); W.clone().multiply(p.f2).invert().multiply(tip).multiply(palm).multiply(W).multiply(hw).toArray(wV, i * 4); }
+    ua.values = uV; fa.values = fV; if (wV) wr.values = wV;
+  }
+  return k;
+}
+export function hangArms(THREE, clips, hang = HANG, rig = null) {
   const Z = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion();
   return clips.map((clip) => {
-    const h = hang[clip.name]; if (!h) return clip;
+    const own = hang.rest?.[clip.name]; if (own) return restArms(THREE, clip, own, rig);
+    const h = hang[clip.name]; if (!Array.isArray(h)) return clip;
     const k = clip.clone(), tr = new Map(k.tracks.filter((t) => t.name.endsWith('.quaternion')).map((t) => [t.name.slice(0, -11), t]));
     const at = (n, t, out) => { const x = tr.get(n); return x ? out.fromArray(x.createInterpolant().evaluate(t)) : out.identity(); };
     for (const s of ['L', 'R']) {
@@ -250,7 +289,7 @@ export function danOn(THREE, danGltf, bodyGltf, clips = danClips(THREE, danGltf.
       // s2q2: the one swing put the fingers of a slim man in jeans 5-30 % into his thigh (Jake, the 'detached finger' at
       // his fly on phones: the fingertips under the cloth, one knuckle out) and a jacket's wearer's 50-85 % into its
       // skirt; a body fitted offline brings its own, opt.hang)
-      try { rc = hangArms(THREE, rc, opt.hang && typeof opt.hang === 'object' ? opt.hang : FORGED_HANG); } catch (err) { console.warn('[retarget] forged hang', err); }
+      try { const R = opt.hang?.rest; if (R) rc = tiltSpine(THREE, rc, Object.fromEntries(Object.entries(R).filter(([, r]) => r?.lean).map(([n, r]) => [n, r.lean]))); rc = hangArms(THREE, rc, opt.hang && typeof opt.hang === 'object' ? opt.hang : FORGED_HANG, dst); } catch (err) { console.warn('[retarget] forged hang', err); }
       out = { clips: rc, legRatio, rootScale, deg, on: true, poseFix: fix };
       // (a person's own gait, where their cast entry has one: the walk and the run rewritten on this body, a jog made: gait.js)
       if (gs) try { const g = gaitSet(THREE, bodyGltf.scene, dst, rc, gs, { rec: !!LOCO?.rec, ...(opt.gaitOpt || {}) }); if (g) { g.clips.own = true; out.clips = g.clips; out.gait = bodyGltf.userData.gaitSet = g; } } catch (err) { console.warn('[retarget] gait', err); }

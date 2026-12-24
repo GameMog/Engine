@@ -8,7 +8,7 @@ const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('r57: tall posture, lids knob, lens rule on phones, painted views softened, prints, night windows', () => {
   const pf = src('wagmi/pose-fix.js');
-  assert.match(pf, /const FIXES = new Set\(\['lady', 'ear', 'upright', 'hands', 'tall'\]\)/);
+  assert.match(pf, /const FIXES = new Set\(\['lady', 'ear', 'upright', 'hands', 'tall', 'lap'\]\)/);
   assert.match(pf, /if \(kind === 'tall'\) \{ upright\(ctx\); hands\(ctx\); \}/);
   assert.match(src('wagmi/face.js'), /lids = null(, wake = 0)? \} = \{\}\)/);
   assert.match(src('wagmi/storyrun/cast.js'), /lids: typeof fk\.lids === 'number'/);

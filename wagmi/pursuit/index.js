@@ -556,7 +556,7 @@ export function install(W) {
     if (wk) for (const P of cars) {
       if (P.ghost > 0) continue;
       for (const v of wk.vehicles) {
-        if (!v.edge || Math.abs(v.x - P.x) > 9 || Math.abs(v.z - P.z) > 9) continue;
+        if (!v.edge || Math.abs(v.x - P.x) > 9 || Math.abs(v.z - P.z) > 9 || Math.abs((v.y || 0) - (P.y || 0)) > (v.wreck ? 4 : 2.6)) continue; // (nor one on the street over the tunnel it is in)
         const [vw, vl] = dims(v), yaw = v.wreck && v._wreck ? v._wreck.yaw : v.yaw + v.yawOffset;
         if (!boxes(P.x, P.z, P.h, P.hw, P.hl, v.x, v.z, yaw, vw, vl, hit)) continue;
         const mv = v.bus ? 12 : massOf(v), R = v.wreck && v._wreck;

@@ -1693,7 +1693,9 @@ export function turnOnce(b, qw, frame) {
   turnWorld(b, qw); (u.hwWrote ||= new THREE.Quaternion()).copy(b.quaternion);
 }
 let frameNo = 0, frameT = -1;
-const thisFrame = () => { const t = performance.now(); if (t - frameT > 4) { frameNo++; frameT = t; } return frameNo; };
+// (the page's own frame time, the same all through a frame: on a slow computer two turns of one frame came more than 4 ms apart,
+// were taken for two frames, and the first was dropped, that frame only: a flick)
+const thisFrame = () => { const c = globalThis.document?.timeline?.currentTime, tl = typeof c === 'number', t = tl ? c : performance.now(); if (tl ? t !== frameT : t - frameT > 4) { frameNo++; frameT = t; } return frameNo; };
 export function grip(B, s, k = 1, { thumb = 0.7, index = 1 } = {}) {
   // (the hand's frame from the clip's own fingers: each finger's turn of last frame taken back first)
   const fr = thisFrame();
