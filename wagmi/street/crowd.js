@@ -76,9 +76,16 @@ export function createCrowd(W) {
   // (23 Dec 2026: San Francisco's too. Asked without a level, the ground is the one nearest the PLAYER's: with him in the
   // Stockton Tunnel, the people crossing Bush, Pine and California over it were put down on the tunnel's road)
   const LEVELS = typeof cm.groundAt === 'function';
-  const apart = (x, z, y) => LEVELS && y != null && Math.abs(cm.groundAt(x, z) - y) > 2.6;
+  const apart = (x, z, y, d = 0, at = null) => {
+    if (!LEVELS || y == null) return false;
+    const h = at ?? cm.groundAt(x, z); // (at: the height they stand at, when it is known)
+    return Math.abs(h - y) > 2.6 + d * 0.1 || Math.abs(h - cm.getGroundHeight(x, z, 'person', y)) > 2.6; // (d m away: what a steep street climbs over them; or a street with a tunnel right under it)
+  };
   const groundXZ = LEVELS ? (x, z) => cm.getGroundHeight(x, z, 'person', cm.groundAt(x, z)) : (x, z) => cm.getGroundHeight(x, z, 'person');
-  const ground = (owner, x, z) => groundXZ(x, z);
+  // (someone up again after a knock keeps to the level they stood on, a bridge's deck, till they are back on their sidewalk; a
+  // Hometown town is as it was: its decks may stand lower down a hill than where the knock was)
+  const KEEP = LEVELS && !globalThis.window?.NYC?.PKG;
+  const ground = (p, x, z) => (KEEP && p?.state === 'free' && p.y0 != null ? cm.getGroundHeight(x, z, 'person', p.y0) : groundXZ(x, z));
   const collide = (pos, r) => cm.resolveHorizontalCollision(pos, r, pos.y + 1.0);
   // (under a body thrown about: the street, the sidewalk, a park's raised lawn; never Dan's car, see carAt)
   const bodyGround = groundXZ;
@@ -469,7 +476,7 @@ export function createCrowd(W) {
   function knock(p, how) {
     if (p.body) return null;
     if (p.state === 'wait' || p.state === 'cross') leaveCorner(p);
-    const body = new Thrown(p.rig, p.x, groundXZ(p.x, p.z), p.z, p.rig.yaw ?? p.yaw, bodyGround, collide, carAt);
+    const y0 = (p.y0 = ground(p, p.x, p.z)), body = new Thrown(p.rig, p.x, y0, p.z, p.rig.yaw ?? p.yaw, KEEP ? (x, z) => cm.getGroundHeight(x, z, 'person', y0) : bodyGround, collide, carAt);
     body.onLand = (bd, impact) => { if (impact > 4) W.audio?.play?.('pedHit', { pos: [bd.pos.x, bd.pos.y, bd.pos.z], vol: Math.min(0.6, impact / 14) }); };
     p.body = body; p.state = 'down'; p.cross = null; p.shove = null;
     how(body);
@@ -479,7 +486,7 @@ export function createCrowd(W) {
   // up off the street (or shoved off their way): to the nearest sidewalk lane, then running from (fromX, fromZ)
   function backOnLane(p, fromX, fromZ) {
     const x = p.body ? p.body.pos.x : p.x, z = p.body ? p.body.pos.z : p.z;
-    if (p.body) { p.body = null; p.rig.placed = false; }
+    if (p.body) { p.body = null; p.rig.placed = false; } else p.y0 = null; // (never down: no level to keep to)
     p.x = x; p.z = z;
     let best = null, bd = Infinity;
     for (const b of blocksInRect(x - 30, x + 30, z - 30, z + 30)) {
@@ -716,7 +723,7 @@ export function createCrowd(W) {
       return;
     }
     // (the ground under them, kept while they're within a metre of where it was read)
-    if (!(Math.abs((p.gx ?? 1e9) - x) < 1 && Math.abs((p.gz ?? 1e9) - z) < 1)) { p.gx = x; p.gz = z; p.gy = groundXZ(x, z); }
+    if (!(Math.abs((p.gx ?? 1e9) - x) < 1 && Math.abs((p.gz ?? 1e9) - z) < 1)) { p.gx = x; p.gz = z; p.gy = ground(p, x, z); }
     p.vis = !camOK || seen(x, p.gy, z);
     p.rig.update(dt, x, z, p.yaw, ground, p, 0, p.vis);
     if (p.vis) drawn.add(p.rig, Math.hypot(x - focus.x, z - focus.z));
@@ -754,8 +761,8 @@ export function createCrowd(W) {
     // the crowd on its feet near (x, z), within r (a box); y: only those on that level
     around(x, z, r, out = [], y = null) {
       out.length = 0;
-      for (const p of people) if (p.placed && !p.body && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y)) out.push(p);
-      for (const p of taken) if (!p.body && p.placed && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y)) out.push(p);
+      for (const p of people) if (p.placed && !p.body && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y, Math.hypot(p.x - x, p.z - z), p.gy)) out.push(p);
+      for (const p of taken) if (!p.body && p.placed && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !apart(p.x, p.z, y, Math.hypot(p.x - x, p.z - z), p.gy)) out.push(p);
       return out;
     },
   };

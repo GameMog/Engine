@@ -162,7 +162,7 @@ export async function createVoice(W, out) {
     if (irs[tag]) return irs[tag];
     const sr = ctx.sampleRate, [w, l, h] = S.box, n = Math.round((S.rt * 0.9 + 0.03) * sr), ir = ctx.createBuffer(2, n, sr);
     const L = ir.getChannelData(0), R = ir.getChannelData(1), from = [w * 0.38, l * 0.44, Math.min(1.55, h * 0.72)], to = [w * 0.56, l * 0.44 + Math.min(1.3, l * 0.2), Math.min(1.6, h * 0.76)];
-    const d0 = Math.hypot(...from.map((v, i) => v - to[i])), mirror = (v, k, size) => (k % 2 ? size - v + (k - 1) * size : v + k * size);
+    const d0 = Math.hypot(...from.map((v, i) => v - to[i])), mirror = (v, k, size) => (k % 2 ? size - v : v) + k * size;
     let s = 0x2545f491 ^ (tag.length * 7919); const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) / 4294967296) * 2 - 1; };
     let far = 0;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) {

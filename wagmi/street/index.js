@@ -69,7 +69,7 @@ export function install(W) {
   const _list = [], _city = [], decided = new WeakMap();
   // (y: only those on that level. San Francisco's Stockton Tunnel runs 5 to 16 m under Bush, Pine and California: the people
   // up there were run down, and slowed him, from the road under them. New York is flat: it has no groundAt)
-  const cityNear = (x, z, r, out, y = null) => { out.length = 0; for (const p of TS.peds || []) if (p.placed && !p.away && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !crowd.apart?.(p.x, p.z, y)) out.push(p); return out; };
+  const cityNear = (x, z, r, out, y = null) => { out.length = 0; for (const p of TS.peds || []) if (p.placed && !p.away && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && !crowd.apart?.(p.x, p.z, y, Math.hypot(p.x - x, p.z - z))) out.push(p); return out; };
   let clock = 0, lastScream = -1;
   // the city's own walkers run from (x, z) along their way for a while (their pace back after it)
   function cityRun(tp, x, z, secs = 6) {

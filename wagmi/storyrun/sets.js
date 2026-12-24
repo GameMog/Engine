@@ -629,7 +629,11 @@ export function createSets(W, { cast, castName, heroName, idleOf = () => null, s
     // held to 10, so his duty shirt's shoulders no longer square up in the folded arms (slope 4.6 -> 13.8 degrees))
     if (P.shoulders && !P.kneel && P.pose !== 'lie') {
       const [lo, hi] = P.shoulders, fr = thisFrame(), up = V(0, 1, 0);
+      // (24 Dec, the owner: "jakes arms somewhat shakes". Sitting, the clip holds the collarbones still and never writes them again: each still had
+      // last frame's turn on it when its angle was read, and the turn was then made from the clip's pose: whole one frame, a crumb of it the next,
+      // the hands 6 to 16 cm to and fro. Both bones are given back to the clip first)
       for (const sd of ['L', 'R']) { const c = B['clavicle_' + sd], u = B['upperarm01_' + sd]; if (!c || !u) continue;
+        for (const b of [c, u]) { const d = b.userData; if (d.hwFrame !== fr && d.hwWrote && b.quaternion.equals(d.hwWrote)) { b.quaternion.copy(d.hwBase); b.updateMatrixWorld(true); } }
         c.getWorldPosition(_a); u.getWorldPosition(_b); const d = _b.sub(_a), hz = Math.hypot(d.x, d.z); if (hz < 1e-4) continue;
         const e = Math.atan2(d.y, hz) * 180 / Math.PI, t = Math.min(hi, Math.max(lo, e)); if (Math.abs(t - e) < 0.05) continue;
         const keep = new THREE.Quaternion(); u.getWorldQuaternion(keep);
