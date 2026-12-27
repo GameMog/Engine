@@ -308,9 +308,15 @@ export async function warmShots(R, shots, t, note = () => {}) {
   // length), the fade's own 0.18 s waited, not 0.2: R2's black beat 1.2 s to about 0.7)
   // (with the night look a lens met stalls on nothing: what it found missing is made at full speed behind the black, and waited for)
   const L = window.NYC?.LateShaders?.live ? window.NYC.LateShaders : null; L?.hurry(true, 'warm');
-  try { await new Promise((r) => setTimeout(r, 180)); await Promise.race([R.shots(shots.map((x) => ({ ...x, id: `warm-${x.id}`, dur: 0.12, to: undefined, lookTo: undefined, fovTo: undefined })), t), new Promise((r) => setTimeout(r, 6000))]); await L?.idle({ max: 4000 }); }
+  // (its time is counted in frames drawn: paused, or its tab out of sight, the rehearsal stands still, and its clock with it.
+  // Past 6 s it is called off and has let the lens go before the scene begins. Left running under the scene, the two let go in
+  // the wrong order, and the scene's end put the rehearsal's last lens back for good: a still picture of the street, the car
+  // driving on out of sight)
+  const tok = R.tokOf(t); let spent = 0, last = performance.now(), over = false;
+  const cap = new Promise((res) => { R.wait(() => { const n = performance.now(); spent += Math.min(1000, n - last); last = n; if (spent > 6000) tok.dead = true; return over || spent > 20000; }, t).then(res, () => {}); });
+  try { await new Promise((r) => setTimeout(r, 180)); await Promise.race([R.shots(shots.map((x) => ({ ...x, id: `warm-${x.id}`, dur: 0.12, to: undefined, lookTo: undefined, fovTo: undefined })), tok).catch((e) => { if (!tok.dead) throw e; }), cap]); await L?.idle({ max: 4000 }); }
   catch (e) { if (e && e.name === 'Fail') throw e; }
-  finally { L?.hurry(false, 'warm'); el.style.opacity = '0'; cutOn(W, was); if (W.rampage && W.rampage.state === 'warm') W.rampage.state = st0; note('warm', +((performance.now() - w0) / 1000).toFixed(2)); }
+  finally { over = true; L?.hurry(false, 'warm'); el.style.opacity = '0'; cutOn(W, was); if (W.rampage && W.rampage.state === 'warm') W.rampage.state = st0; note('warm', +((performance.now() - w0) / 1000).toFixed(2)); }
 }
 
 // (a passenger beside him in his car: the worn model's own seat, R1's Doug; Mandi in R2)

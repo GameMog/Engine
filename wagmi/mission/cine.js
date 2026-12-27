@@ -220,9 +220,11 @@ export function createDirector(W) {
     // fight's camera steps its clock there, and stands aside while WAGMI.cutscene is set)
     take() {
       if (D.active) return; D.active = true;
-      const prev = D.prev = cs.update;
+      const prev = D.prev = cs.update, held = D.held = {};
       cs.update = (dt, el) => {
         prev.call(cs, dt, el);
+        // (let go: whatever puts this back over the camera later gets the city's own, never the last shot for good)
+        if (D.held !== held) return;
         if (D.onFrame && !D.framed) D.onFrame(dt); D.framed = false;
         D.apply();
       };
@@ -267,7 +269,7 @@ export function createDirector(W) {
         const pv0 = _p.copy(ent.position); pv0.y += cm.activeMode === 'car' ? 1.15 : 1.45;
         const seen = from.p.distanceTo(pv0) > 2.5 && (cam.updateMatrixWorld(), pv0.project(cam), pv0.z < 1 && Math.abs(pv0.x) < 0.9 && Math.abs(pv0.y) < 0.9);
         W.handback = { turn, seen, face: fy, at: performance.now() }; // (for looking at it)
-        cs.update = prev;
+        cs.update = prev; D.held = null;
         if (secs <= 0) { D.active = false; setBand(0); return res(); }
         // (a glide is short: at most 0.6 s)
         secs = Math.min(secs, 0.6);
